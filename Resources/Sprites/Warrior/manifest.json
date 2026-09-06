@@ -1,0 +1,80 @@
+{
+  "directions": {
+    "front": {
+      "idle": [
+        "warrior_front_idle_0.png",
+        "warrior_front_idle_1.png"
+      ],
+      "walk": [
+        "warrior_front_walk_0.png",
+        "warrior_front_walk_1.png",
+        "warrior_front_walk_2.png",
+        "warrior_front_walk_3.png"
+      ],
+      "attack": [
+        "warrior_front_attack_0.png",
+        "warrior_front_attack_1.png",
+        "warrior_front_attack_2.png",
+        "warrior_front_attack_3.png"
+      ]
+    },
+    "back": {
+      "idle": [
+        "warrior_back_idle_0.png",
+        "warrior_back_idle_1.png"
+      ],
+      "walk": [
+        "warrior_back_walk_0.png",
+        "warrior_back_walk_1.png",
+        "warrior_back_walk_2.png",
+        "warrior_back_walk_3.png"
+      ],
+      "attack": [
+        "warrior_back_attack_0.png",
+        "warrior_back_attack_1.png",
+        "warrior_back_attack_2.png",
+        "warrior_back_attack_3.png"
+      ]
+    },
+    "left": {
+      "idle": [
+        "warrior_left_idle_0.png",
+        "warrior_left_idle_1.png"
+      ],
+      "walk": [
+        "warrior_left_walk_0.png",
+        "warrior_left_walk_1.png",
+        "warrior_left_walk_2.png",
+        "warrior_left_walk_3.png"
+      ],
+      "attack": [
+        "warrior_left_attack_0.png",
+        "warrior_left_attack_1.png",
+        "warrior_left_attack_2.png",
+        "warrior_left_attack_3.png"
+      ]
+    },
+    "right": {
+      "idle": [
+        "warrior_right_idle_0.png",
+        "warrior_right_idle_1.png"
+      ],
+      "walk": [
+        "warrior_right_walk_0.png",
+        "warrior_right_walk_1.png",
+        "warrior_right_walk_2.png",
+        "warrior_right_walk_3.png"
+      ],
+      "attack": [
+        "warrior_right_attack_0.png",
+        "warrior_right_attack_1.png",
+        "warrior_right_attack_2.png",
+        "warrior_right_attack_3.png"
+      ]
+    }
+  },
+  "size": {
+    "w": 96,
+    "h": 96
+  }
+}

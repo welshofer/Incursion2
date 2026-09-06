@@ -1,0 +1,506 @@
+import GameKit
+import Foundation
+
+@MainActor @Observable
+final class TankArenaLobbyState {
+    enum Phase: Equatable {
+        case idle
+        case matchmaking
+        case inLobby
+        case starting
+        case inMatch
+        case postMatch
+
+        static func == (lhs: Phase, rhs: Phase) -> Bool {
+            switch (lhs, rhs) {
+            case (.idle, .idle),
+                 (.matchmaking, .matchmaking),
+                 (.inLobby, .inLobby),
+                 (.starting, .starting),
+                 (.inMatch, .inMatch),
+                 (.postMatch, .postMatch):
+                return true
+            default:
+                return false
+            }
+        }
+    }
+
+    private(set) var phase: Phase = .idle
+    private(set) var errorMessage: String?
+
+    // Lobby state
+    private(set) var lobbyPlayers: [TankArenaLobbyPlayer] = []
+    private(set) var networkSession: TankArenaNetworkSession?
+    @ObservationIgnored private var matchmaker: TankArenaMatchmaker?
+
+    func registerInvitations() {
+        guard matchmaker == nil else { return }
+        let coordinator = TankArenaMatchmaker(lobby: self)
+        matchmaker = coordinator
+        GKLocalPlayer.local.register(coordinator)
+    }
+
+    func inviteFriends() {
+        guard GameCenterManager.shared.isAuthenticated else {
+            errorMessage = "Sign in to Game Center to invite friends. Solo play is available now."
+            GameCenterManager.shared.authenticate()
+            return
+        }
+        registerInvitations()
+        errorMessage = nil
+        phase = .matchmaking
+        matchmaker?.invite()
+    }
+
+    func connect(_ match: GKMatch) {
+        networkSession?.disconnect()
+        let session = TankArenaNetworkSession(match: match)
+        networkSession = session
+        lobbyPlayers = []
+        isReady = false
+        wireSessionCallbacks(session)
+        phase = .inLobby
+        updateLocalLobbyPlayer()
+        if session.isHost { broadcastLobbyUpdate() } else { sendLobbyReady() }
+    }
+
+    func matchmakingFailed(_ message: String?) {
+        phase = .idle
+        errorMessage = message
+    }
+
+    func acceptInvitation(_ invite: GKInvite) {
+        leaveMatch()
+        phase = .matchmaking
+        matchmaker?.accept(invite)
+    }
+
+
+    // Local player preferences
+    var selectedClass: TankClass = .medium
+    var isReady: Bool = false
+
+    // Match parameters (set when starting)
+    private(set) var matchSessionID = UUID()
+    private(set) var matchRandomSeed: UInt64 = 0xC0FFEE
+    private(set) var matchHumanPlayerIndices: Set<Int> = [1]
+    private(set) var matchClassSelections: [Int: TankClass] = [:]
+    private(set) var matchLocalPlayerIndex: Int = 1
+    private(set) var matchWinnerPlayerIndex: Int?
+    private(set) var matchElapsedSeconds: Double = 0
+    private(set) var matchPlayerStats: [Int: (kills: Int, deaths: Int)] = [:]
+    private static let maxLobbyPlayers = 4
+    private static let minLobbyPlayers = 2
+    private static let maxDisplayNameCharacters = 24
+
+    var readyPlayerCount: Int {
+        lobbyPlayers.filter(\.isReady).count
+    }
+
+    var allPlayersConnected: Bool {
+        let playerCount = lobbyPlayers.count
+        return playerCount >= Self.minLobbyPlayers && playerCount <= Self.maxLobbyPlayers
+    }
+
+    var canStartMatch: Bool {
+        isHost && allPlayersConnected && allPlayersReady
+    }
+
+    var postMatchHeader: String {
+        if let winner = matchWinnerPlayerIndex {
+            if winner == 0 {
+                return "Match complete (Draw)"
+            }
+            return "Winner: Player \(winner)"
+        }
+        return "Match complete"
+    }
+
+    var startMatchDisabledReason: String? {
+        guard isHost else {
+            return "Only host can start the match"
+        }
+        if !allPlayersConnected {
+            if lobbyPlayers.count < Self.minLobbyPlayers {
+                return "Waiting for more players (\(Self.minLobbyPlayers - lobbyPlayers.count) needed)"
+            }
+            if lobbyPlayers.count > Self.maxLobbyPlayers {
+                return "Too many players"
+            }
+        }
+        if !allPlayersReady {
+            return "All players must be ready"
+        }
+        return nil
+    }
+
+    var maxPlayerCount: Int {
+        Self.maxLobbyPlayers
+    }
+
+    var isHost: Bool {
+        networkSession?.isHost ?? false
+    }
+
+    var allPlayersReady: Bool {
+        !lobbyPlayers.isEmpty && lobbyPlayers.allSatisfy(\.isReady)
+    }
+
+    // MARK: - Solo Match
+
+    func startSoloMatch() {
+        matchRandomSeed = UInt64.random(in: 0 ... UInt64.max)
+        matchHumanPlayerIndices = [1]
+        matchClassSelections = [1: selectedClass]
+        matchLocalPlayerIndex = 1
+        clearMatchResults()
+        networkSession = nil
+        phase = .inMatch
+    }
+
+    // MARK: - Online Matchmaking
+
+    func findMatch() async {
+        guard GameCenterManager.shared.isAuthenticated else {
+            errorMessage = "Game Center not authenticated"
+            return
+        }
+
+        phase = .matchmaking
+        errorMessage = nil
+
+        let request = GKMatchRequest()
+        request.minPlayers = 2
+        request.maxPlayers = 4
+        request.playerGroup = 3
+
+        do {
+            let match = try await GKMatchmaker.shared().findMatch(for: request)
+            guard phase == .matchmaking else { match.disconnect(); return }
+            connect(match)
+        } catch {
+            phase = .idle
+            errorMessage = "Matchmaking failed: \(error.localizedDescription)"
+        }
+    }
+
+    func cancelMatchmaking() {
+        matchmaker?.dismiss()
+        GKMatchmaker.shared().cancel()
+        phase = .idle
+        errorMessage = nil
+    }
+
+    // MARK: - Lobby Actions
+
+    func selectClass(_ tankClass: TankClass) {
+        selectedClass = tankClass
+        updateLocalLobbyPlayer()
+        if isHost {
+            broadcastLobbyUpdate()
+        } else {
+            sendLobbyReady()
+        }
+    }
+
+    func toggleReady() {
+        isReady.toggle()
+        updateLocalLobbyPlayer()
+        if isHost {
+            broadcastLobbyUpdate()
+        } else {
+            sendLobbyReady()
+        }
+    }
+
+    func startMatch() {
+        guard isHost, allPlayersReady else { return }
+        guard let session = networkSession else { return }
+        let allPlayerIndices = Set(lobbyPlayers.map(\.playerIndex))
+        guard !allPlayerIndices.isEmpty else { return }
+        guard allPlayerIndices.count >= Self.minLobbyPlayers else { return }
+        guard allPlayerIndices.count <= Self.maxLobbyPlayers else { return }
+        guard allPlayerIndices.allSatisfy(Self.isValidPlayerIndex) else { return }
+
+        let seed = UInt64.random(in: 0 ... UInt64.max)
+        var classSelections: [Int: TankClass] = [:]
+        var humanIndices: Set<Int> = []
+
+        for player in lobbyPlayers {
+            classSelections[player.playerIndex] = player.selectedClass
+            humanIndices.insert(player.playerIndex)
+        }
+
+        // Fill remaining slots (up to 4) with bots
+        let botClasses: [TankClass] = [.medium, .heavy, .light, .medium]
+        for playerIndex in 1 ... 4 where classSelections[playerIndex] == nil {
+            classSelections[playerIndex] = botClasses[(playerIndex - 1) % botClasses.count]
+        }
+
+        matchRandomSeed = seed
+        matchHumanPlayerIndices = humanIndices
+        matchClassSelections = classSelections
+        matchLocalPlayerIndex = session.localPlayerIndex ?? 1
+        clearMatchResults()
+
+        let startMessage = TankArenaStartMatchMessage(
+            randomSeed: seed,
+            humanPlayerIndices: Array(humanIndices).sorted(),
+            classSelections: classSelections,
+            playerIndexByGamePlayerID: session.playerIndexByGamePlayerID
+        )
+        session.sendStartMatch(startMessage)
+
+        phase = .inMatch
+    }
+
+    func leaveMatch() {
+        clearMatchResults()
+        networkSession?.disconnect()
+        networkSession = nil
+        lobbyPlayers.removeAll()
+        isReady = false
+        phase = .idle
+        errorMessage = nil
+    }
+
+    func returnToLobby() {
+        clearMatchResults()
+        networkSession?.disconnect()
+        phase = .idle
+        networkSession = nil
+        lobbyPlayers.removeAll()
+        isReady = false
+        errorMessage = nil
+    }
+
+    func matchEnded(_ snapshot: TankArenaSnapshot) {
+        matchWinnerPlayerIndex = snapshot.winnerPlayerIndex
+        matchElapsedSeconds = snapshot.elapsedSeconds
+        var playerStats: [Int: (kills: Int, deaths: Int)] = [:]
+        for tank in snapshot.scores {
+            guard Self.isValidPlayerIndex(tank.playerIndex) else { continue }
+            playerStats[tank.playerIndex] = (kills: max(0, tank.kills), deaths: max(0, tank.deaths))
+        }
+        matchPlayerStats = playerStats
+        phase = .postMatch
+    }
+
+    // MARK: - Internal
+
+    private func clearMatchResults() {
+        matchSessionID = UUID()
+        matchWinnerPlayerIndex = nil
+        matchElapsedSeconds = 0
+        matchPlayerStats.removeAll(keepingCapacity: true)
+    }
+
+    private func updateLocalLobbyPlayer() {
+        guard let session = networkSession else { return }
+        let localIndex = session.localPlayerIndex ?? 1
+
+        if let existingIdx = lobbyPlayers.firstIndex(where: { $0.gamePlayerID == session.localGamePlayerID }) {
+            lobbyPlayers[existingIdx].selectedClass = selectedClass
+            lobbyPlayers[existingIdx].isReady = isReady
+        } else {
+            let player = TankArenaLobbyPlayer(
+                gamePlayerID: session.localGamePlayerID,
+                displayName: sanitizeDisplayName(GKLocalPlayer.local.displayName),
+                playerIndex: localIndex,
+                selectedClass: selectedClass,
+                isReady: isReady,
+                isHost: session.isHost
+            )
+            lobbyPlayers.append(player)
+        }
+    }
+
+    private func broadcastLobbyUpdate() {
+        guard let session = networkSession else { return }
+        let message = TankArenaLobbyUpdateMessage(
+            players: lobbyPlayers,
+            hostGamePlayerID: session.localGamePlayerID
+        )
+        session.sendLobbyUpdate(message)
+    }
+
+    private func sendLobbyReady() {
+        guard let session = networkSession else { return }
+        let message = TankArenaLobbyReadyMessage(
+            gamePlayerID: session.localGamePlayerID,
+            isReady: isReady,
+            selectedClass: selectedClass
+        )
+        session.sendLobbyReady(message)
+    }
+
+    private func sanitizeLobbyPlayers(
+        _ players: [TankArenaLobbyPlayer],
+        hostGamePlayerID: String,
+        session: TankArenaNetworkSession
+    ) -> [TankArenaLobbyPlayer]? {
+        guard !players.isEmpty else { return nil }
+        guard let sessionHostGamePlayerID = session.playerIndexByGamePlayerID.keys.min(),
+              sessionHostGamePlayerID == hostGamePlayerID else { return nil }
+        guard session.playerIndexByGamePlayerID.keys.contains(hostGamePlayerID) else { return nil }
+        guard players.count == session.playerIndexByGamePlayerID.count else { return nil }
+
+        var sanitized: [TankArenaLobbyPlayer] = []
+        var seenIDs: Set<String> = []
+        var seenIndices: Set<Int> = []
+
+        for player in players {
+            guard session.playerIndexByGamePlayerID.keys.contains(player.gamePlayerID) else { continue }
+            guard let expectedIndex = session.playerIndexByGamePlayerID[player.gamePlayerID],
+                  expectedIndex == player.playerIndex,
+                  Self.isValidPlayerIndex(expectedIndex)
+            else { continue }
+            guard seenIDs.insert(player.gamePlayerID).inserted else { continue }
+            guard seenIndices.insert(expectedIndex).inserted else { continue }
+
+            sanitized.append(TankArenaLobbyPlayer(
+                gamePlayerID: player.gamePlayerID,
+                displayName: sanitizeDisplayName(player.displayName),
+                playerIndex: expectedIndex,
+                selectedClass: player.selectedClass,
+                isReady: player.isReady,
+                isHost: player.gamePlayerID == hostGamePlayerID
+            ))
+        }
+
+        guard !sanitized.isEmpty else { return nil }
+        guard sanitized.contains(where: { $0.gamePlayerID == hostGamePlayerID }) else { return nil }
+
+        return sanitized.sorted { $0.playerIndex < $1.playerIndex }
+    }
+
+    private static func isValidPlayerIndex(_ index: Int) -> Bool {
+        (1 ... maxLobbyPlayers).contains(index)
+    }
+
+    private func hostGamePlayerID(for session: TankArenaNetworkSession) -> String? {
+        return session.playerIndexByGamePlayerID.keys.min()
+    }
+
+    private func sanitizeDisplayName(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "\u{0000}", with: "")
+        let trimmedName = String(trimmed.prefix(Self.maxDisplayNameCharacters))
+        return trimmedName.isEmpty ? "Player" : trimmedName
+    }
+
+    // MARK: - Network Callbacks
+
+    private func wireSessionCallbacks(_ session: TankArenaNetworkSession) {
+        session.onLobbyUpdateReceived = { [weak self] message in
+            guard let self else { return }
+            guard let sanitized = self.sanitizeLobbyPlayers(message.players, hostGamePlayerID: message.hostGamePlayerID, session: session) else {
+                return
+            }
+            self.lobbyPlayers = sanitized
+        }
+
+        session.onLobbyReadyReceived = { [weak self] message in
+            guard let self else { return }
+            guard let playerIndex = session.playerIndexByGamePlayerID[message.gamePlayerID],
+                  Self.isValidPlayerIndex(playerIndex) else { return }
+            let hostGamePlayerID = self.hostGamePlayerID(for: session)
+            // Host processes ready messages from clients
+            if let idx = self.lobbyPlayers.firstIndex(where: { $0.gamePlayerID == message.gamePlayerID }) {
+                self.lobbyPlayers[idx].isReady = message.isReady
+                self.lobbyPlayers[idx].selectedClass = message.selectedClass
+                self.lobbyPlayers[idx].isHost = message.gamePlayerID == hostGamePlayerID
+            } else {
+                // New player joining
+                guard let playerIndex = session.playerIndexByGamePlayerID[message.gamePlayerID] else { return }
+                let remoteDisplayName = session.remotePlayer(forGamePlayerID: message.gamePlayerID)?.displayName ?? "Player"
+                let player = TankArenaLobbyPlayer(
+                    gamePlayerID: message.gamePlayerID,
+                    displayName: sanitizeDisplayName(remoteDisplayName),
+                    playerIndex: playerIndex,
+                    selectedClass: message.selectedClass,
+                    isReady: message.isReady,
+                    isHost: message.gamePlayerID == hostGamePlayerID
+                )
+                self.lobbyPlayers.append(player)
+            }
+            self.lobbyPlayers.sort { $0.playerIndex < $1.playerIndex }
+            self.broadcastLobbyUpdate()
+        }
+
+        session.onStartMatchReceived = { [weak self] message in
+            guard let self else { return }
+            let remoteIndices = Set(session.playerIndexByGamePlayerID.values)
+            guard !remoteIndices.isEmpty else { return }
+            guard
+                let localIndex = message.playerIndexByGamePlayerID[session.localGamePlayerID],
+                remoteIndices.contains(localIndex)
+            else {
+                return
+            }
+            guard message.humanPlayerIndices.count >= Self.minLobbyPlayers else { return }
+            guard message.playerIndexByGamePlayerID.count == session.playerIndexByGamePlayerID.count else { return }
+            guard message.playerIndexByGamePlayerID.count <= Self.maxLobbyPlayers else { return }
+            for (playerID, playerIndex) in message.playerIndexByGamePlayerID {
+                guard session.playerIndexByGamePlayerID[playerID] == playerIndex else {
+                    return
+                }
+            }
+
+            let normalizedHumanIndices = Set(message.humanPlayerIndices
+                .filter(Self.isValidPlayerIndex)
+                .filter(remoteIndices.contains))
+            guard normalizedHumanIndices.count == message.humanPlayerIndices.count else { return }
+            guard !normalizedHumanIndices.isEmpty else { return }
+            guard normalizedHumanIndices.allSatisfy(remoteIndices.contains) else { return }
+
+            let classSelections = message.classSelections.reduce(into: [Int: TankClass]()) { result, entry in
+                let playerIndex = entry.key
+                guard Self.isValidPlayerIndex(playerIndex), remoteIndices.contains(playerIndex) else { return }
+                result[playerIndex] = entry.value
+            }
+
+            var normalizedClassSelections = classSelections
+            let botClasses: [TankClass] = [.medium, .heavy, .light, .medium]
+            for playerIndex in 1 ... Self.maxLobbyPlayers {
+                if normalizedClassSelections[playerIndex] == nil, remoteIndices.contains(playerIndex) {
+                    normalizedClassSelections[playerIndex] = botClasses[(playerIndex - 1) % botClasses.count]
+                }
+            }
+            let remoteOnlyClassIndices = Set(normalizedClassSelections.keys).filter { remoteIndices.contains($0) }
+            guard remoteOnlyClassIndices.isSubset(of: remoteIndices) else { return }
+
+            self.clearMatchResults()
+            self.matchRandomSeed = message.randomSeed
+            self.matchHumanPlayerIndices = normalizedHumanIndices
+            self.matchClassSelections = normalizedClassSelections
+            self.matchLocalPlayerIndex = localIndex
+            self.phase = .inMatch
+        }
+
+        session.onPlayerDisconnected = { [weak self] gamePlayerID, _ in
+            guard let self else { return }
+
+            // Check if the disconnected player was the host
+            let disconnectedWasHost = self.lobbyPlayers.first(where: {
+                $0.gamePlayerID == gamePlayerID
+            })?.isHost == true
+
+            self.lobbyPlayers.removeAll { $0.gamePlayerID == gamePlayerID }
+
+            if self.phase == .inLobby {
+                if disconnectedWasHost {
+                    self.leaveMatch()
+                    self.errorMessage = "The host disconnected. Start another match to reconnect."
+                } else if self.isHost {
+                    self.broadcastLobbyUpdate()
+                }
+            } else if self.phase == .inMatch, disconnectedWasHost {
+                // Client: host disconnected during match — end match
+                self.errorMessage = "Host disconnected"
+                self.phase = .postMatch
+            }
+        }
+    }
+}

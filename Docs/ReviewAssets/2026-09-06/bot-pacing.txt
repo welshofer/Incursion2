@@ -1,0 +1,3 @@
+seed=12648430 elapsed=480.0 firstShot=29.8 firstKill=never firstEnemyVisibleToP1=27.5 winner=0 scores=P1:0/0,P2:0/0,P3:0/0,P4:0/0 wallSeconds=0.7
+seed=659918 elapsed=480.0 firstShot=74.8 firstKill=100.9 firstEnemyVisibleToP1=71.1 winner=2 scores=P1:0/1,P2:1/0,P3:0/0,P4:0/0 wallSeconds=0.6
+seed=48879 elapsed=480.0 firstShot=29.5 firstKill=43.2 firstEnemyVisibleToP1=29.3 winner=3 scores=P1:3/7,P2:3/3,P3:4/3,P4:3/2 wallSeconds=0.8

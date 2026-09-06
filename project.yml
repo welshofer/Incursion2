@@ -1,0 +1,81 @@
+name: Incursion
+
+options:
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: 6.0
+    MACOSX_DEPLOYMENT_TARGET: 14.0
+    PRODUCT_BUNDLE_IDENTIFIER: com.welshofer.incursion
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: 0.1.0
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: QGNJVQUKK7
+
+targets:
+  Incursion:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    entitlements:
+      path: Incursion.entitlements
+    sources:
+      - path: Sources
+      - path: Resources
+        excludes:
+          - Sprites/TankArena/**
+        buildPhase: resources
+      - path: Resources/Sprites/TankArena
+        type: folder
+        buildPhase: resources
+    info:
+      path: Sources/App/Info.plist
+      properties:
+        CFBundleDisplayName: Incursion
+        LSApplicationCategoryType: public.app-category.games
+        NSPrincipalClass: NSApplication
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: RTS Map
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
+            LSItemContentTypes:
+              - com.welshofer.incursion.rtsmap
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.welshofer.incursion.rtsmap
+            UTTypeDescription: Incursion RTS Map
+            UTTypeConformsTo:
+              - public.json
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - rtsmap
+              public.mime-type:
+                - application/json
+
+  IncursionTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: Tests
+    dependencies:
+      - target: Incursion
+
+schemes:
+  Incursion:
+    build:
+      targets:
+        Incursion: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - IncursionTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
