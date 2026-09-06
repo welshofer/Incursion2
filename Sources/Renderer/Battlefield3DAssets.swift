@@ -4,6 +4,7 @@ import RealityKit
 /// Original, editable miniature models. Gameplay continues to use its own 2D collision geometry.
 @MainActor
 final class Battlefield3DAssets {
+    private let boundedMeshes = ProcessInfo.processInfo.environment["INC2_BENCH_MESH_MODE"] == "budget"
     private var meshCache: [String: MeshResource] = [:]
     private var terrainMaterials: [TankArenaTileType: PhysicallyBasedMaterial] = [:]
     let steel = Battlefield3DAssets.material(.init(calibratedWhite: 0.19, alpha: 1), metal: 0.8)
@@ -44,7 +45,8 @@ final class Battlefield3DAssets {
 
     func box(_ size: SIMD3<Float>, _ material: PhysicallyBasedMaterial, at position: SIMD3<Float> = .zero, bevel: Float = 0.025) -> ModelEntity {
         let key = "box-\(size)-\(bevel)"
-        let mesh = meshCache[key] ?? MeshResource.generateBox(size: size, cornerRadius: min(bevel, min(size.x, min(size.y, size.z)) * 0.3))
+        let mesh = meshCache[key] ?? (boundedMeshes ? BattlefieldMeshFactory.box(size: size, bevel: bevel) :
+            MeshResource.generateBox(size: size, cornerRadius: min(bevel, min(size.x, min(size.y, size.z)) * 0.3)))
         meshCache[key] = mesh
         let entity = ModelEntity(mesh: mesh, materials: [material]); entity.position = position
         return entity
@@ -60,7 +62,7 @@ final class Battlefield3DAssets {
 
     func sphere(_ radius: Float, _ material: PhysicallyBasedMaterial, at position: SIMD3<Float>) -> ModelEntity {
         let key = "sphere-\(radius)"
-        let mesh = meshCache[key] ?? MeshResource.generateSphere(radius: radius)
+        let mesh = meshCache[key] ?? (boundedMeshes ? BattlefieldMeshFactory.sphere(radius: radius) : MeshResource.generateSphere(radius: radius))
         meshCache[key] = mesh
         let entity = ModelEntity(mesh: mesh, materials: [material]); entity.position = position
         return entity

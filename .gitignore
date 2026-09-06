@@ -6,3 +6,12 @@ xcuserdata/
 
 DerivedData/
 .build-*/
+
+# Renderer comparison caches and local profiling data
+Benchmarks/Godot/.godot/
+Benchmarks/Godot/fixture/scene.json
+Benchmarks/Results/raw/
+Benchmarks/.tools/
+Benchmarks/.derived/
+Benchmarks/.logs/
+Benchmarks/scripts/__pycache__/

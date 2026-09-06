@@ -3,6 +3,34 @@ import RealityKit
 @testable import Incursion2
 
 final class Incursion2PrototypeTests: XCTestCase {
+    @MainActor
+    func testBeveledPropMeshHasABoundedTriangleBudgetAndOutwardFaces() throws {
+        let size = SIMD3<Float>(0.26, 0.045, 0.075)
+        let mesh = BattlefieldMeshFactory.box(size: size, bevel: 0.006)
+        let part = try XCTUnwrap(mesh.contents.models.first?.parts.first)
+        let indices = try XCTUnwrap(part.triangleIndices).elements
+        XCTAssertLessThanOrEqual(indices.count / 3, 50)
+        let positions = part.positions.elements
+        let normals = try XCTUnwrap(part.normals).elements
+        for i in stride(from: 0, to: indices.count, by: 3) {
+            let a = Int(indices[i]), b = Int(indices[i+1]), c = Int(indices[i+2])
+            XCTAssertGreaterThan(simd_dot(simd_cross(positions[b]-positions[a], positions[c]-positions[a]), normals[a]), 0)
+        }
+        for p in positions {
+            XCTAssertLessThanOrEqual(abs(p.x), size.x / 2)
+            XCTAssertLessThanOrEqual(abs(p.y), size.y / 2)
+            XCTAssertLessThanOrEqual(abs(p.z), size.z / 2)
+        }
+    }
+
+    @MainActor
+    func testSmallFoliageSphereStaysWithinItsGeometryBudget() throws {
+        let mesh = BattlefieldMeshFactory.sphere(radius: 1)
+        let part = try XCTUnwrap(mesh.contents.models.first?.parts.first)
+        XCTAssertLessThanOrEqual(try XCTUnwrap(part.triangleIndices).elements.count / 3, 400)
+        for position in part.positions.elements { XCTAssertEqual(simd_length(position), 1, accuracy: 0.0001) }
+    }
+
     func testMouseAimingMatchesTheMatrixSubmittedToTheRenderer() {
         let camera = Battlefield3DCamera()
         let back = simd_normalize(camera.eye - camera.target)

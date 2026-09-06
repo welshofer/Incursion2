@@ -1,0 +1,66 @@
+# Incursion renderer comparison
+
+This is an opt-in rendering benchmark, not a port of combat or multiplayer.
+The normal Incursion 2 lobby and matches still use their existing code paths.
+
+Results and current validation status: [Results/Comparison.md](Results/Comparison.md).
+
+## Shared workload
+
+- The actual 64 × 64 River Valley terrain and procedural tank/prop meshes are
+  exported from RealityKit into `Godot/fixture/scene.json` with vertices, normals,
+  UVs, indices, materials, hierarchy and local transforms.
+- 32 tanks, 52 animated tread links each, independently rotating hulls/turrets,
+  and 100 active projectiles follow identical time-based formulas.
+- Both cameras use a 48-unit horizontal orthographic span, 35° elevation, 45°
+  azimuth, and the same slow camera path. The framing is never narrowed per engine.
+- Textures, audio clips and 32 animated fog masks are shared byte for byte.
+  Fog textures change at 10 Hz. This measures rendering/upload work; it does not
+  benchmark combat AI, pathfinding, line-of-sight calculation or networking.
+- Four bursts per second: 256 explosion sparks (1.2 s), 96 smoke particles (3 s)
+  and 32 shot particles (0.25 s). Both use their native GPU particle systems.
+  Lifetimes, sizes, speeds and emission counts match; stochastic distributions,
+  built-in blending and lighting implementations are not pixel-identical.
+- Both use one shadowed directional light plus an unshadowed fill; no MSAA, grain,
+  motion blur, depth of field, temporal upscale or dynamic resolution. Native
+  shadow implementations and lighting/exposure differ between engines.
+- Audio is enabled quietly in both: the same cues at the same rate, with distance
+  attenuation and spatial placement. Sound quality requires a separate listening
+  pass; performance data cannot establish that one engine sounds better.
+
+## Run
+
+Godot 4.7.2 official macOS universal binary is unpacked under
+`Benchmarks/.tools/Godot.app`; it is not installed system-wide.
+
+```sh
+python3 Benchmarks/scripts/prepare_fixture.py
+xcodegen generate
+xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 \
+  -configuration Release -derivedDataPath Benchmarks/.derived \
+  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
+python3 Benchmarks/scripts/run_benchmark.py realitykit --mesh budget --trace
+python3 Benchmarks/scripts/run_benchmark.py godot-mobile --mesh budget --trace
+```
+
+Run RealityKit first after switching mesh mode: it exports that exact geometry
+for Godot. `original` uses RealityKit's dense primitive defaults; `budget` uses
+44-triangle beveled boxes and 352-triangle spheres. The selection is confined to
+this benchmark until the results justify changing normal gameplay assets.
+
+Outputs under `Results/raw` include frame samples, one-second process/RSS/system
+GPU samples, engine metadata, visual validation, and an optional Instruments
+capture. Raw traces stay local and are excluded from Git.
+
+## Measurement limits
+
+Frame callback timing is labeled as such. Instruments presented-frame data and
+GPU intervals are the independent checks. Godot's Metal backend may report zero
+through its GPU-time API; zero is unavailable, never zero rendering cost.
+System GPU percentages from IORegistry include all running apps. Process CPU is
+reported as percent of one logical core. Thermal state is not a fan-speed or
+power measurement. `powermetrics` requires administrator access here, so watts
+and energy-per-frame remain unavailable unless measured separately.
+
+Each run uses `caffeinate -di` to prevent idle display sleep while its process runs.
+It does not bypass a locked screen. A lack of frame delivery invalidates the run.
