@@ -15,10 +15,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "39C57CB5FE1D8891B8290D27"
-               BuildableName = "Incursion.app"
-               BlueprintName = "Incursion"
-               ReferencedContainer = "container:Incursion.xcodeproj">
+               BlueprintIdentifier = "853750580AE27C637C7C8D6C"
+               BuildableName = "Incursion2.app"
+               BlueprintName = "Incursion2"
+               ReferencedContainer = "container:Incursion2.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -32,10 +32,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "39C57CB5FE1D8891B8290D27"
-            BuildableName = "Incursion.app"
-            BlueprintName = "Incursion"
-            ReferencedContainer = "container:Incursion.xcodeproj">
+            BlueprintIdentifier = "853750580AE27C637C7C8D6C"
+            BuildableName = "Incursion2.app"
+            BlueprintName = "Incursion2"
+            ReferencedContainer = "container:Incursion2.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -44,10 +44,10 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "8097D526802578FF98E27947"
-               BuildableName = "IncursionTests.xctest"
-               BlueprintName = "IncursionTests"
-               ReferencedContainer = "container:Incursion.xcodeproj">
+               BlueprintIdentifier = "148283BA448F74E4C593F225"
+               BuildableName = "Incursion2Tests.xctest"
+               BlueprintName = "Incursion2Tests"
+               ReferencedContainer = "container:Incursion2.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -68,10 +68,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "39C57CB5FE1D8891B8290D27"
-            BuildableName = "Incursion.app"
-            BlueprintName = "Incursion"
-            ReferencedContainer = "container:Incursion.xcodeproj">
+            BlueprintIdentifier = "853750580AE27C637C7C8D6C"
+            BuildableName = "Incursion2.app"
+            BlueprintName = "Incursion2"
+            ReferencedContainer = "container:Incursion2.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -87,10 +87,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "39C57CB5FE1D8891B8290D27"
-            BuildableName = "Incursion.app"
-            BlueprintName = "Incursion"
-            ReferencedContainer = "container:Incursion.xcodeproj">
+            BlueprintIdentifier = "853750580AE27C637C7C8D6C"
+            BuildableName = "Incursion2.app"
+            BlueprintName = "Incursion2"
+            ReferencedContainer = "container:Incursion2.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>

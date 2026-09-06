@@ -8,7 +8,7 @@ on:
 
 jobs:
   build-and-test:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -20,7 +20,7 @@ jobs:
         run: xcodegen generate
 
       - name: Build
-        run: xcodebuild -project Incursion.xcodeproj -scheme Incursion -configuration Debug -sdk macosx CODE_SIGNING_ALLOWED=NO build
+        run: xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 -configuration Debug -sdk macosx CODE_SIGNING_ALLOWED=NO build
 
       - name: Test
-        run: xcodebuild -project Incursion.xcodeproj -scheme Incursion -configuration Debug -sdk macosx -destination "platform=macOS" CODE_SIGNING_ALLOWED=NO test
+        run: xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 -configuration Debug -sdk macosx -destination "platform=macOS" CODE_SIGNING_ALLOWED=NO test

@@ -1,4 +1,4 @@
-name: Incursion
+name: Incursion2
 
 options:
   createIntermediateGroups: true
@@ -7,20 +7,20 @@ options:
 settings:
   base:
     SWIFT_VERSION: 6.0
-    MACOSX_DEPLOYMENT_TARGET: 14.0
-    PRODUCT_BUNDLE_IDENTIFIER: com.welshofer.incursion
+    MACOSX_DEPLOYMENT_TARGET: 15.0
+    PRODUCT_BUNDLE_IDENTIFIER: com.welshofer.incursion2
     CURRENT_PROJECT_VERSION: 1
     MARKETING_VERSION: 0.1.0
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: QGNJVQUKK7
 
 targets:
-  Incursion:
+  Incursion2:
     type: application
     platform: macOS
-    deploymentTarget: "14.0"
+    deploymentTarget: "15.0"
     entitlements:
-      path: Incursion.entitlements
+      path: Incursion2.entitlements
     sources:
       - path: Sources
       - path: Resources
@@ -33,46 +33,30 @@ targets:
     info:
       path: Sources/App/Info.plist
       properties:
-        CFBundleDisplayName: Incursion
+        CFBundleDisplayName: Incursion 2
         LSApplicationCategoryType: public.app-category.games
         NSPrincipalClass: NSApplication
-        CFBundleDocumentTypes:
-          - CFBundleTypeName: RTS Map
-            CFBundleTypeRole: Editor
-            LSHandlerRank: Owner
-            LSItemContentTypes:
-              - com.welshofer.incursion.rtsmap
-        UTExportedTypeDeclarations:
-          - UTTypeIdentifier: com.welshofer.incursion.rtsmap
-            UTTypeDescription: Incursion RTS Map
-            UTTypeConformsTo:
-              - public.json
-            UTTypeTagSpecification:
-              public.filename-extension:
-                - rtsmap
-              public.mime-type:
-                - application/json
 
-  IncursionTests:
+  Incursion2Tests:
     type: bundle.unit-test
     platform: macOS
-    deploymentTarget: "14.0"
+    deploymentTarget: "15.0"
     sources:
       - path: Tests
     dependencies:
-      - target: Incursion
+      - target: Incursion2
 
 schemes:
-  Incursion:
+  Incursion2:
     build:
       targets:
-        Incursion: all
+        Incursion2: all
     run:
       config: Debug
     test:
       config: Debug
       targets:
-        - IncursionTests
+        - Incursion2Tests
     profile:
       config: Release
     analyze:

@@ -53,7 +53,7 @@ struct TankArenaLobbyView: View {
     private var launchpad: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("INCURSION").font(ArenaStyle.heading(76)).tracking(-3)
+                Text("INCURSION 2").font(ArenaStyle.heading(76)).tracking(-3)
                 Text("SMALL TANKS. BIG GRUDGES.")
                     .font(ArenaStyle.label(13)).tracking(3).foregroundStyle(ArenaStyle.gold)
             }

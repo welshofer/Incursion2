@@ -1,9 +1,9 @@
 import SwiftUI
 
 @main
-struct IncursionApp: App {
+struct Incursion2App: App {
     var body: some Scene {
-        WindowGroup {
+        WindowGroup("Incursion 2") {
             TankArenaGameView()
                 .task {
                     GameCenterManager.shared.authenticate()

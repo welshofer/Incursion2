@@ -1,5 +1,5 @@
 import XCTest
-@testable import Incursion
+@testable import Incursion2
 
 final class TankArenaRevivalTests: XCTestCase {
     private func arena() throws -> TankArenaSimulation {

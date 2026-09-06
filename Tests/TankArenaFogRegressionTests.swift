@@ -1,5 +1,5 @@
 import XCTest
-@testable import Incursion
+@testable import Incursion2
 
 final class TankArenaFogRegressionTests: XCTestCase {
     func testFogTransitionsHiddenDiscoveredVisible() {

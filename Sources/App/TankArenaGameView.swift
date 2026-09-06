@@ -4,7 +4,6 @@ struct TankArenaGameView: View {
     @State private var lobby = TankArenaLobbyState()
     @State private var latestSnapshot: TankArenaSnapshot?
     @StateObject private var settings = TankArenaRuntimeSettings.shared
-    private let arenaMap = RTSMap(width: TankArenaRiverValleyMap.width, height: TankArenaRiverValleyMap.height, name: TankArenaRiverValleyMap.name)
 
     var body: some View {
         Group {
@@ -28,12 +27,13 @@ struct TankArenaGameView: View {
     }
     private var matchView: some View {
         ZStack {
-            PlayCanvasView(map: arenaMap, sessionID: lobby.matchSessionID, sceneMode: sceneMode,
+            Battlefield3DView(sceneMode: sceneMode,
                 localPlayerIndex: lobby.matchLocalPlayerIndex,
                 classSelections: lobby.matchClassSelections, humanPlayerIndices: lobby.matchHumanPlayerIndices,
                 randomSeed: lobby.matchRandomSeed,
                 onMatchEnded: { lobby.matchEnded($0) },
                 onMatchSnapshotUpdated: { latestSnapshot = $0 }, menuPresented: settings.menuPresented)
+                .id(lobby.matchSessionID)
             VStack(spacing: 0) {
                 topBar
                 Spacer()
@@ -56,7 +56,7 @@ struct TankArenaGameView: View {
     private var topBar: some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 1) {
-                Text("INCURSION").font(ArenaStyle.heading(21)).tracking(-0.5)
+                Text("INCURSION 2").font(ArenaStyle.heading(21)).tracking(-0.5)
                 Text("RIVER VALLEY").font(ArenaStyle.label(9)).tracking(2).foregroundStyle(ArenaStyle.gold)
             }.padding(12).background(ArenaStyle.ink.opacity(0.9), in: RoundedRectangle(cornerRadius: 7))
             Spacer(minLength: 0)
@@ -90,7 +90,7 @@ struct TankArenaGameView: View {
     }
     private var bottomBar: some View {
         HStack(alignment: .bottom) {
-            Spacer().frame(width: settings.showMinimap ? 145 : 0)
+            Spacer().frame(width: settings.showMinimap ? 165 : 0)
             if let tank = localTank {
                 HStack(spacing: 18) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -117,7 +117,7 @@ struct TankArenaGameView: View {
                 }.padding(16).background(ArenaStyle.ink.opacity(0.94), in: RoundedRectangle(cornerRadius: 8))
             }
             Spacer()
-            Text("W S  DRIVE · A D  TURN\n\(settings.mouseAimEnabled ? "MOUSE" : "← →")  AIM · SPACE  FIRE")
+            Text("W S  DRIVE · A D  TURN\n\(settings.mouseAimEnabled ? "MOUSE" : "← →")  AIM · SPACE  FIRE\nSCROLL  ZOOM")
                 .font(ArenaStyle.label(9)).tracking(1).lineSpacing(5).multilineTextAlignment(.trailing)
                 .foregroundStyle(.white.opacity(0.8)).padding(12).background(ArenaStyle.ink.opacity(0.85), in: RoundedRectangle(cornerRadius: 6))
         }.foregroundStyle(ArenaStyle.cream).allowsHitTesting(false)
@@ -142,7 +142,7 @@ struct TankArenaGameView: View {
                 Toggle("Show minimap", isOn: $settings.showMinimap)
                 Toggle("Reduce camera shake and effects", isOn: $settings.reducedEffects)
                 HStack { Text("Sound"); Slider(value: $settings.effectsVolume, in: 0...1); Text("\(Int(settings.effectsVolume * 100))%").monospacedDigit().frame(width: 40) }
-                Text("W / S  Forward / reverse    A / D  Turn hull\nMouse / arrow keys  Aim    Click / Space  Fire\nE  Class ability    M  Drop mine    Tab  Minimap")
+                Text("W / S  Forward / reverse    A / D  Turn hull\nMouse / arrow keys  Aim    Click / Space  Fire\nE  Class ability    M  Drop mine    Tab  Minimap\nScroll  Zoom camera")
                     .font(.system(size: 12)).lineSpacing(6).foregroundStyle(.secondary)
                 Text("Crates: cover · Foliage: concealment\nMasonry and rock: cover + concealment\nCanals and rock: impassable")
                     .font(.system(size: 11)).lineSpacing(4).foregroundStyle(ArenaStyle.gold.opacity(0.8))
