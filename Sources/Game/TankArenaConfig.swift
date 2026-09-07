@@ -128,6 +128,8 @@ struct TankArenaKillRewardTuning: Codable, Equatable, Sendable {
 }
 
 struct TankArenaPhysicsConfig: Codable, Equatable, Sendable {
+    /// Optional for older saved configurations. A tile is a gameplay unit, not a real-world metre.
+    var maximumShellRangeTiles: Double? = nil
     var ticksPerSecond: Int
     var tankCollisionRadius: Double
     var projectileCollisionRadius: Double

@@ -100,6 +100,22 @@ and backward-compatible serialization. The actual bundled renderer test checks
 listener placement, engine pitch rise/fall, directional playback and suspension.
 The rest of the inherited simulation, visibility and protocol suite remains active.
 
+Tank chassis now block one another, including spawn-protected vehicles. Glancing
+contacts slide and occupied spawns select nearby free ground. These contacts use
+class-sized hull footprints while preserving the existing rounded terrain collider.
+`TankArenaVehicleCollisionTests` covers all class pairs, head-on contact, reversing,
+glancing against cover, destroyed tanks and occupied respawns.
+
+Cannon shots sweep their full path (including the muzzle) against all authoritative
+tanks, pillboxes and solid terrain, independently of fog. The nearest contact wins;
+protected tanks and friendly pillboxes stop shells without taking friendly/protected
+damage. Shots have a 22-tile gameplay range, including the muzzle offset, and damage
+uses actual travelled distance plus tank armor. Range is deliberately independent
+of the 10-tile sight radius; it is not a real-world distance conversion.
+`TankArenaBlindFireTests` verifies hidden hits and capture, range limits, fast contact
+ordering, protected bodies and point-blank kill credit. Snapshot restoration retains
+pillbox ownership/health as well as tanks and shells.
+
 Headless checks do not prove displayed frame pacing or audio quality. Live checks
 must cover native lobby/deploy/leave, all viewport edges, mouse aiming after zoom
 and resize, effects, focus suspension and a two-player Game Center session.

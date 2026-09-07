@@ -650,6 +650,9 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
             clean.damage = max(0, clean.damage)
             clean.lifeTicksRemaining = max(0, clean.lifeTicksRemaining)
             clean.bouncesRemaining = max(0, clean.bouncesRemaining)
+            clean.distanceTravelled = clean.distanceTravelled.flatMap { $0.isFinite ? max(0, $0) : nil }
+            // Muzzle traversal is local to the authoritative firing tick.
+            clean.muzzleTravelRemaining = nil
             sanitized.append(clean)
         }
 

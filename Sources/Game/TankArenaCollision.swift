@@ -2,6 +2,32 @@ import Foundation
 
 /// Circle-to-tile contacts give tank hulls rounded corners and let tracks slide along cover.
 enum TankArenaCollision {
+    struct Body {
+        var position: TankArenaVector2
+        var radius: Double
+    }
+
+    // Contact footprints follow the rendered chassis sizes; terrain keeps its
+    // smaller rounded proxy so existing narrow routes and corner sliding still work.
+    static func hullRadius(for tankClass: TankClass) -> Double {
+        0.78 * (tankClass == .light ? 0.9 : (tankClass == .heavy ? 1.15 : 1))
+    }
+
+    /// First entry into a circle over the entire segment, including an enclosed start.
+    static func circleEntry(from start: TankArenaVector2, to end: TankArenaVector2,
+                            center: TankArenaVector2, radius: Double) -> Double? {
+        let offset = start - center, travel = end - start
+        let c = offset.lengthSquared - radius * radius
+        if c <= 0 { return 0 }
+        let a = travel.lengthSquared
+        guard a > 0.000000001 else { return nil }
+        let b = offset.dot(travel)
+        let discriminant = b * b - a * c
+        guard discriminant >= 0 else { return nil }
+        let t = (-b - sqrt(discriminant)) / a
+        return (0...1).contains(t) ? t : nil
+    }
+
     /// Traverse every crossed grid cell so fast rounds and muzzle offsets cannot skip cover.
     static func firstShellObstacle(from start: TankArenaVector2, to end: TankArenaVector2,
                                    width: Int, height: Int, terrain: [TankArenaTileType]) -> TankArenaVector2? {
@@ -37,7 +63,9 @@ enum TankArenaCollision {
     }
 
     static func resolve(from current: TankArenaVector2, to desired: TankArenaVector2, radius: Double,
-                        width: Int, height: Int, terrain: [TankArenaTileType]) -> TankArenaVector2 {
+                        width: Int, height: Int, terrain: [TankArenaTileType],
+                        bodyRadius: Double? = nil, bodies: [Body] = []) -> TankArenaVector2 {
+        let contactRadius = bodyRadius ?? radius
         let travel = desired - current
         let steps = max(1, Int(ceil(travel.length / (radius * 0.45))))
         let step = travel * (1 / Double(steps))
@@ -61,9 +89,23 @@ enum TankArenaCollision {
                         corrected = true
                     }
                 }
+                for body in bodies {
+                    let offset = candidate - body.position
+                    let separation = contactRadius + body.radius
+                    let distance = offset.length
+                    guard distance < separation else { continue }
+                    let previous = position - body.position
+                    let normal = distance > 0.000001 ? offset * (1 / distance)
+                        : (previous.length > 0.000001 ? previous.normalized() : .init(x: 1, y: 0))
+                    candidate = body.position + normal * (separation + 0.00001)
+                    corrected = true
+                }
                 if !corrected { break }
             }
-            if !isBlocked(candidate, radius: radius, width: width, height: height, terrain: terrain) {
+            let overlapsBody = bodies.contains {
+                (candidate - $0.position).length < contactRadius + $0.radius - 0.0000001
+            }
+            if !overlapsBody && !isBlocked(candidate, radius: radius, width: width, height: height, terrain: terrain) {
                 position = candidate
             }
         }

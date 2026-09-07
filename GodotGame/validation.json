@@ -2,7 +2,7 @@
   "cursor_error_pixels": 0.000266483286395669,
   "explored_tiles": 701,
   "headless": true,
-  "hull_rotation": 0.606164484745977,
+  "hull_rotation": 0.585220533722045,
   "mine_used": true,
   "moved_tiles": 0.715737462043762,
   "paused_tick_unchanged": true,
@@ -12,7 +12,7 @@
   "terrain_count": 4096,
   "tick": 370.0,
   "turret_alignment_degrees": 0.0,
-  "suite_tests": 51,
+  "suite_tests": 61,
   "suite_failures": 0,
   "live_checks_completed": [
     "Native lobby Deploy Solo launches actual Godot match",
@@ -45,10 +45,11 @@
   "audio_clips_loaded": 3,
   "distant_engine_direction_error": 0.0,
   "distant_engine_playing": true,
-  "engine_idle_pitch": 0.8529332280159,
-  "engine_max_pitch": 1.00949048995972,
+  "engine_idle_pitch": 0.851411283016205,
+  "engine_max_pitch": 1.01148009300232,
   "engine_stopped_pitch": 0.850000023841858,
   "engines_stopped_on_suspend": true,
   "listener_distance_from_tank": 8.52992252475815e-06,
-  "audio_validation": "Bundled headless playback, pitch and suspension verified; subjective mix still needs listening in a live match."
+  "audio_validation": "Bundled headless playback, pitch and suspension verified; subjective mix still needs listening in a live match.",
+  "collision_and_range_validation": "All class pair contacts, reverse/glancing motion, occupied spawns, blind tank/pillbox hits, nearest swept contact and 22-tile range verified in Swift tests."
 }

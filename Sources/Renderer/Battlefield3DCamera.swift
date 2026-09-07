@@ -58,6 +58,7 @@ enum Incursion2Battlefield {
     static var config: TankArenaV1Config {
         var config = TankArenaV1Config.battlefield
         config.pillbox.count = 4
+        config.physics.maximumShellRangeTiles = 22
         for tankClass in TankClass.allCases {
             config.classTuning[tankClass]?.projectileSpeedTilesPerSecond *= 2
         }

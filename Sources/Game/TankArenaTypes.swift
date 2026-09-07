@@ -158,6 +158,9 @@ struct TankArenaProjectileState: Identifiable, Codable, Equatable, Sendable {
     var impactType: TankArenaImpactType
     var lifeTicksRemaining: Int
     var bouncesRemaining: Int
+    var distanceTravelled: Double? = nil
+    /// Consumed during the first simulation tick, before a shell is sent to renderers.
+    var muzzleTravelRemaining: Double? = nil
 }
 
 // MARK: - Impact State

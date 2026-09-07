@@ -42,6 +42,7 @@ final class TankArenaSimulation {
     private var arenaBoundaryMargin: Double { config.physics.arenaBoundaryMargin }
     private var projectileBoundaryMargin: Double { config.physics.projectileBoundaryMargin }
     private var tankHitRadius: Double { config.physics.tankHitRadius }
+    private var maximumShellRangeTiles: Double { config.physics.maximumShellRangeTiles ?? 22 }
     private var pickupConsumeRadius: Double { config.physics.pickupConsumeRadius }
     private var killRewardEnabled: Bool { config.killRewards.enabled }
     private var killRewardHealFraction: Double { config.killRewards.healFractionOfMaxHealth }
@@ -591,7 +592,7 @@ final class TankArenaSimulation {
             velocity: velocity,
             damage: config.pillbox.damagePerShot,
             impactType: .bullet,
-            lifeTicksRemaining: secondsToTicks(2.7),
+            lifeTicksRemaining: shellLifetime(for: velocity),
             bouncesRemaining: 0
         )
         nextProjectileID += 1
@@ -722,7 +723,7 @@ final class TankArenaSimulation {
             if tank.respawnTicksRemaining > 0 {
                 tank.respawnTicksRemaining -= 1
                 if tank.respawnTicksRemaining == 0 {
-                    respawnTank(&tank)
+                    if !respawnTank(&tank) { tank.respawnTicksRemaining = 1 }
                     // Reset bot memory so it patrols fresh from spawn
                     if players[playerIndex] == .bot {
                         botMemories[playerIndex] = TankArenaBotMemory()
@@ -732,7 +733,7 @@ final class TankArenaSimulation {
                 continue
             }
 
-            guard let tuning = config.classTuning[tank.tankClass] else {
+            guard tank.isAlive, let tuning = config.classTuning[tank.tankClass] else {
                 tanksByPlayerIndex[playerIndex] = tank
                 continue
             }
@@ -795,7 +796,7 @@ final class TankArenaSimulation {
                 let forward = directionFromAngle(tank.bodyAngle)
                 let nextPosition = tank.position + forward * (tank.currentSpeed * dt)
                 let clamped = clamp(position: nextPosition, margin: arenaBoundaryMargin)
-                tank.position = resolvedTankPosition(from: tank.position, desired: clamped)
+                tank.position = resolvedTankPosition(for: tank, desired: clamped)
 
                 // Turret is mounted on the hull: hull rotation carries the turret with it,
                 // then turret input rotates independently relative to the hull
@@ -1013,137 +1014,121 @@ final class TankArenaSimulation {
 
     // MARK: - Projectile
 
+    private func shellLifetime(for velocity: TankArenaVector2) -> Int {
+        max(1, Int(ceil(maximumShellRangeTiles / max(0.001, velocity.length))) + 2)
+    }
+
     private func spawnProjectile(from tank: TankArenaTankState, tuning: TankClassTuning) {
         let direction = directionFromAngle(tank.turretAngle)
-        let start = tank.position + direction * projectileSpawnOffset
         let velocity = direction * (tuning.projectileSpeedTilesPerSecond / Double(ticksPerSecond))
         let boostedDamage = tank.attackBoostTicksRemaining > 0
             ? Int(round(Double(tuning.damagePerShot) * config.pickupEffects.attackBoostMultiplier))
             : tuning.damagePerShot
-
-        let impactType: TankArenaImpactType = tank.tankClass == .heavy ? .cannon : .bullet
-        if let impact = TankArenaCollision.firstShellObstacle(from: tank.position, to: start,
-            width: arenaWidth, height: arenaHeight, terrain: terrain) {
-            applyProjectileDamageToWalls(at: impact, projectileDamage: boostedDamage)
-            spawnImpact(at: impact, type: impactType)
-            return
-        }
+        // Sweep through the muzzle offset as well. Resolving all damage after tank
+        // updates prevents a point-blank kill from being overwritten by movement state.
         let projectile = TankArenaProjectileState(
-            id: nextProjectileID,
-            ownerPlayerIndex: tank.playerIndex,
-            position: start,
-            velocity: velocity,
-            damage: boostedDamage,
-            impactType: impactType,
-            lifeTicksRemaining: secondsToTicks(2.7),
-            bouncesRemaining: 0
-        )
+            id: nextProjectileID, ownerPlayerIndex: tank.playerIndex,
+            position: tank.position, velocity: velocity, damage: boostedDamage,
+            impactType: tank.tankClass == .heavy ? .cannon : .bullet,
+            lifeTicksRemaining: shellLifetime(for: velocity), bouncesRemaining: 0,
+            distanceTravelled: 0, muzzleTravelRemaining: projectileSpawnOffset)
         nextProjectileID += 1
         projectiles.append(projectile)
+    }
+
+    private enum ShellContact {
+        case terrain
+        case tank(Int)
+        case pillbox(Int)
+    }
+
+    private func firstShellContact(from start: TankArenaVector2, to end: TankArenaVector2,
+                                   owner: Int) -> (kind: ShellContact, position: TankArenaVector2)? {
+        let travel = end - start
+        var nearest: (kind: ShellContact, position: TankArenaVector2)?
+        var distance = Double.infinity
+        if let point = TankArenaCollision.firstShellObstacle(from: start, to: end,
+            width: arenaWidth, height: arenaHeight, terrain: terrain) {
+            nearest = (.terrain, point); distance = (point - start).length
+        }
+        func consider(_ kind: ShellContact, center: TankArenaVector2, radius: Double) {
+            guard let t = TankArenaCollision.circleEntry(from: start, to: end, center: center, radius: radius),
+                  travel.length * t < distance - 0.000001 else { return }
+            distance = travel.length * t
+            nearest = (kind, start + travel * t)
+        }
+        // All authoritative bodies participate, regardless of the shooter's visibility.
+        for playerIndex in 1...config.rules.maxPlayers where playerIndex != owner {
+            guard let tank = tanksByPlayerIndex[playerIndex], tank.isAlive else { continue }
+            consider(.tank(playerIndex), center: tank.position, radius: tankHitRadius)
+        }
+        for index in pillboxes.indices where pillboxes[index].health > 0 {
+            consider(.pillbox(index), center: pillboxes[index].position, radius: 0.68)
+        }
+        return nearest
     }
 
     private func updateProjectiles() {
         var updated: [TankArenaProjectileState] = []
         updated.reserveCapacity(projectiles.count)
-
         for var projectile in projectiles {
-            let previousPosition = projectile.position
-            projectile.position = projectile.position + projectile.velocity
+            let start = projectile.position
+            let travelled = projectile.distanceTravelled ?? 0
+            let remaining = maximumShellRangeTiles - travelled
+            guard remaining > 0.000001, projectile.lifeTicksRemaining > 0,
+                  projectile.velocity.length > 0.000001 else { continue }
+            let step = min(remaining, projectile.velocity.length + (projectile.muzzleTravelRemaining ?? 0))
+            let end = start + projectile.velocity.normalized() * step
+            projectile.muzzleTravelRemaining = nil
             projectile.lifeTicksRemaining -= 1
 
-            guard projectile.lifeTicksRemaining > 0 else { continue }
-            if let impact = TankArenaCollision.firstShellObstacle(from: previousPosition, to: projectile.position,
-                width: arenaWidth, height: arenaHeight, terrain: terrain) {
-                applyProjectileDamageToWalls(
-                    at: impact,
-                    projectileDamage: projectile.damage
-                )
-                spawnImpact(at: impact, type: projectile.impactType)
+            if let hit = firstShellContact(from: start, to: end, owner: projectile.ownerPlayerIndex) {
+                projectile.position = hit.position
+                projectile.distanceTravelled = travelled + (hit.position - start).length
+                switch hit.kind {
+                case .terrain:
+                    applyProjectileDamageToWalls(at: hit.position, projectileDamage: projectile.damage)
+                case .tank(let playerIndex):
+                    if var target = tanksByPlayerIndex[playerIndex], target.invulnerabilityTicksRemaining <= 0 {
+                        let baseDamage = TankArenaCombat.damageWithFalloff(
+                            baseDamage: projectile.damage, distance: projectile.distanceTravelled ?? 0,
+                            maxRange: maximumShellRangeTiles, physics: config.physics)
+                        let armor = TankArenaCombat.armorMultiplier(
+                            projectileAngle: atan2(projectile.velocity.y, projectile.velocity.x),
+                            targetBodyAngle: target.bodyAngle, physics: config.physics)
+                        applyProjectileDamage(ownerPlayerIndex: projectile.ownerPlayerIndex,
+                            targetPlayerIndex: playerIndex, targetTank: &target,
+                            damage: max(1, Int(round(Double(baseDamage) * armor.multiplier))),
+                            sourcePosition: tanksByPlayerIndex[projectile.ownerPlayerIndex]?.position ?? start,
+                            hitZone: armor.zone, impactType: projectile.impactType)
+                        tanksByPlayerIndex[playerIndex] = target
+                    }
+                case .pillbox(let index):
+                    applyPillboxDamage(projectile: projectile, index: index)
+                }
+                spawnImpact(at: hit.position, type: projectile.impactType)
                 continue
             }
-            guard isInsideArena(projectile.position, margin: projectileBoundaryMargin) else { continue }
-
-            var hitTargetPlayerIndex: Int?
-            var impactPosition: TankArenaVector2?
-            for pi in 1 ... config.rules.maxPlayers {
-                guard pi != projectile.ownerPlayerIndex else { continue }
-                guard var targetTank = tanksByPlayerIndex[pi], targetTank.isAlive else { continue }
-                guard targetTank.invulnerabilityTicksRemaining <= 0 else { continue }
-
-                let delta = targetTank.position - projectile.position
-                let hitDistance = tankHitRadius
-                if delta.lengthSquared <= (hitDistance * hitDistance) {
-                    let distance = (targetTank.position - projectile.position).length
-                    let baseDamage = TankArenaCombat.damageWithFalloff(
-                        baseDamage: projectile.damage,
-                        distance: distance,
-                        maxRange: visionRangeTiles,
-                        physics: config.physics
-                    )
-                    let armorResult = TankArenaCombat.armorMultiplier(
-                        projectileAngle: atan2(projectile.velocity.y, projectile.velocity.x),
-                        targetBodyAngle: targetTank.bodyAngle,
-                        physics: config.physics
-                    )
-                    let finalDamage = max(1, Int(round(Double(baseDamage) * armorResult.multiplier)))
-
-                    let ownerPos = tanksByPlayerIndex[projectile.ownerPlayerIndex]?.position ?? projectile.position
-                    applyProjectileDamage(
-                        ownerPlayerIndex: projectile.ownerPlayerIndex,
-                        targetPlayerIndex: pi,
-                        targetTank: &targetTank,
-                        damage: finalDamage,
-                        sourcePosition: ownerPos,
-                        hitZone: armorResult.zone,
-                        impactType: projectile.impactType
-                    )
-                    tanksByPlayerIndex[pi] = targetTank
-                    hitTargetPlayerIndex = pi
-                    impactPosition = projectile.position
-                    break
-                }
-            }
-
-            if let impactPos = impactPosition {
-                spawnImpact(at: impactPos, type: projectile.impactType)
-            } else if hitTargetPlayerIndex != nil {
-                // Already consumed by tank hit
-            } else if checkPillboxHit(projectile: projectile) {
-                spawnImpact(at: projectile.position, type: projectile.impactType)
-            } else {
+            projectile.position = end
+            projectile.distanceTravelled = travelled + step
+            if step < remaining, isInsideArena(end, margin: projectileBoundaryMargin) {
                 updated.append(projectile)
             }
         }
-
         projectiles = updated
     }
 
-    private func checkPillboxHit(projectile: TankArenaProjectileState) -> Bool {
-        // Pillbox projectiles (ownerPlayerIndex 0) don't damage other pillboxes
-        guard projectile.ownerPlayerIndex > 0 else { return false }
-
-        let hitDistance = 0.68
-        let hitDistSq = hitDistance * hitDistance
-
-        for index in pillboxes.indices {
-            guard pillboxes[index].health > 0 else { continue }
-            // Can't damage your own pillbox
-            guard pillboxes[index].ownerPlayerIndex != projectile.ownerPlayerIndex else { continue }
-
-            let delta = pillboxes[index].position - projectile.position
-            guard delta.lengthSquared <= hitDistSq else { continue }
-
-            let damage = max(1, projectile.damage)
-            pillboxes[index].health = max(0, pillboxes[index].health - damage)
-
-            // Captured: respawns as the destroyer's pillbox
-            if pillboxes[index].health <= 0 {
-                pillboxes[index].ownerPlayerIndex = projectile.ownerPlayerIndex
-                pillboxes[index].respawnTicksRemaining = secondsToTicks(config.pillbox.respawnDelaySeconds)
-            }
-            return true
+    private func applyPillboxDamage(projectile: TankArenaProjectileState, index: Int) {
+        // Friendly/protected structures still stop shells, but do not take friendly fire.
+        guard projectile.ownerPlayerIndex > 0,
+              pillboxes[index].ownerPlayerIndex != projectile.ownerPlayerIndex else { return }
+        let damage = TankArenaCombat.damageWithFalloff(baseDamage: projectile.damage,
+            distance: projectile.distanceTravelled ?? 0, maxRange: maximumShellRangeTiles, physics: config.physics)
+        pillboxes[index].health = max(0, pillboxes[index].health - damage)
+        if pillboxes[index].health <= 0 {
+            pillboxes[index].ownerPlayerIndex = projectile.ownerPlayerIndex
+            pillboxes[index].respawnTicksRemaining = secondsToTicks(config.pillbox.respawnDelaySeconds)
         }
-        return false
     }
 
     private func spawnImpact(at position: TankArenaVector2, type: TankArenaImpactType) {
@@ -1411,14 +1396,31 @@ final class TankArenaSimulation {
 
     // MARK: - Spawn & Respawn
 
-    private func respawnTank(_ tank: inout TankArenaTankState) {
-        tank.position = spawnPoint(for: tank.playerIndex)
+    private func respawnTank(_ tank: inout TankArenaTankState) -> Bool {
+        let spawn = spawnPoint(for: tank.playerIndex)
+        let bodies = otherTankBodies(for: tank.playerIndex)
+        let radius = TankArenaCollision.hullRadius(for: tank.tankClass)
+        var candidates = [spawn]
+        for ring in 1...8 {
+            for y in -ring...ring {
+                for x in -ring...ring where max(abs(x), abs(y)) == ring {
+                    candidates.append(spawn + .init(x: Double(x), y: Double(y)))
+                }
+            }
+        }
+        guard let position = candidates.first(where: { candidate in
+            !isBlockedForTank(candidate) && bodies.allSatisfy {
+                (candidate - $0.position).length >= radius + $0.radius
+            }
+        }) else { return false }
+        tank.position = position
         tank.health = tank.maxHealth
         tank.reloadTicksRemaining = 0
         tank.currentSpeed = 0
         tank.invulnerabilityTicksRemaining = secondsToTicks(config.rules.spawnInvulnerabilitySeconds)
         tank.minesRemaining = minesPerSpawn
         tank.mineCooldownTicksRemaining = 0
+        return true
     }
 
     private func spawnPoint(for playerIndex: Int) -> TankArenaVector2 {
@@ -1523,9 +1525,17 @@ final class TankArenaSimulation {
 
     // MARK: - Collision (Sliding + Corner Nudge)
 
-    private func resolvedTankPosition(from current: TankArenaVector2, desired: TankArenaVector2) -> TankArenaVector2 {
-        TankArenaCollision.resolve(from: current, to: desired, radius: tankCollisionRadiusTiles,
-                                   width: arenaWidth, height: arenaHeight, terrain: terrain)
+    private func otherTankBodies(for playerIndex: Int) -> [TankArenaCollision.Body] {
+        tanksByPlayerIndex.values.filter { $0.playerIndex != playerIndex && $0.isAlive }
+            .sorted { $0.playerIndex < $1.playerIndex }
+            .map { .init(position: $0.position, radius: TankArenaCollision.hullRadius(for: $0.tankClass)) }
+    }
+
+    private func resolvedTankPosition(for tank: TankArenaTankState, desired: TankArenaVector2) -> TankArenaVector2 {
+        TankArenaCollision.resolve(from: tank.position, to: desired, radius: tankCollisionRadiusTiles,
+                                   width: arenaWidth, height: arenaHeight, terrain: terrain,
+                                   bodyRadius: TankArenaCollision.hullRadius(for: tank.tankClass),
+                                   bodies: otherTankBodies(for: tank.playerIndex))
     }
 
     private func isBlockedForTank(_ position: TankArenaVector2) -> Bool {
@@ -1814,6 +1824,7 @@ final class TankArenaSimulation {
         self.smokeClouds = snapshot.smokeClouds
         self.radarPings = snapshot.radarPings
         self.artilleryStrikes = snapshot.artilleryStrikes
+        self.pillboxes = snapshot.pillboxes
 
         self.randomState = snapshot.randomState
         self.currentBotUpdateIndex = 0
