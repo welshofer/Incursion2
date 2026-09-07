@@ -103,6 +103,7 @@ struct TankArenaInputState: Codable, Equatable, Sendable {
     var firing: Bool
     var abilityActivated: Bool
     var dropMine: Bool
+    var abilityTarget: TankArenaVector2? = nil
 
     static let idle = TankArenaInputState(
         move: .zero,

@@ -23,6 +23,7 @@ for incursion_cache in uid_cache.bin global_script_class_cache.cfg; do
         cp "$SRCROOT/GodotGame/.godot/$incursion_cache" "$incursion_resources/GodotGame/.godot/"
     fi
 done
+python3 "$SRCROOT/Scripts/build-content-manifest.py" "$incursion_resources/content-manifest.json"
 cp "$incursion_godot" "$incursion_resources/GodotRuntime/Godot.app/Contents/MacOS/Godot"
 cat > "$incursion_resources/GodotRuntime/Godot.app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>

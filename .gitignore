@@ -16,3 +16,6 @@ Benchmarks/.derived/
 Benchmarks/.logs/
 Benchmarks/scripts/__pycache__/
 GodotGame/.godot/
+
+Distribution/builds/
+Benchmarks/.verification/

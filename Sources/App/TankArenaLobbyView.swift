@@ -42,6 +42,7 @@ struct TankArenaLobbyView: View {
                 Text("ASSEMBLING\nTHE SQUAD.").font(ArenaStyle.heading(48))
                 ProgressView().controlSize(.small)
                 Text("Choose your friends in Game Center. Open slots become bots.")
+                errorMessage
                 Button("CANCEL") { lobby.cancelMatchmaking() }.buttonStyle(ArenaButtonStyle())
             }
         case .inLobby: squadLobby
@@ -60,19 +61,30 @@ struct TankArenaLobbyView: View {
             Text("Four tanks. Three crossings. Uncharted territory.\nScout the valley. Choose your ground.")
                 .font(.system(size: 16)).lineSpacing(5).foregroundStyle(ArenaStyle.cream.opacity(0.85))
             HStack(spacing: 20) {
-                Label("RIVER VALLEY · 64 × 64", systemImage: "map")
+                Label("64 × 64 BATTLEFIELDS", systemImage: "map")
                 Text("10 KILLS TO WIN")
                 Text("12 MIN ROUNDS")
             }.font(ArenaStyle.label(10)).tracking(1).padding(.vertical, 8)
+            mapSelector
             classSelector
             HStack(spacing: 12) {
                 Button { lobby.startSoloMatch() } label: {
                     HStack(spacing: 18) { Text("DEPLOY SOLO"); Image(systemName: "arrow.right") }
                 }.buttonStyle(ArenaButtonStyle(prominent: true)).keyboardShortcut(.return, modifiers: [])
                 Button("PLAY WITH FRIENDS") { lobby.inviteFriends() }
-                    .buttonStyle(ArenaButtonStyle())
+                    .buttonStyle(ArenaButtonStyle()).disabled(!gameCenterManager.supportsMultiplayer)
             }
+            Button("TRAINING RANGE") { lobby.startTraining() }.buttonStyle(ArenaButtonStyle())
             errorMessage
+        }
+    }
+
+    private var mapSelector: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Picker("Battlefield", selection: Binding(get: { lobby.selectedMap }, set: { lobby.selectMap($0) })) {
+                ForEach(TankArenaMapSelection.battlefields, id: \.self) { Text($0.title).tag($0) }
+            }.pickerStyle(.segmented).frame(width: 550).disabled(lobby.networkSession != nil && !lobby.isHost)
+            Text(lobby.selectedMap.detail).font(.caption).foregroundStyle(.secondary).frame(width: 550, alignment: .leading)
         }
     }
 
@@ -128,6 +140,7 @@ struct TankArenaLobbyView: View {
                     }.padding(16).frame(width: 170, alignment: .leading).background(ArenaStyle.ink.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
                 }
             }
+            mapSelector
             classSelector
             HStack {
                 Button(lobby.isReady ? "UNREADY" : "I'M READY") { lobby.toggleReady() }
@@ -184,15 +197,35 @@ struct TankArenaLobbyView: View {
         return lobby.lobbyPlayers.first { $0.playerIndex == index }?.displayName ?? "BOT \(index)"
     }
     @ViewBuilder private var errorMessage: some View {
+        if let network = lobby.networkSession, let notice = network.transportNotice {
+            HStack {
+                Text(notice).font(.callout).foregroundStyle(ArenaStyle.gold)
+                if network.controlSendFailed { Button("RETRY SEND") { network.controlDelivery.retryFailed() }.buttonStyle(ArenaButtonStyle()) }
+            }
+        }
+        if let issue = lobby.compatibilityIssue { Text(issue).font(.callout).foregroundStyle(ArenaStyle.gold).frame(maxWidth: 620, alignment: .leading) }
         if let error = lobby.errorMessage { Text(error).font(.callout).foregroundStyle(ArenaStyle.gold).frame(maxWidth: 620, alignment: .leading).fixedSize(horizontal: false, vertical: true) }
     }
     @ViewBuilder private var authStatus: some View {
-        if case .authenticated(let name) = gameCenterManager.authState {
+        switch gameCenterManager.authState {
+        case .authenticated(let name):
             Label(name.uppercased(), systemImage: "person.crop.circle.badge.checkmark")
-        } else {
+        case .authenticating:
+            HStack(spacing: 8) { ProgressView().controlSize(.small); Text("SIGNING IN TO GAME CENTER…") }
+        case .failed(let message):
+            VStack(alignment: .trailing, spacing: 5) {
+                Text(message).font(.caption).lineLimit(3).frame(maxWidth: 300, alignment: .trailing)
+                Button("RETRY SIGN IN") { gameCenterManager.authenticate() }.buttonStyle(.plain)
+            }
+        case .unavailable:
+            VStack(alignment: .trailing, spacing: 5) {
+                Text(gameCenterManager.supportsMultiplayer ? "Game Center is unavailable. Solo play is ready." : "Solo edition · Use the TestFlight friends build for Game Center.").font(.caption)
+                if gameCenterManager.supportsMultiplayer { Button("TRY GAME CENTER AGAIN") { gameCenterManager.authenticate() }.buttonStyle(.plain) }
+            }
+        case .unknown:
             Button { gameCenterManager.authenticate() } label: {
                 Label("GAME CENTER · SIGN IN", systemImage: "person.crop.circle")
-            }.buttonStyle(.plain).help("Sign in to Game Center to invite friends. Solo play is always available.")
+            }.buttonStyle(.plain).help("Sign in to invite friends. Solo play is always available.")
         }
     }
 }

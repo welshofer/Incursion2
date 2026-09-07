@@ -1,0 +1,5 @@
+# Original impact flipbook
+
+Generated with the built-in image generation tool. Source preserved in the Codex generated images folder. No third-party footage or textures.
+
+Create an original VFX flipbook texture atlas for a realistic stylized military tank game, polished cinematic battlefield concept-art quality. Exact 4 by 4 grid of equal square cells, no grid lines, no gutters. Sixteen chronological frames read left to right then top to bottom: one compact tank shell impact explosion starts as a bright white-gold ignition, expands into turbulent orange and ochre flame with branching sparks, becomes a smoky dark charcoal and brown rolling fireball, then dissipates to scattered fine smoke wisps. Every cell has a perfectly pure black background, explosion centered, fully contained inside its cell, with generous black margin and no text. No solid circles, no cartoon blobs. Rich filamentary hot gases, physically convincing billows and ragged translucency edges. This is a technical additive/alpha-masked particle flipbook atlas, not a scene or illustration. Flat orthographic texture, no environment, no objects, no typography. 2048 square output.

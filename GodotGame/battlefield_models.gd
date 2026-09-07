@@ -53,7 +53,7 @@ func round_part(parent: Node3D, radius: float, height: float, position: Vector3,
 		var mesh=CylinderMesh.new();mesh.top_radius=radius;mesh.bottom_radius=radius;mesh.height=height;mesh.radial_segments=16;meshes[key]=mesh
 	var node=part(meshes[key],color,kind,0.4 if kind==3 else 0);node.position=position;parent.add_child(node);return node
 
-func tank(player: int, tank_class: String) -> Node3D:
+func authored_tank(player: int, tank_class: String) -> Node3D:
 	var root=Node3D.new();var hull=Node3D.new();hull.name="hull";root.add_child(hull)
 	var turret=Node3D.new();turret.name="turret";root.add_child(turret)
 	var color=[Color(0.28,0.49,0.90),Color(0.80,0.23,0.13),Color(0.40,0.59,0.17),Color(0.95,0.64,0.15)][(player-1)%4]
@@ -61,7 +61,13 @@ func tank(player: int, tank_class: String) -> Node3D:
 	var width=0.9 if tank_class=="light" else (1.15 if tank_class=="heavy" else 1.0)
 	hull.scale=Vector3(width,1,width);turret.scale=hull.scale
 	block(hull,Vector3(0.87,0.23,1.28),Vector3(0,0.27,0),STEEL)
-	block(hull,Vector3(0.85,0.24,1.16),Vector3(0,0.44,-0.015),color,3,0.10)
+	if tank_class=="light":
+		var wedge=block(hull,Vector3(0.79,0.16,1.25),Vector3(0,0.40,-0.025),color,3,0.065);wedge.rotation.x=-0.06
+	elif tank_class=="heavy":
+		block(hull,Vector3(0.95,0.28,1.30),Vector3(0,0.44,-0.015),shade,3,0.08)
+		for side in [-1,1]:block(hull,Vector3(0.21,0.13,0.65),Vector3(side*0.39,0.56,-0.16),color,3,0.045)
+	else:
+		block(hull,Vector3(0.85,0.24,1.16),Vector3(0,0.44,-0.015),color,3,0.10)
 	var front=block(hull,Vector3(0.82,0.13,0.43),Vector3(0,0.39,-0.58),shade,3,0.055);front.rotation.x=-0.28
 	for side in [-1,1]:
 		block(hull,Vector3(0.24,0.32,1.41),Vector3(side*0.5,0.22,0),RUBBER,-1,0.065)
@@ -83,12 +89,27 @@ func tank(player: int, tank_class: String) -> Node3D:
 		block(hull,Vector3(0.23,0.13,0.24),Vector3(side*0.29,0.57,0.49),Color(0.49,0.48,0.34),3,0.018)
 	for i in 7:block(hull,Vector3(0.37,0.014,0.022),Vector3(0,0.567,0.22+i*0.044),RUBBER,-1,0.003)
 	round_part(turret,0.32,0.08,Vector3(0,0.575,0),STEEL)
-	block(turret,Vector3(0.70,0.25,0.68),Vector3(0,0.71,-0.015),color,3,0.095)
-	block(turret,Vector3(0.50,0.15,0.26),Vector3(0,0.705,0.37),shade,3,0.045)
-	for side in [-1,1]:
-		var cheek=block(turret,Vector3(0.14,0.16,0.38),Vector3(side*0.30,0.70,-0.12),shade,3,0.045)
-		cheek.rotation.y=side*-0.14
-		block(turret,Vector3(0.07,0.008,0.20),Vector3(side*0.18,0.838,-0.13),IVORY,-1,0.003)
+	if tank_class=="light":
+		# Scout: narrow remote turret, long forward wedge, exposed running gear.
+		block(turret,Vector3(0.40,0.20,0.82),Vector3(0,0.68,-0.05),color,3,0.065)
+		block(turret,Vector3(0.31,0.12,0.34),Vector3(0,0.69,0.38),shade,3,0.04)
+		block(turret,Vector3(0.18,0.13,0.16),Vector3(0.21,0.82,0.13),STEEL)
+	elif tank_class=="heavy":
+		# Juggernaut: broad faceted cheeks, deep bustle and layered reactive armor.
+		block(turret,Vector3(0.88,0.29,0.86),Vector3(0,0.75,0.07),shade,3,0.08)
+		block(turret,Vector3(0.78,0.22,0.39),Vector3(0,0.73,0.54),color,3,0.035)
+		for side in [-1,1]:
+			var cheek=block(turret,Vector3(0.30,0.24,0.57),Vector3(side*0.33,0.74,-0.24),color,3,0.065);cheek.rotation.y=side*-0.30
+			for plate in 3:
+				block(turret,Vector3(0.14,0.085,0.15),Vector3(side*0.33,0.89,-0.34+plate*0.18),shade,3,0.015)
+			block(hull,Vector3(0.08,0.27,1.30),Vector3(side*0.665,0.36,0),shade,3,0.025)
+	else:
+		# Vanguard: angular manned turret and balanced forward cheeks/bustle.
+		block(turret,Vector3(0.70,0.25,0.68),Vector3(0,0.71,-0.015),color,3,0.095)
+		block(turret,Vector3(0.50,0.15,0.32),Vector3(0,0.705,0.40),shade,3,0.045)
+		for side in [-1,1]:
+			var cheek=block(turret,Vector3(0.19,0.19,0.46),Vector3(side*0.29,0.70,-0.16),shade,3,0.045);cheek.rotation.y=side*-0.20
+	for side in [-1,1]:block(turret,Vector3(0.065,0.008,0.20),Vector3(side*0.16,0.91 if tank_class=="heavy" else 0.838,-0.13),IVORY,-1,0.003)
 	round_part(turret,0.14,0.035,Vector3(-0.105,0.855,0.10),STEEL)
 	round_part(turret,0.113,0.025,Vector3(-0.105,0.883,0.10),shade)
 	block(turret,Vector3(0.065,0.025,0.018),Vector3(-0.105,0.906,0.10),STEEL,3,0.004)
@@ -172,4 +193,48 @@ func pickup(kind: String) -> Node3D:
 			round_part(root,0.04,0.015,Vector3(0,0.345,0),IVORY,-1)
 			for i in 3:
 				var a=i*TAU/3;var blade=block(root,Vector3(0.14,0.015,0.15),Vector3(sin(a)*0.13,0.345,cos(a)*0.13),IVORY,-1,0.006);blade.rotation.y=a
+	return root
+
+func tank(player: int, tank_class: String) -> Node3D:
+	var scene=load("res://assets/models/%s.scn"%tank_class) as PackedScene
+	var root=scene.instantiate()
+	apply_materials(root,player)
+	return root
+
+func apply_materials(node: Node, player: int):
+	if node is MeshInstance3D:
+		for i in node.mesh.get_surface_count():
+			var source=node.material_override
+			if source==null:source=node.get_surface_override_material(i)
+			if source==null:source=node.mesh.surface_get_material(i)
+			if source!=null and source.has_meta("material_spec"):
+				var spec=source.get_meta("material_spec").duplicate(true)
+				var c=spec.color
+				var factor=float(c[0])/0.28
+				if abs(float(c[1])-0.49*factor)<0.002 and abs(float(c[2])-0.90*factor)<0.002:
+					var team=[Color(0.28,0.49,0.90),Color(0.80,0.23,0.13),Color(0.40,0.59,0.17),Color(0.95,0.64,0.15)][(player-1)%4]*factor
+					spec.color=[team.r,team.g,team.b,1]
+				if node.material_override!=null:node.material_override=palette.get_ref().material(spec)
+				else:node.set_surface_override_material(i,palette.get_ref().material(spec))
+	for child in node.get_children():apply_materials(child,player)
+
+func authored_pillbox(damaged: bool=false) -> Node3D:
+	var root=Node3D.new();var base=Node3D.new();base.name="foundation";root.add_child(base)
+	var turret=Node3D.new();turret.name="turret";root.add_child(turret)
+	block(base,Vector3(1.24,0.18,1.24),Vector3(0,0.10,0),STONE*0.85,2,0.07)
+	block(base,Vector3(1.10,0.44,1.06),Vector3(0,0.38,0),STONE,2,0.10)
+	for side in [-1,1]:
+		block(base,Vector3(0.16,0.55,0.38),Vector3(side*0.47,0.31,0.35),STONE*0.88,2,0.03)
+		block(base,Vector3(0.012,0.075,0.38),Vector3(side*0.556,0.44,-0.12),RUBBER,-1,0.003)
+		for bolt in [-1,1]:round_part(base,0.035,0.025,Vector3(side*0.45,0.64,bolt*0.4),STEEL)
+	block(base,Vector3(1.22,0.13,1.18),Vector3(0,0.63,0),STONE*0.8,2,0.035)
+	block(base,Vector3(0.39,0.35,0.02),Vector3(0,0.31,0.544),STEEL,3,0.02)
+	if damaged:
+		for i in 7:
+			var debris=block(base,Vector3(0.27,0.19,0.26),Vector3(sin(i*2.3)*0.49,0.79,cos(i*2.3)*0.41),STONE*0.5,2,0.045);debris.rotation=Vector3(i*0.4,i*1.6,0.3)
+	else:
+		round_part(turret,0.38,0.12,Vector3(0,0.76,0),STEEL)
+		block(turret,Vector3(0.61,0.24,0.62),Vector3(0,0.89,0),Color(0.3,0.34,0.27),3,0.065)
+		var barrel=round_part(turret,0.064,0.84,Vector3(0,0.89,-0.61),STEEL);barrel.rotation.x=PI/2
+		var bore=round_part(turret,0.049,0.008,Vector3(0,0.89,-1.034),RUBBER,-1);bore.rotation.x=PI/2
 	return root

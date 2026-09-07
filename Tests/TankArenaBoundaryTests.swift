@@ -82,6 +82,22 @@ final class TankArenaBoundaryTests: XCTestCase {
         }
     }
 
+    func testGroundTargetedArtilleryUsesRequestedPointAndRejectsOutOfRange() throws {
+        for target in [TankArenaVector2(x: 12.5, y: 10.5), .init(x: 60, y: 60), .init(x: -1, y: 8), .init(x: .nan, y: 8)] {
+            let simulation = try field(); var state = simulation.snapshot()
+            state.tanks[0].tankClass = .heavy; simulation.restoreState(from: state)
+            var input = TankArenaInputState.idle; input.abilityActivated = true; input.abilityTarget = target
+            simulation.setInput(for: 1, input: input); simulation.advanceTick()
+            if target.x == 12.5 {
+                XCTAssertEqual(simulation.snapshot().artilleryStrikes.first?.targetPosition, target)
+                XCTAssertGreaterThan(simulation.snapshot().tanks[0].abilityCooldownTicksRemaining, 0)
+            } else {
+                XCTAssertTrue(simulation.snapshot().artilleryStrikes.isEmpty)
+                XCTAssertEqual(simulation.snapshot().tanks[0].abilityCooldownTicksRemaining, 0)
+            }
+        }
+    }
+
     private func field() throws -> TankArenaSimulation {
         let map = TankArenaMapGenerator.GeneratedMap(terrain: Array(repeating: .groundA, count: 4096), width: 64, height: 64,
             spawnPoints: [.init(x: 8.5, y: 8.5), .init(x: 45.5, y: 8.5), .init(x: 45.5, y: 45.5), .init(x: 8.5, y: 45.5)],

@@ -1,0 +1,179 @@
+{
+  "final-baseline": {
+    "camera_width_tiles": 36.0,
+    "draw_calls": {
+      "p50": 233,
+      "p95": 239,
+      "p99": 242
+    },
+    "effects_per_second": 4,
+    "gpu_ms": {
+      "unavailable": true
+    },
+    "headless": false,
+    "map": "canyon_pass",
+    "native_simulation_tanks": 4,
+    "presentation_measurement": "Requires Metal/Game Performance trace; render intervals are not display presentation timestamps.",
+    "render_cpu_ms": {
+      "p50": 0.998000008106232,
+      "p95": 1.20300004577637,
+      "p99": 1.35900001525879
+    },
+    "render_interval_ms": {
+      "p50": 16.6669999999982,
+      "p95": 17.1610000000015,
+      "p99": 17.4340000000015
+    },
+    "sample_seconds": 15,
+    "scenario": "playable-v1",
+    "viewport_px": [
+      1920,
+      1080
+    ],
+    "warmup_seconds": 10,
+    "machine": "arm64",
+    "macos": "26.6.2",
+    "chip": "Apple M5 Max",
+    "commit": "4f204b061e7de61da12208e69a78538dc0756412",
+    "working_tree_dirty": true,
+    "baseline_art": "4f204b061e7de61da12208e69a78538dc0756412",
+    "trace_requested": true,
+    "trace_exit_code": 0,
+    "swift_median_cpu_percent_one_core": 6.65,
+    "godot_median_cpu_percent_one_core": 30.75,
+    "energy_measurement": "See Instruments Game Performance trace if available; no watts inferred from CPU or frame rate.",
+    "metal": {
+      "metal_gpu_active_ms": {
+        "p50": 3.8638,
+        "p95": 4.0799,
+        "p99": 4.1692
+      },
+      "metal_frames": 338,
+      "method": "Union of Godot Active GPU intervals per frame, excluding trace boundary frames.",
+      "thermal_intervals": [
+        {
+          "start": "0",
+          "duration": "10000000000",
+          "end": "10000000000",
+          "thermal-state": "Nominal",
+          "track-label": "Current",
+          "is-induced": "0",
+          "narrative": "Nominal  thermal state"
+        }
+      ],
+      "presented_handler_rows": 338,
+      "limitations": "Instrumented GPU phase is separate from clean frame-cadence sampling. GPU active time does not measure power or display presentation."
+    }
+  },
+  "final-current": {
+    "camera_width_tiles": 36.0,
+    "draw_calls": {
+      "p50": 225,
+      "p95": 232,
+      "p99": 234
+    },
+    "effects_per_second": 4,
+    "gpu_ms": {
+      "unavailable": true
+    },
+    "headless": false,
+    "map": "canyon_pass",
+    "native_simulation_tanks": 4,
+    "presentation_measurement": "Requires Metal/Game Performance trace; render intervals are not display presentation timestamps.",
+    "render_cpu_ms": {
+      "p50": 0.915999982357025,
+      "p95": 1.11199997186661,
+      "p99": 1.19199995040894
+    },
+    "render_interval_ms": {
+      "p50": 16.6570000000004,
+      "p95": 17.3100000000019,
+      "p99": 17.8849999999997
+    },
+    "sample_seconds": 15,
+    "scenario": "playable-v1",
+    "viewport_px": [
+      1920,
+      1080
+    ],
+    "warmup_seconds": 10,
+    "machine": "arm64",
+    "macos": "26.6.2",
+    "chip": "Apple M5 Max",
+    "commit": "4f204b061e7de61da12208e69a78538dc0756412",
+    "working_tree_dirty": true,
+    "baseline_art": null,
+    "trace_requested": true,
+    "trace_exit_code": 0,
+    "swift_median_cpu_percent_one_core": 6.7,
+    "godot_median_cpu_percent_one_core": 32.9,
+    "energy_measurement": "See Instruments Game Performance trace if available; no watts inferred from CPU or frame rate.",
+    "metal": {
+      "metal_gpu_active_ms": {
+        "p50": 4.1051,
+        "p95": 4.304,
+        "p99": 4.358
+      },
+      "metal_frames": 528,
+      "unassigned_gpu_intervals_excluded": 4,
+      "method": "Union of Godot Active GPU intervals per frame, excluding trace boundary frames.",
+      "thermal_intervals": [
+        {
+          "start": "0",
+          "duration": "10000000000",
+          "end": "10000000000",
+          "thermal-state": "Nominal",
+          "track-label": "Current",
+          "is-induced": "0",
+          "narrative": "Nominal  thermal state"
+        }
+      ],
+      "presented_handler_rows": 529,
+      "limitations": "Instrumented GPU phase is separate from clean frame-cadence sampling. GPU active time does not measure power or display presentation."
+    }
+  },
+  "packaged-final": {
+    "camera_width_tiles": 36.0,
+    "draw_calls": {
+      "p50": 224,
+      "p95": 232,
+      "p99": 234
+    },
+    "effects_per_second": 4,
+    "gpu_ms": {
+      "unavailable": true
+    },
+    "headless": false,
+    "map": "canyon_pass",
+    "native_simulation_tanks": 4,
+    "presentation_measurement": "Requires Metal/Game Performance trace; render intervals are not display presentation timestamps.",
+    "render_cpu_ms": {
+      "p50": 0.938000013828278,
+      "p95": 1.12299998521805,
+      "p99": 1.17899998569489
+    },
+    "render_interval_ms": {
+      "p50": 16.6610000000027,
+      "p95": 17.1740000000007,
+      "p99": 17.4420000000008
+    },
+    "sample_seconds": 15,
+    "scenario": "playable-v1",
+    "viewport_px": [
+      1920,
+      1080
+    ],
+    "warmup_seconds": 10,
+    "machine": "arm64",
+    "macos": "26.6.2",
+    "chip": "Apple M5 Max",
+    "commit": "4f204b061e7de61da12208e69a78538dc0756412",
+    "working_tree_dirty": true,
+    "baseline_art": null,
+    "trace_requested": false,
+    "trace_exit_code": null,
+    "swift_median_cpu_percent_one_core": 7.3,
+    "godot_median_cpu_percent_one_core": 31.8,
+    "energy_measurement": "See Instruments Game Performance trace if available; no watts inferred from CPU or frame rate."
+  }
+}

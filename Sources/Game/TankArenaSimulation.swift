@@ -7,6 +7,7 @@ final class TankArenaSimulation {
     private let arenaSize: TankArenaVector2
     private let battlefield: TankArenaMapGenerator.GeneratedMap?
     private let usesCanalArena: Bool
+    private let trainingMode: Bool
     private let humanPlayerCount: Int
     private let humanPlayerIndicesSet: Set<Int>
 
@@ -108,7 +109,8 @@ final class TankArenaSimulation {
         humanPlayerIndices: Set<Int>? = nil,
         classSelections: [Int: TankClass]? = nil,
         usesCanalArena: Bool = false,
-        battlefield: TankArenaMapGenerator.GeneratedMap? = nil
+        battlefield: TankArenaMapGenerator.GeneratedMap? = nil,
+        trainingMode: Bool = false
     ) throws {
         try config.validate()
         guard (1 ... 4).contains(humanPlayerCount) else {
@@ -128,6 +130,7 @@ final class TankArenaSimulation {
             throw TankArenaSimulationError.invalidArenaSize(width: arenaWidthTiles, height: arenaHeightTiles)
         }
         self.battlefield = battlefield
+        self.trainingMode = trainingMode
         self.usesCanalArena = usesCanalArena
         self.config = config
         self.humanPlayerCount = humanPlayerCount
@@ -535,6 +538,8 @@ final class TankArenaSimulation {
                 pillbox.reloadTicksRemaining -= 1
             }
 
+            if trainingMode { pillboxes[index] = pillbox; continue }
+
             // Find nearest visible alive tank (skip owner)
             var nearestTarget: TankArenaTankState?
             var nearestDistSq = Double.infinity
@@ -819,7 +824,7 @@ final class TankArenaSimulation {
             }
 
             if input.abilityActivated, tank.abilityCooldownTicksRemaining <= 0 {
-                activateAbility(for: &tank, tuning: tuning)
+                activateAbility(for: &tank, tuning: tuning, groundTarget: input.abilityTarget)
             }
 
             if input.dropMine, tank.minesRemaining > 0, tank.mineCooldownTicksRemaining <= 0 {
@@ -835,7 +840,15 @@ final class TankArenaSimulation {
 
     // MARK: - Abilities
 
-    private func activateAbility(for tank: inout TankArenaTankState, tuning: TankClassTuning) {
+    private func activateAbility(for tank: inout TankArenaTankState, tuning: TankClassTuning, groundTarget: TankArenaVector2?) {
+        var artilleryTarget: TankArenaVector2?
+        if tuning.abilityType == .artilleryStrike {
+            let target = groundTarget ?? tank.position + directionFromAngle(tank.turretAngle) * artilleryTargetDistance
+            guard target.x.isFinite, target.y.isFinite,
+                  target.x >= 0, target.y >= 0, target.x < arenaSize.x, target.y < arenaSize.y,
+                  (target - tank.position).lengthSquared <= artilleryTargetDistance * artilleryTargetDistance + 0.000001 else { return }
+            artilleryTarget = target
+        }
         tank.abilityCooldownTicksRemaining = secondsToTicks(tuning.abilityCooldownSeconds)
 
         switch tuning.abilityType {
@@ -862,8 +875,7 @@ final class TankArenaSimulation {
             radarPings.append(ping)
 
         case .artilleryStrike:
-            let aimDir = directionFromAngle(tank.turretAngle)
-            let targetPos = tank.position + aimDir * artilleryTargetDistance
+            guard let targetPos = artilleryTarget else { return }
             let strike = TankArenaArtilleryStrikeState(
                 id: nextEffectID,
                 ownerPlayerIndex: tank.playerIndex,

@@ -1,0 +1,1 @@
+Original audio synthesized by Scripts/author-audio.py using deterministic noise, filtered pressure transients, metallic resonances and phase-continuous engine harmonics. No third-party recordings. 44.1 kHz mono PCM16. Engine and tracks are 8-second loops; effects fade to zero and peak below full scale.

@@ -10,6 +10,12 @@ enum TankArenaNetworkLimits {
         return (width, height)
     }
 
+    static func worldTarget(_ target: TankArenaVector2?) -> TankArenaVector2? {
+        guard let target, target.x.isFinite, target.y.isFinite,
+              (0..<512).contains(target.x), (0..<512).contains(target.y) else { return nil }
+        return target
+    }
+
     static func mineInventory(_ count: Int, carryCap: Int) -> Int {
         carryCap > 0 ? min(carryCap, max(0, count)) : max(0, count)
     }

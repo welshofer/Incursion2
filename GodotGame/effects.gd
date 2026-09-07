@@ -1,11 +1,14 @@
 extends Node3D
 var bursts: Array=[]
+var fireballs: Array=[]
 var muzzle: Array=[]
 var voices: Array=[]
 var cursor=0
 var volume=0.7
 var reduced=false
 var engine=AudioStreamPlayer.new()
+var tracks=AudioStreamPlayer.new()
+var ready_voice=AudioStreamPlayer.new()
 var engine_volume=0.35
 var engine_load=0.0
 var engine_speed=0.0
@@ -15,31 +18,42 @@ var distant_gains: Array=[]
 
 func _ready():
  for cue in ["shot","explosion","pickup"]:clips[cue]=load("res://assets/"+cue+".wav")
- var rumble=load("res://assets/engine.wav").duplicate()
+ for cue in ["shot-light","shot-medium","shot-heavy","explosion","impact-stone","impact-steel","reload-ready"]:clips[cue]=load("res://assets/audio/"+cue+".wav")
+ var rumble=load("res://assets/audio/diesel-loop.wav").duplicate()
  rumble.loop_mode=AudioStreamWAV.LOOP_FORWARD;rumble.loop_begin=0;rumble.loop_end=int(rumble.get_length()*rumble.mix_rate)
  engine.stream=rumble;add_child(engine)
+ var clatter=load("res://assets/audio/tracks-loop.wav").duplicate();clatter.loop_mode=AudioStreamWAV.LOOP_FORWARD;clatter.loop_end=int(clatter.get_length()*clatter.mix_rate)
+ tracks.stream=clatter;add_child(tracks);ready_voice.stream=clips["reload-ready"];add_child(ready_voice)
  # A fixed pool represents coarse compass sectors, not hidden tank positions.
  for sector in 8:
   var motor=AudioStreamPlayer3D.new();motor.stream=rumble
   motor.attenuation_model=AudioStreamPlayer3D.ATTENUATION_DISABLED
   motor.doppler_tracking=AudioStreamPlayer3D.DOPPLER_TRACKING_DISABLED
   add_child(motor);distant_engines.append(motor);distant_gains.append(0.0)
- var spark=load("res://assets/spark.png");var smoke=load("res://assets/smoke.png")
+ var atlas=preload("res://assets/impact-flipbook-v2.png")
+ var frames=SpriteFrames.new();frames.set_animation_loop("default",false);frames.set_animation_speed("default",16)
+ var cell=Vector2(atlas.get_width(),atlas.get_height())/4.0
  for i in 16:
-  bursts.append([particle(128,1.0,2.5,0.13,-3,spark),particle(48,2.5,0.6,0.5,0.1,smoke)])
+  var texture=AtlasTexture.new();texture.atlas=atlas;texture.region=Rect2(Vector2(i%4,i/4)*cell,cell);frames.add_frame("default",texture)
+ var spark=AtlasTexture.new();spark.atlas=atlas;spark.region=Rect2(Vector2.ZERO,cell)
+ var smoke=load("res://assets/smoke.png")
+ for i in 16:
+  var fireball=AnimatedSprite3D.new();fireball.sprite_frames=frames;fireball.billboard=BaseMaterial3D.BILLBOARD_ENABLED;fireball.pixel_size=3.0/cell.x;fireball.shaded=false;fireball.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(fireball);fireball.hide();fireball.animation_finished.connect(func():fireball.hide());fireballs.append(fireball)
+  bursts.append([particle(32,0.65,2.5,0.04,-3,spark),particle(12,1.4,0.4,0.25,0.1,smoke)])
   muzzle.append(particle(24,0.2,2,0.10,0,spark))
  for i in 24:
   var voice=AudioStreamPlayer3D.new();voice.max_distance=35;voice.unit_size=8;add_child(voice);voices.append(voice)
 
-func blast(at: Vector3, big: bool=true):
- var pair=bursts[cursor%16];cursor+=1
+func blast(at: Vector3, big: bool=true, armor_hit: bool=false):
+ var index=cursor%16;var pair=bursts[index];cursor+=1
+ var ball=fireballs[index];ball.position=at+Vector3(0,0.35 if big else 0.05,0);ball.scale=Vector3.ONE*(1.0 if big else 0.3);ball.show();ball.stop();ball.frame=0;ball.play()
  for p in pair:
   p.position=at;p.amount_ratio=0.35 if reduced else (1.0 if big else 0.45);p.restart();p.emitting=true
- sound(at,"explosion")
+ sound(at,"explosion" if big else ("impact-steel" if armor_hit else "impact-stone"))
 
-func shot(at: Vector3):
+func shot(at: Vector3, tank_class: String="medium"):
  var p=muzzle[cursor%16];cursor+=1;p.position=at;p.restart();p.emitting=true
- sound(at,"shot")
+ sound(at,"shot-"+tank_class)
 
 func pickup(at: Vector3):
  cursor+=1
@@ -52,7 +66,7 @@ func sound(at: Vector3, cue: String):
 
 func update_engine(tank: Dictionary, delta: float, active: bool):
  if not active or tank.health<=0 or tank.respawnTicksRemaining>0 or volume<=0 or engine_volume<=0:
-  engine.stop();engine_load=0;engine_speed=0;return
+  engine.stop();tracks.stop();engine_load=0;engine_speed=0;return
  var speed=abs(float(tank.currentSpeed))
  var top_speed={"light":2.15,"medium":1.65,"heavy":1.25}[tank.tankClass]
  var acceleration=maxf(0,(speed-engine_speed)/maxf(delta,0.001));engine_speed=speed
@@ -64,6 +78,10 @@ func update_engine(tank: Dictionary, delta: float, active: bool):
  # Deliberately below the effects mix: a faint idle with a modest rise under load.
  engine.volume_db=linear_to_db(maxf(0.0001,volume*engine_volume*0.10*(0.6+engine_load*0.4)))
  if not engine.playing:engine.play()
+ tracks.pitch_scale=0.55+minf(speed/top_speed,1.0)*0.9
+ tracks.volume_db=linear_to_db(maxf(0.00001,volume*engine_volume*0.035*minf(speed/top_speed+pivot,1)))
+ if speed<0.025 and pivot==0:tracks.stop()
+ elif not tracks.playing:tracks.play()
 
 func update_distant_engines(contacts: Array, listener: Vector3, delta: float, active: bool):
  var by_sector={}
@@ -83,14 +101,19 @@ func update_distant_engines(contacts: Array, listener: Vector3, delta: float, ac
   if distant_gains[sector]<0.001:motor.stop()
   elif not motor.playing:motor.play()
 
+func reload_ready():
+ if volume<=0:return
+ ready_voice.volume_db=linear_to_db(maxf(0.00001,volume*0.13));ready_voice.play()
+
 func suspend():
- engine.stop()
+ engine.stop();tracks.stop();ready_voice.stop()
  for sector in 8:
   distant_engines[sector].stop();distant_gains[sector]=0.0
  for voice in voices: voice.stop()
  for pair in bursts:
   for p in pair: p.emitting=false
  for p in muzzle: p.emitting=false
+ for ball in fireballs:ball.stop();ball.hide()
 
 func particle(count: int, life: float, speed: float, size: float, gravity: float, texture: Texture2D) -> GPUParticles3D:
  var p := GPUParticles3D.new()
@@ -111,6 +134,14 @@ func particle(count: int, life: float, speed: float, size: float, gravity: float
  var m := StandardMaterial3D.new()
  m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
  m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.albedo_texture = texture
+ # StandardMaterial3D samples the backing texture; unlike Sprite3D it does not
+ # apply AtlasTexture regions. Restrict particle UVs to the ignition cell.
+ if texture is AtlasTexture:
+  var atlas_size=Vector2(texture.atlas.get_size())
+  var region=texture.region
+  m.albedo_texture=texture.atlas
+  m.uv1_scale=Vector3(region.size.x/atlas_size.x,region.size.y/atlas_size.y,1)
+  m.uv1_offset=Vector3(region.position.x/atlas_size.x,region.position.y/atlas_size.y,0)
  quad.material = m; p.draw_pass_1 = quad
  p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(p)

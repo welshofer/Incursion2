@@ -11,6 +11,8 @@ struct GodotMatchView: View {
     let classSelections: [Int: TankClass]?
     let humanPlayerIndices: Set<Int>?
     let randomSeed: UInt64
+    var map: TankArenaMapSelection = .riverValley
+    var onRestartTraining: (() -> Void)? = nil
     let onMatchEnded: (TankArenaSnapshot) -> Void
     let onLeave: () -> Void
     @State private var bridge: GodotMatchBridge?
@@ -26,7 +28,7 @@ struct GodotMatchView: View {
                 Button("RETURN TO BATTLEFIELD") { bridge?.showBattlefield() }
                     .buttonStyle(ArenaButtonStyle(prominent: true))
             } else {
-                ProgressView("Preparing River Valley…")
+                ProgressView("Preparing \(map.title)…")
             }
             Button("LEAVE MATCH", action: onLeave).buttonStyle(ArenaButtonStyle())
         }
@@ -38,9 +40,11 @@ struct GodotMatchView: View {
             do {
                 let session = try GodotMatchBridge(mode: mode, localPlayerIndex: localPlayerIndex,
                     classSelections: classSelections, humanPlayerIndices: humanPlayerIndices,
-                    randomSeed: randomSeed, onMatchEnded: onMatchEnded)
-                bridge = session; session.onLeave = onLeave
-                try session.start()
+                    randomSeed: randomSeed, map: map, onMatchEnded: onMatchEnded)
+                bridge = session; session.onLeave = onLeave; session.onRestartTraining = onRestartTraining
+                let args = ProcessInfo.processInfo.arguments
+                let output = args.firstIndex(of: "--playable-benchmark").flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil }
+                try session.start(benchmarkOutput: output)
             } catch { failure = error.localizedDescription }
         }
         .onDisappear { bridge?.stop() }

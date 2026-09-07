@@ -1,0 +1,61 @@
+extends Node3D
+# Fixed pools cap ground evidence and overdraw regardless of match length.
+var tracks=[]
+var dust=[]
+var cursor=0
+var dust_cursor=0
+var last={}
+var palette
+var reduced=false
+var mask=PackedByteArray()
+
+func _init(assets):palette=assets
+
+func _ready():
+	var mesh=PlaneMesh.new();mesh.size=Vector2(0.25,0.40)
+	var material=ShaderMaterial.new();material.shader=preload("res://tread_mark.gdshader");material.set_shader_parameter("fog_mask",palette.fog_texture)
+	for i in 128:
+		var node=MeshInstance3D.new();node.mesh=mesh;node.material_override=material;node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node);node.hide();tracks.append({"node":node,"life":0.0})
+	for i in 8:
+		var p=GPUParticles3D.new();p.amount=12;p.lifetime=0.8;p.one_shot=true;p.explosiveness=0.8;p.emitting=false;p.local_coords=false
+		p.visibility_aabb=AABB(Vector3(-2,-1,-2),Vector3(4,3,4))
+		var process=ParticleProcessMaterial.new();process.direction=Vector3.UP;process.spread=70;process.initial_velocity_min=0.1;process.initial_velocity_max=0.45;process.gravity=Vector3(0,0.05,0);process.scale_min=0.15;process.scale_max=0.4
+		var gradient=Gradient.new();gradient.set_color(0,Color(0.5,0.43,0.32,0.2));gradient.set_color(1,Color(0.5,0.43,0.32,0));var ramp=GradientTexture1D.new();ramp.gradient=gradient;process.color_ramp=ramp;p.process_material=process
+		var quad=QuadMesh.new();quad.size=Vector2.ONE;var mat=StandardMaterial3D.new();mat.billboard_mode=BaseMaterial3D.BILLBOARD_PARTICLES;mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;mat.albedo_texture=preload("res://assets/smoke.png");quad.material=mat;p.draw_pass_1=quad;p.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(p);dust.append(p)
+
+func observe(id: int, position: Vector3, angle: float, cell: String):
+	if reduced:last[id]=position;return
+	var previous=last.get(id,position)
+	if not last.has(id):last[id]=position;return
+	var distance=previous.distance_to(position)
+	if distance>1.5:last[id]=position;return # Respawn/reappearance is not track travel.
+	if distance<0.24:return
+	last[id]=position
+	if cell in ["water","bridge"]:return
+	for side in [-1,1]:
+		var mark=tracks[cursor%tracks.size()];cursor+=1
+		mark.node.position=position+Vector3(cos(angle)*side*0.48,0.016,-sin(angle)*side*0.48)
+		mark.node.rotation.y=angle;mark.life=18.0;mark.node.show()
+	if cell in ["groundA","groundB","groundC","mud","forest"]:
+		var p=dust[dust_cursor%dust.size()];dust_cursor+=1;p.position=position+Vector3(0,0.13,0)
+		# Damp terrain throws a low, dark spray; dry soil gives a faint dust wake.
+		p.process_material.gravity=Vector3(0,-1.5 if cell=="mud" else 0.05,0)
+		p.process_material.color=Color(0.45,0.39,0.26,0.8) if cell=="mud" else Color.WHITE
+		p.restart();p.emitting=true
+
+func advance(delta: float, fog: PackedByteArray, low_effects: bool):
+	reduced=low_effects;mask=fog
+	for mark in tracks:
+		mark.life=maxf(0,mark.life-delta)
+		mark.node.set_instance_shader_parameter("life",minf(mark.life/3.0,1.0))
+		mark.node.visible=mark.life>0 and not reduced
+	for p in dust:
+		var index=int(clampf(-p.position.z,0,63))*64+int(clampf(p.position.x,0,63))
+		p.visible=not reduced and fog.size()==4096 and fog[index]==0
+		if reduced:p.emitting=false
+
+func suspend():
+	last.clear()
+	for p in dust:p.emitting=false

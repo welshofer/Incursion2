@@ -9,6 +9,11 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
     }
 
     private let match: GKMatch
+    let controlDelivery = TankArenaControlDelivery()
+    private(set) var transportNotice: String?
+    private(set) var controlSendFailed = false
+    private var failedControlKeys: Set<String> = []
+    private var retryingControlKeys: Set<String> = []
     let localGamePlayerID: String
     private(set) var role: Role
     private(set) var playerIndexByGamePlayerID: [String: Int] = [:]
@@ -46,6 +51,9 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
     private var recentDynamicSnapshotTimesByPlayerIndex: [Int: [TimeInterval]] = [:]
     private var recentLobbyControlMessageTimesByPlayerIndex: [Int: [TimeInterval]] = [:]
 
+    var expectedCompatibility = TankArenaCompatibility.current(map: .riverValley)
+    var onCompatibilityFailure: (() -> Void)?
+
     var isHost: Bool { role == .host }
 
     var localPlayerIndex: Int? {
@@ -75,6 +83,19 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
 
         super.init()
         match.delegate = self
+        controlDelivery.onStatus = { [weak self] key, status in
+            guard let self else { return }
+            switch status {
+            case .sending(let attempt):
+                failedControlKeys.remove(key)
+                if attempt > 1 { retryingControlKeys.insert(key) } else { retryingControlKeys.remove(key) }
+            case .failed: failedControlKeys.insert(key); retryingControlKeys.remove(key)
+            case .delivered: failedControlKeys.remove(key); retryingControlKeys.remove(key)
+            }
+            controlSendFailed = !failedControlKeys.isEmpty
+            transportNotice = controlSendFailed ? "A lobby message could not be sent. Check your connection and retry." :
+                (retryingControlKeys.isEmpty ? nil : "Retrying connection…")
+        }
         assignPlayers()
         refreshRole()
     }
@@ -163,26 +184,34 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
         recentDynamicSnapshotTimesByPlayerIndex.removeAll()
     }
 
-    func sendStartMatch(_ message: TankArenaStartMatchMessage) {
+    func sendStartMatch(_ message: TankArenaStartMatchMessage, delivered: @escaping () -> Void = {}) {
         guard isHost else { return }
         guard let message = sanitizeStartMatchMessage(message, senderGamePlayerID: localGamePlayerID) else { return }
         guard let data = TankArenaMessageSerializer.encode(message, type: .startMatch) else { return }
-        prepareForMatch(seed: message.randomSeed)
-        sendToAll(data, mode: .reliable)
+        controlDelivery.submit(key: "start", send: { [weak self] in
+            guard let self else { throw CocoaError(.userCancelled) }
+            try match.sendData(toAllPlayers: data, with: .reliable)
+        }, delivered: { [weak self] in self?.prepareForMatch(seed: message.randomSeed); delivered() })
     }
 
     func sendLobbyUpdate(_ message: TankArenaLobbyUpdateMessage) {
         guard isHost else { return }
         guard let message = sanitizeLobbyUpdateMessage(message, senderGamePlayerID: localGamePlayerID) else { return }
         guard let data = TankArenaMessageSerializer.encode(message, type: .lobbyUpdate) else { return }
-        sendToAll(data, mode: .reliable)
+        controlDelivery.submit(key: "lobby", send: { [weak self] in
+            guard let self else { throw CocoaError(.userCancelled) }
+            try match.sendData(toAllPlayers: data, with: .reliable)
+        })
     }
 
     func sendLobbyReady(_ message: TankArenaLobbyReadyMessage) {
         guard !isHost else { return }
         guard let message = sanitizeLobbyReadyMessage(message, senderGamePlayerID: localGamePlayerID) else { return }
         guard let data = TankArenaMessageSerializer.encode(message, type: .lobbyReady) else { return }
-        sendToHost(data, mode: .reliable)
+        controlDelivery.submit(key: "ready", send: { [weak self] in
+            guard let self, let host = match.players.first(where: { $0.gamePlayerID == hostGamePlayerID }) else { throw CocoaError(.fileNoSuchFile) }
+            try match.send(data, to: [host], dataMode: .reliable)
+        })
     }
 
     func sendPlayerEvent(_ message: TankArenaPlayerEventMessage) {
@@ -193,6 +222,7 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
     }
 
     func disconnect() {
+        controlDelivery.cancel()
         match.disconnect()
     }
 
@@ -202,15 +232,16 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
         do {
             try match.sendData(toAllPlayers: data, with: mode)
         } catch {
-            NSLog("TankArenaNetworkSession: sendToAll failed: \(error.localizedDescription)")
+            transportNotice = "Connection interrupted. Trying the next update…"
         }
     }
 
     private func send(_ data: Data, to players: [GKPlayer], mode: GKMatch.SendDataMode) {
         do {
             try match.send(data, to: players, dataMode: mode)
+            if !controlSendFailed { transportNotice = nil }
         } catch {
-            NSLog("TankArenaNetworkSession: send failed: \(error.localizedDescription)")
+            transportNotice = "Connection interrupted. Trying the next update…"
         }
     }
 
@@ -408,6 +439,7 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
             guard let sanitizedMessage = sanitizeStartMatchMessage(message, senderGamePlayerID: gamePlayerID) else {
                 return
             }
+            guard expectedCompatibility.accepts(sanitizedMessage.compatibility) else { onCompatibilityFailure?(); return }
             guard activeMatchID != sanitizedMessage.randomSeed else { return }
             prepareForMatch(seed: sanitizedMessage.randomSeed)
             onStartMatchReceived?(sanitizedMessage)
@@ -906,7 +938,7 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
             randomSeed: message.randomSeed,
             humanPlayerIndices: Array(normalizedHumanIndices).sorted(),
             classSelections: sanitizedClassSelections,
-            playerIndexByGamePlayerID: playerIndexByGamePlayerID
+            playerIndexByGamePlayerID: playerIndexByGamePlayerID, compatibility: message.compatibility
         )
     }
 
@@ -950,7 +982,7 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
 
         return TankArenaLobbyUpdateMessage(
             players: sanitizedPlayers,
-            hostGamePlayerID: message.hostGamePlayerID
+            hostGamePlayerID: message.hostGamePlayerID, compatibility: message.compatibility
         )
     }
 
@@ -966,7 +998,7 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
         return TankArenaLobbyReadyMessage(
             gamePlayerID: senderGamePlayerID,
             isReady: message.isReady,
-            selectedClass: message.selectedClass
+            selectedClass: message.selectedClass, compatibility: message.compatibility
         )
     }
 
@@ -978,8 +1010,9 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
             hullTurn: clampUnit(input.hullTurn),
             turretTurn: clampUnit(input.turretTurn),
             firing: input.firing,
-            abilityActivated: input.abilityActivated,
-            dropMine: input.dropMine
+            abilityActivated: input.abilityActivated && (input.abilityTarget == nil || TankArenaNetworkLimits.worldTarget(input.abilityTarget) != nil),
+            dropMine: input.dropMine,
+            abilityTarget: TankArenaNetworkLimits.worldTarget(input.abilityTarget)
         )
     }
 

@@ -30,6 +30,8 @@ final class GameCenterManager {
 
     private(set) var authState: AuthState = .unknown
 
+    var supportsMultiplayer: Bool { Bundle.main.object(forInfoDictionaryKey: "IncursionDistributionChannel") as? String != "direct" }
+
     var isAuthenticated: Bool {
         if case .authenticated = authState { return true }
         return false
@@ -42,6 +44,7 @@ final class GameCenterManager {
     private init() {}
 
     func authenticate() {
+        guard supportsMultiplayer else { authState = .unavailable; return }
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
             authState = .unavailable
             return

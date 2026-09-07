@@ -6,6 +6,8 @@ import QuartzCore
 final class TankArenaMatchDriver {
     let localPlayerIndex: Int
     let isSolo: Bool
+    let mapSelection: TankArenaMapSelection
+    private(set) var training = TankArenaTrainingProgress()
     var onSnapshot: ((TankArenaSnapshot) -> Void)?
     var onMatchEnded: ((TankArenaSnapshot) -> Void)?
     private(set) var latest: TankArenaSnapshot?
@@ -19,33 +21,55 @@ final class TankArenaMatchDriver {
     private var accumulator = 0.0
     private var lastTime: Double?
     private var finished = false
+    var benchmarking = false
     var ready = false
     var focused = true
     var paused = false
 
     init(mode: TankArenaSceneMode, localPlayerIndex: Int, classSelections: [Int: TankClass]?,
-         humanPlayerIndices: Set<Int>?, randomSeed: UInt64) throws {
+         humanPlayerIndices: Set<Int>?, randomSeed: UInt64, map: TankArenaMapSelection = .riverValley) throws {
+        mapSelection = map
         self.localPlayerIndex = localPlayerIndex
         switch mode {
         case .solo: network = nil; isSolo = true
         case .host(let session), .client(let session): network = session; isSolo = false
         }
         if network == nil || network?.isHost == true {
-            let humans = humanPlayerIndices ?? [1]
-            simulation = try TankArenaSimulation(config: Incursion2Battlefield.config,
+            let humans: Set<Int> = map.isTraining ? [1, 2, 3, 4] : (humanPlayerIndices ?? [1])
+            simulation = try TankArenaSimulation(config: map.config,
                 humanPlayerCount: humans.count, arenaWidthTiles: 64, arenaHeightTiles: 64,
                 randomSeed: randomSeed, humanPlayerIndices: humans,
-                classSelections: classSelections, battlefield: Incursion2Battlefield.generate())
+                classSelections: classSelections, battlefield: try map.makeMap(), trainingMode: map.isTraining)
             latest = simulation?.playerSnapshot(forPlayerIndex: localPlayerIndex)
         }
         wireNetwork()
     }
 
+    func prepareBenchmark() {
+        guard let simulation, isSolo else { return }
+        benchmarking = true
+        var state = simulation.snapshot()
+        for i in state.tanks.indices {
+            state.tanks[i].position = .init(x: 22.5 + Double(i) * 3, y: 33.5)
+            state.tanks[i].bodyAngle = -.pi / 2; state.tanks[i].turretAngle = -.pi / 2
+            state.tanks[i].invulnerabilityTicksRemaining = 10_000
+        }
+        simulation.restoreState(from: state)
+        latest = benchmarkSnapshot(simulation.snapshot())
+    }
+
+    private func benchmarkSnapshot(_ source: TankArenaSnapshot) -> TankArenaSnapshot {
+        var value = source
+        value.visibleTileIndicesByPlayer[localPlayerIndex] = Array(0..<4096)
+        return value
+    }
+
     func setInput(_ next: TankArenaInputState, at time: Double = CACurrentMediaTime()) {
+        let target = next.abilityActivated ? next.abilityTarget : input.abilityTarget
         let ability = input.abilityActivated || next.abilityActivated
         let mine = input.dropMine || next.dropMine
         let firing = input.firing || next.firing
-        input = next; input.abilityActivated = ability; input.dropMine = mine; input.firing = firing
+        input = next; input.abilityTarget = target; input.abilityActivated = ability; input.dropMine = mine; input.firing = firing
         inputTime = time
     }
 
@@ -75,7 +99,8 @@ final class TankArenaMatchDriver {
             if let simulation {
                 simulation.setInput(for: localPlayerIndex, input: command)
                 simulation.advanceTick()
-                receive(simulation.playerSnapshot(forPlayerIndex: localPlayerIndex))
+                if mapSelection.isTraining { training.observe(simulation.snapshot(forPlayerIndex: localPlayerIndex), player: localPlayerIndex) }
+                receive(benchmarking ? benchmarkSnapshot(simulation.snapshot()) : simulation.playerSnapshot(forPlayerIndex: localPlayerIndex))
                 if simulation.hasTerrainChangesThisTick || simulation.currentTick.isMultiple(of: 2) {
                     broadcast(full: simulation.hasTerrainChangesThisTick || simulation.currentTick.isMultiple(of: 30))
                 }
@@ -130,7 +155,7 @@ final class TankArenaMatchDriver {
                 guard let self, var base = clientBase, d.tick > (latest?.tick ?? -1) else { return }
                 for change in d.terrainChanges where base.terrain.indices.contains(change.tileIndex) { base.terrain[change.tileIndex] = change.tileType }
                 base.tick = d.tick; base.elapsedSeconds = d.elapsedSeconds
-                base.matchTimerSeconds = max(0, Double(Incursion2Battlefield.config.rules.timeLimitSeconds) - d.elapsedSeconds)
+                base.matchTimerSeconds = max(0, Double(mapSelection.config.rules.timeLimitSeconds) - d.elapsedSeconds)
                 base.scores = d.scores; base.tanks = d.tanks; base.projectiles = d.projectiles
                 base.impacts = d.impacts; base.pickups = d.pickups; base.mines = d.mines
                 base.winnerPlayerIndex = d.winnerPlayerIndex; base.damageEvents = d.damageEvents

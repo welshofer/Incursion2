@@ -8,6 +8,10 @@ var materials: Dictionary = {}
 var terrain_shader = preload("res://terrain.gdshader")
 var surface_atlas=preload("res://assets/battlefield-materials-v1.png")
 var vegetation_mask: ImageTexture
+var terrain_mask: ImageTexture
+var terrain_albedo=preload("res://assets/terrain-albedo-v2.png")
+var terrain_normal=preload("res://assets/terrain-normal-v2.png")
+var terrain_roughness=preload("res://assets/terrain-roughness-v2.png")
 var models
 
 func material(spec: Dictionary) -> ShaderMaterial:
@@ -26,6 +30,11 @@ func material(spec: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("surface_kind",kind)
 	m.set_shader_parameter("surface_atlas",surface_atlas)
 	m.set_shader_parameter("vegetation_mask",vegetation_mask)
+	m.set_shader_parameter("terrain_mask",terrain_mask)
+	m.set_shader_parameter("terrain_albedo",terrain_albedo)
+	m.set_shader_parameter("terrain_normal",terrain_normal)
+	m.set_shader_parameter("terrain_roughness",terrain_roughness)
+	m.set_meta("material_spec",spec)
 	m.set_shader_parameter("metal", spec.get("metallic",0))
 	m.set_shader_parameter("rough", spec.get("roughness",0.8))
 	m.set_shader_parameter("ground_surface",spec.get("ground_texture",false))
@@ -33,17 +42,15 @@ func material(spec: Dictionary) -> ShaderMaterial:
 	materials[key]=m
 	return m
 
-func load_world(parent: Node3D, fog: ImageTexture) -> bool:
+func load_world(parent: Node3D, fog: ImageTexture, map_name: String="river_valley") -> bool:
 	fog_texture=fog
 	models=preload("res://battlefield_models.gd").new(self)
+	if map_name!="river_valley":return preload("res://grid_world.gd").load_map(self,parent,map_name)
 	var fixture = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battlefield.json"))
 	var validation=preload("res://scene_fixture.gd").validate(fixture)
 	if not validation.is_empty():push_error(validation);return false
 	original_terrain=fixture.terrain
-	var vegetation=Image.create(64,64,false,Image.FORMAT_R8)
-	for i in original_terrain.size():
-		vegetation.set_pixel(i%64,i/64,Color.WHITE if original_terrain[i] in ["groundC","forest","mud"] else Color.BLACK)
-	vegetation_mask=ImageTexture.create_from_image(vegetation)
+	create_vegetation_mask()
 	# Classify entire prototype branches before allocating any meshes or nodes.
 	var dispositions=[];var used_meshes={}
 	for spec in fixture.nodes:
@@ -115,10 +122,10 @@ func cylinder(radius: float, height: float, color: Color) -> MeshInstance3D:
 
 func pillbox() -> Node3D:
 	var root=Node3D.new()
-	var base=cylinder(0.65,0.65,Color(0.42,0.40,0.32));base.position.y=0.32;root.add_child(base)
-	var turret=Node3D.new();turret.name="turret";root.add_child(turret)
-	var top=cylinder(0.46,0.32,Color(0.25,0.29,0.25));top.position.y=0.73;turret.add_child(top)
-	var barrel=box(Vector3(0.13,0.13,0.8),Color(0.18,0.20,0.18));barrel.position=Vector3(0,0.77,-0.65);turret.add_child(barrel)
+	for kind in ["pillbox","pillbox_damaged"]:
+		var model=(load("res://assets/models/%s.scn"%kind) as PackedScene).instantiate()
+		model.name="intact" if kind=="pillbox" else "damaged";root.add_child(model);models.apply_materials(model,1)
+	var marker=ring(0.71,Color(0.8,0.7,0.4));marker.name="ownership";marker.position.y=0.035;root.add_child(marker)
 	return root
 
 func ring(radius: float, color: Color) -> MeshInstance3D:
@@ -128,3 +135,20 @@ func ring(radius: float, color: Color) -> MeshInstance3D:
 	node.material_override=material({"color":[color.r,color.g,color.b,1]})
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return node
+
+func create_vegetation_mask():
+	var vegetation=Image.create(64,64,false,Image.FORMAT_R8)
+	for i in original_terrain.size():
+		vegetation.set_pixel(i%64,i/64,Color.WHITE if original_terrain[i] in ["groundC","forest","mud"] else Color.BLACK)
+	vegetation_mask=ImageTexture.create_from_image(vegetation)
+
+	var blend=Image.create(64,64,false,Image.FORMAT_RGBA8)
+	for i in original_terrain.size():
+		var cell=original_terrain[i];var wet=0.55 if cell=="mud" else 0.0
+		var x=i%64;var y=i/64
+		for dy in range(-2,3):
+			for dx in range(-2,3):
+				var nx=x+dx;var ny=y+dy
+				if nx>=0 and nx<64 and ny>=0 and ny<64 and original_terrain[ny*64+nx]=="water":wet=maxf(wet,1.0-Vector2(dx,dy).length()/3.0)
+		blend.set_pixel(x,y,Color(1.0 if cell in ["road","bridge"] else 0.0,1.0 if cell in ["groundC","forest"] else (0.4 if cell=="groundA" else 0.0),wet,1))
+	terrain_mask=ImageTexture.create_from_image(blend)

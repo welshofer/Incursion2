@@ -1,6 +1,10 @@
 extends CanvasLayer
 var root: Control
 var score: Label
+var map_name="RIVER VALLEY"
+var training_guide: Label
+var restart_button: Button
+var training_active=false
 var health: ProgressBar
 var ready_bar: ProgressBar
 var tank_status: Label
@@ -13,6 +17,16 @@ var map_terrain: Array=[]
 var map_fog=PackedByteArray()
 var map_markers: Dictionary={}
 var map_rebuilds=0
+var bindings=preload("res://input_bindings.gd").new()
+var ui_scale=1.0
+var menu_scroll: ScrollContainer
+var menu_stack: VBoxContainer
+var binding_buttons={}
+var waiting_binding=""
+var binding_status: Label
+var control_hint: Label
+var mine_help: Label
+var targeting_status: Label
 var menu: Control
 var diagnostics: Label
 var tank_layer: Control
@@ -29,6 +43,7 @@ var volume=0.7
 var engine_volume=0.35
 signal pause_changed(value)
 signal leave_requested
+signal restart_requested
 
 func label(text: String, font_size: int=15) -> Label:
 	var l=Label.new();l.text=text;l.add_theme_font_size_override("font_size",font_size);return l
@@ -44,6 +59,8 @@ func _ready():
 		mouse_aim=settings.get_value("game","mouse",true);show_map=settings.get_value("game","map",true)
 		reduced=settings.get_value("game","reduced",false);volume=settings.get_value("game","volume",0.7)
 		engine_volume=settings.get_value("game","engine_volume",0.35)
+	ui_scale=clampf(float(settings.get_value("game","hud_scale",1.0)),0.75,1.5)
+	bindings.load_settings(settings)
 	root=Control.new();root.mouse_default_cursor_shape=Control.CURSOR_CROSS;root.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(root)
 	get_viewport().size_changed.connect(resize);resize()
 	tank_layer=Control.new();tank_layer.mouse_filter=Control.MOUSE_FILTER_IGNORE;root.add_child(tank_layer)
@@ -59,22 +76,25 @@ func _ready():
 	pickup_notice.add_theme_color_override("font_outline_color",Color.BLACK);pickup_notice.add_theme_constant_override("outline_size",5)
 	pickup_notice.modulate=Color(1,0.86,0.52)
 	var bottom=panel();root.add_child(bottom)
-	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT);bottom.offset_left=20;bottom.offset_top=-210
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT);bottom.offset_left=20;bottom.offset_top=-240
 	var v=VBoxContainer.new();v.custom_minimum_size=Vector2(340,0);v.add_theme_constant_override("separation",7);bottom.add_child(v)
 	tank_status=label("Preparing tank…",17);v.add_child(tank_status)
 	health=ProgressBar.new();style_bar(health,Color(0.32,0.75,0.64));health.show_percentage=false;health.custom_minimum_size.y=12;v.add_child(health)
 	gun_status=label("CANNON READY",13);gun_status.modulate=Color(0.95,0.74,0.34);v.add_child(gun_status)
 	ready_bar=ProgressBar.new();style_bar(ready_bar,Color(0.94,0.72,0.30));ready_bar.show_percentage=false;ready_bar.custom_minimum_size.y=12;v.add_child(ready_bar)
+	targeting_status=label("",11);v.add_child(targeting_status)
 	equipment=label("E  ABILITY     M  MINES",12);v.add_child(equipment)
 	effects_status=label("",11);effects_status.modulate=Color(0.65,0.87,1);v.add_child(effects_status)
-	v.add_child(label("W S  DRIVE · A D  TURN · MOUSE / ← →  AIM\nCLICK / SPACE  FIRE · SCROLL  ZOOM · ESC  MENU",10))
+	control_hint=label("",10);v.add_child(control_hint);update_hints()
 	map=TextureRect.new();root.add_child(map);map.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	map.offset_left=-180;map.offset_top=-180;map.offset_right=-20;map.offset_bottom=-20
 	map.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;map.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;map.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	menu=Control.new();root.add_child(menu);menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);menu.hide()
 	var shade=ColorRect.new();shade.color=Color(0,0,0,0.7);menu.add_child(shade);shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center=CenterContainer.new();menu.add_child(center);center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var card=panel();center.add_child(card);var stack=VBoxContainer.new();stack.custom_minimum_size.x=410;stack.add_theme_constant_override("separation",16);card.add_child(stack)
+	menu_scroll=ScrollContainer.new();center.add_child(menu_scroll);menu_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	var card=panel();menu_scroll.add_child(card);card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var stack=VBoxContainer.new();menu_stack=stack;stack.add_theme_constant_override("separation",12);card.add_child(stack)
 	stack.add_child(label("FIELD SETTINGS",28))
 	for setting in [["Aim with mouse",mouse_aim,"mouse"],["Show tactical map",show_map,"map"],["Reduce effects",reduced,"reduced"]]:
 		var toggle=CheckButton.new();toggle.text=setting[0];toggle.button_pressed=setting[1];stack.add_child(toggle)
@@ -83,26 +103,48 @@ func _ready():
 			elif setting[2]=="map": show_map=value
 			else: reduced=value
 		)
+	stack.add_child(label("HUD size",14));var scale_slider=HSlider.new();scale_slider.min_value=0.75;scale_slider.max_value=1.5;scale_slider.step=0.05;scale_slider.value=ui_scale;stack.add_child(scale_slider)
+	scale_slider.value_changed.connect(func(value):ui_scale=value;resize())
 	stack.add_child(label("Sound volume",14));var slider=HSlider.new();slider.min_value=0;slider.max_value=1;slider.step=0.01;slider.value=volume;stack.add_child(slider);slider.value_changed.connect(func(value): volume=value)
 	stack.add_child(label("Engine rumble",14));var engine_slider=HSlider.new();engine_slider.min_value=0;engine_slider.max_value=1;engine_slider.step=0.01;engine_slider.value=engine_volume;stack.add_child(engine_slider);engine_slider.value_changed.connect(func(value): engine_volume=value)
-	stack.add_child(label("Destroy a pillbox to capture it.\nM drops a mine; it arms shortly after placement.\nSolo pauses here. Online matches continue.",13))
+	mine_help=label("",13);stack.add_child(mine_help);update_hints()
+	stack.add_child(label("CONTROLS",20))
+	binding_status=label("Choose a control, then press its new key. Escape cancels.",11);binding_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;stack.add_child(binding_status)
+	for action in bindings.DEFAULTS:
+		var row=HBoxContainer.new();stack.add_child(row)
+		var name_label=label(bindings.TITLES[action],13);name_label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(name_label)
+		var button=Button.new();button.text=bindings.title(action);button.custom_minimum_size.x=100;row.add_child(button);binding_buttons[action]=button
+		button.pressed.connect(func():waiting_binding=action;binding_status.text="Press a key for "+bindings.TITLES[action]+". Escape cancels.")
+	training_guide=label("",13);stack.add_child(training_guide)
+	restart_button=Button.new();restart_button.text="RESTART TRAINING";stack.add_child(restart_button);restart_button.hide();restart_button.pressed.connect(func():restart_requested.emit())
+	var reset=Button.new();reset.text="RESET CONTROLS";stack.add_child(reset);reset.pressed.connect(func():bindings.reset();update_hints();save_settings())
+	resize()
 	var resume=Button.new();resume.text="RESUME";stack.add_child(resume);resume.pressed.connect(toggle_pause)
 	var leave=Button.new();leave.text="LEAVE MATCH";stack.add_child(leave);leave.pressed.connect(func(): leave_requested.emit())
 
 func resize():
-	var scale_factor=max(1.0,DisplayServer.screen_get_scale())
+	var scale_factor=max(1.0,DisplayServer.screen_get_scale())*ui_scale
 	root.scale=Vector2.ONE*scale_factor;root.size=get_viewport().get_visible_rect().size/scale_factor
+	if menu_scroll!=null:
+		menu_scroll.custom_minimum_size=Vector2(minf(480,root.size.x-40),maxf(150,root.size.y-48))
+		menu_stack.custom_minimum_size.x=maxf(240,menu_scroll.custom_minimum_size.x-48)
 
 func toggle_pause():
+	waiting_binding=""
 	menu.visible=not menu.visible;pause_changed.emit(menu.visible)
+	save_settings()
+
+func save_settings():
 	var settings=ConfigFile.new();settings.set_value("game","mouse",mouse_aim);settings.set_value("game","map",show_map)
 	settings.set_value("game","reduced",reduced);settings.set_value("game","volume",volume)
-	settings.set_value("game","engine_volume",engine_volume);settings.save("user://settings.cfg")
+	settings.set_value("game","engine_volume",engine_volume);settings.set_value("game","hud_scale",ui_scale);bindings.save(settings)
+	if settings.save("user://settings.cfg")!=OK:connection_status.text="Settings could not be saved. Check available disk space."
 
 func update_frame(snapshot: Dictionary, player: int, terrain: Array, fog: PackedByteArray):
 	var seconds=max(0,int(snapshot.matchTimerSeconds));var standings=""
 	for s in snapshot.scores: standings+="   %s %d" % ["YOU" if int(s.playerIndex)==player else "P%d"%int(s.playerIndex),s.kills]
-	score.text="INCURSION 2  /  RIVER VALLEY        %02d:%02d\nFIRST TO 10 %s" % [seconds/60,seconds%60,standings]
+	score.text="INCURSION 2  /  %s        %02d:%02d\nFIRST TO 10 %s" % [map_name,seconds/60,seconds%60,standings]
+	if training_active:score.text="TRAINING RANGE  /  NO TIME LIMIT\n"+training_guide.text.split("\n")[0]
 	for tank in snapshot.tanks:
 		if int(tank.playerIndex)!=player:continue
 		var names={"light":"SCOUT","medium":"VANGUARD","heavy":"JUGGERNAUT"}
@@ -115,7 +157,7 @@ func update_frame(snapshot: Dictionary, player: int, terrain: Array, fog: Packed
 		for effect in [["PROTECTED",tank.invulnerabilityTicksRemaining],["SPEED",tank.speedBoostTicksRemaining],["FIREPOWER",tank.attackBoostTicksRemaining]]:
 			if effect[1]>0:buffs.append("%s %.1fs"%[effect[0],effect[1]/30.0])
 		effects_status.text=" · ".join(buffs);effects_status.visible=not buffs.is_empty()
-		equipment.text="E  %s %s     M  MINES %d" % [{"light":"SMOKE","medium":"RADAR","heavy":"ARTILLERY"}[tank.tankClass],"READY" if tank.abilityCooldownTicksRemaining<=0 else "%ds"%int(ceil(tank.abilityCooldownTicksRemaining/30.0)),tank.minesRemaining]
+		equipment.text="%s  %s %s     %s  MINES %d" % [bindings.title("ability"),{"light":"SMOKE","medium":"RADAR","heavy":"ARTILLERY"}[tank.tankClass],"READY" if tank.abilityCooldownTicksRemaining<=0 else "%ds"%int(ceil(tank.abilityCooldownTicksRemaining/30.0)),bindings.title("mine"),tank.minesRemaining]
 	map.visible=show_map
 	if not show_map or terrain.size()!=4096 or fog.size()!=4096:return
 	if map_base==null or map_terrain!=terrain or map_fog!=fog:
@@ -195,3 +237,33 @@ func position_tank_indicators(models: Dictionary, camera: Camera3D):
 		indicator.visible=not camera.is_position_behind(world_position) and Rect2(Vector2.ZERO,root.size).has_point(screen_position)
 		# Screen-space controls stay horizontal and legible at every camera zoom.
 		indicator.position=(screen_position-Vector2(indicator.size.x/2,indicator.size.y)).round()
+
+func update_hints():
+	if mine_help!=null:
+		mine_help.text="Destroy a pillbox to capture it.\n%s drops a mine; it arms shortly after placement.\nSolo pauses here. Online matches continue."%bindings.title("mine")
+	if control_hint!=null:
+		control_hint.text="%s %s DRIVE · %s %s TURN · MOUSE AIM\nCLICK / %s FIRE · %s INSPECT · ESC MENU"%[bindings.title("drive_forward"),bindings.title("drive_back"),bindings.title("turn_left"),bindings.title("turn_right"),bindings.title("fire"),bindings.title("inspect")]
+	for action in binding_buttons:binding_buttons[action].text=bindings.title(action)
+
+func _input(event):
+	if waiting_binding.is_empty() or not event is InputEventKey or not event.pressed or event.echo:return
+	get_viewport().set_input_as_handled()
+	if event.physical_keycode==KEY_ESCAPE:waiting_binding="";binding_status.text="Binding cancelled.";return
+	if event.ctrl_pressed or event.meta_pressed or event.alt_pressed:binding_status.text="Use a single key without Command, Control or Option.";return
+	var problem=bindings.rebind(waiting_binding,event.physical_keycode)
+	if not problem.is_empty():binding_status.text=problem;return
+	waiting_binding="";binding_status.text="Control saved.";update_hints();save_settings()
+
+func update_training(progress):
+	training_active=progress is Dictionary
+	restart_button.visible=training_active
+	if not training_active:training_guide.text="";return
+	var done=progress.get("completed",[])
+	var lessons={"drive":"Drive away from the start using your drive keys.","aim":"Move the mouse to turn the turret.","reload":"Fire once and watch the lower bar refill.","mine":"Drop a mine with "+bindings.title("mine")+".","capture":"Destroy the nearby pillbox to capture it.","blind":"Fire east along the road into fog: a target waits 18 tiles from the start."}
+	var lines=PackedStringArray()
+	for key in lessons:
+		if not key in done:lines.append(lessons[key]);break
+	if lines.is_empty():lines.append("TRAINING COMPLETE · Explore, practice, or restart from this menu.")
+	lines.append("%d / 6 completed · Targets never fire back."%done.size())
+	for key in lessons:lines.append(("✓ " if key in done else "○ ")+lessons[key])
+	training_guide.text="\n".join(lines)

@@ -5,7 +5,9 @@ struct Incursion2App: App {
     @NSApplicationDelegateAdaptor(IncursionAppDelegate.self) private var appDelegate
     var body: some Scene {
         Window("Incursion 2", id: "main") {
-            if ProcessInfo.processInfo.arguments.contains("--benchmark") {
+            if ProcessInfo.processInfo.arguments.contains("--playable-benchmark") {
+                Color.clear.frame(width: 1, height: 1)
+            } else if ProcessInfo.processInfo.arguments.contains("--benchmark") {
                 BattlefieldBenchmarkView()
             } else {
                 TankArenaGameView()
@@ -19,6 +21,23 @@ struct Incursion2App: App {
 
 @MainActor
 final class IncursionAppDelegate: NSObject, NSApplicationDelegate {
+    private var benchmarkBridge: GodotMatchBridge?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let args = ProcessInfo.processInfo.arguments
+        guard let index = args.firstIndex(of: "--playable-benchmark"), args.indices.contains(index + 1) else { return }
+        do {
+            let bridge = try GodotMatchBridge(mode: .solo, localPlayerIndex: 1,
+                classSelections: [1: .medium, 2: .light, 3: .heavy, 4: .medium], humanPlayerIndices: [1, 2, 3, 4],
+                randomSeed: 9, map: .canyonPass, onMatchEnded: { _ in })
+            benchmarkBridge = bridge; bridge.onLeave = { NSApp.terminate(nil) }
+            try bridge.start(benchmarkOutput: args[index + 1])
+        } catch {
+            NSLog("Playable benchmark could not start: \(error)")
+            NSApp.terminate(nil)
+        }
+    }
+
     // The main window is intentionally hidden while its battlefield helper is open.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 

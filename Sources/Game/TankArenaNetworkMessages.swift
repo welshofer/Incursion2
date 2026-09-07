@@ -35,12 +35,14 @@ struct TankArenaLobbyPlayer: Codable, Equatable, Sendable {
 struct TankArenaLobbyUpdateMessage: Codable, Sendable {
     var players: [TankArenaLobbyPlayer]
     var hostGamePlayerID: String
+    var compatibility: TankArenaCompatibility? = nil
 }
 
 struct TankArenaLobbyReadyMessage: Codable, Sendable {
     var gamePlayerID: String
     var isReady: Bool
     var selectedClass: TankClass
+    var compatibility: TankArenaCompatibility? = nil
 }
 
 // MARK: - Start Match Message (Host → Clients)
@@ -50,6 +52,7 @@ struct TankArenaStartMatchMessage: Codable, Sendable {
     var humanPlayerIndices: [Int]
     var classSelections: [Int: TankClass]
     var playerIndexByGamePlayerID: [String: Int]
+    var compatibility: TankArenaCompatibility? = nil
 }
 
 // MARK: - Player Event Message

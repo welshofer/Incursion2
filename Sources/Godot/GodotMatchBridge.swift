@@ -16,12 +16,17 @@ struct GodotCommand: Decodable {
 struct GodotFrame: Encodable {
     let type = "frame"
     let version = 1
+    var map: TankArenaMapSelection = .riverValley
+    var training: TankArenaTrainingProgress? = nil
     var localPlayer: Int
     var solo: Bool
     var snapshot: TankArenaSnapshot
     var terrain: [TankArenaTileType]?
     var fog: Data?
     var pillboxMemory: [TankArenaPillboxState]
+    let artilleryRangeTiles = Incursion2Battlefield.config.physics.artilleryTargetDistance
+    let artilleryRadiusTiles = Incursion2Battlefield.config.physics.artilleryRadiusTiles
+    let cannonRangeTiles = Incursion2Battlefield.config.physics.maximumShellRangeTiles ?? 22
     let pickupGuide = Self.defaultPickupGuide
 
     private static let defaultPickupGuide: [String: String] = {
@@ -57,6 +62,7 @@ final class GodotMatchBridge {
     private var heartbeatSent = 0.0
     private var wakeObserver: NSObjectProtocol?
     private var process: Process?
+    private var benchmarkOutput: String?
     private var receiveBuffer = Data()
     private var authenticated = false
     private var stopped = false
@@ -68,12 +74,13 @@ final class GodotMatchBridge {
     private var sentMask = Data()
     private var log: FileHandle?
     var onLeave: (() -> Void)?
+    var onRestartTraining: (() -> Void)?
 
     init(mode: TankArenaSceneMode, localPlayerIndex: Int, classSelections: [Int: TankClass]?,
-         humanPlayerIndices: Set<Int>?, randomSeed: UInt64,
+         humanPlayerIndices: Set<Int>?, randomSeed: UInt64, map: TankArenaMapSelection = .riverValley,
          onMatchEnded: @escaping (TankArenaSnapshot) -> Void) throws {
         driver = try TankArenaMatchDriver(mode: mode, localPlayerIndex: localPlayerIndex,
-            classSelections: classSelections, humanPlayerIndices: humanPlayerIndices, randomSeed: randomSeed)
+            classSelections: classSelections, humanPlayerIndices: humanPlayerIndices, randomSeed: randomSeed, map: map)
         driver.onMatchEnded = onMatchEnded
         driver.onSnapshot = { [weak self] snapshot in
             guard let self else { return }
@@ -82,7 +89,9 @@ final class GodotMatchBridge {
         }
     }
 
-    func start(headless: Bool = false, testOutput: String? = nil) throws {
+    func start(headless: Bool = false, testOutput: String? = nil, benchmarkOutput: String? = nil) throws {
+        self.benchmarkOutput = benchmarkOutput
+        if benchmarkOutput != nil { driver.prepareBenchmark() }
         guard listener == nil, !stopped else { return }
         terminationObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.stop() }
@@ -126,16 +135,20 @@ final class GodotMatchBridge {
         let resources = Bundle.main.resourceURL!
         let executable = resources.appendingPathComponent("GodotRuntime/Godot.app/Contents/MacOS/Godot")
         let project = resources.appendingPathComponent("GodotGame")
+        let pack = resources.appendingPathComponent("GodotRuntime/Godot.app/Contents/Resources/Godot.pck")
+        let exported = FileManager.default.fileExists(atPath: pack.path)
         guard FileManager.default.isExecutableFile(atPath: executable.path),
-              FileManager.default.fileExists(atPath: project.appendingPathComponent("project.godot").path) else {
+              (exported || FileManager.default.fileExists(atPath: project.appendingPathComponent("project.godot").path)) else {
             throw NSError(domain: "Incursion2", code: 1, userInfo: [NSLocalizedDescriptionKey:
                 "The Godot runtime is missing. Run Scripts/build-godot-app.sh to prepare this build."])
         }
         let p = Process(); p.executableURL = executable
-        p.arguments = ["--path", project.path, "--rendering-method", "forward_plus", "--rendering-driver", "metal"]
+        p.arguments = (exported ? [] : ["--path", project.path]) +
+            ["--rendering-method", "forward_plus", "--rendering-driver", "metal"]
         if headless { p.arguments?.append("--headless") }
-        p.arguments? += ["--", "--port", String(port), "--token", token]
+        p.arguments? += ["--", "--port", String(port), "--token", token, "--map", driver.mapSelection.rawValue]
         if let testOutput { p.arguments? += ["--test-output", testOutput] }
+        if let benchmarkOutput { p.arguments? += ["--playable-benchmark", benchmarkOutput] }
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Incursion2/Logs")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -260,6 +273,8 @@ final class GodotMatchBridge {
             driver.focused = command.focused ?? true; driver.paused = command.paused ?? false
             driver.clearInput()
             if driver.focused { sendSnapshot(force: true) }
+        case "restartTraining":
+            if driver.mapSelection.isTraining { stop(); onRestartTraining?() }
         case "leave": stop(); onLeave?()
         default: break
         }
@@ -274,7 +289,7 @@ final class GodotMatchBridge {
         var mask = Data(count: terrain.count)
         for i in terrain.indices { mask[i] = fog.visibleTileIndices.contains(i) ? 0 : (fog.discoveredTileIndices.contains(i) ? 174 : 255) }
         snapshot.terrain = [] // Static/remembered terrain is sent only when it changes.
-        let frame = GodotFrame(localPlayer: driver.localPlayerIndex, solo: driver.isSolo, snapshot: snapshot,
+        let frame = GodotFrame(map: driver.mapSelection, training: driver.mapSelection.isTraining ? driver.training : nil, localPlayer: driver.localPlayerIndex, solo: driver.isSolo, snapshot: snapshot,
             terrain: forcePending || terrain != sentTerrain ? terrain : nil, fog: forcePending || mask != sentMask ? mask : nil,
             pillboxMemory: fog.rememberedPillboxes.values.sorted { $0.id < $1.id })
         guard var data = try? JSONEncoder().encode(frame) else { return }

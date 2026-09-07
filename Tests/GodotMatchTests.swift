@@ -69,7 +69,7 @@ final class GodotMatchTests: XCTestCase {
         let stoppedPitch = try XCTUnwrap(result["engine_stopped_pitch"] as? Double)
         XCTAssertGreaterThan(maxPitch, idlePitch + 0.02)
         XCTAssertLessThan(stoppedPitch, maxPitch - 0.02)
-        XCTAssertEqual(result["audio_clips_loaded"] as? Int, 3)
+        XCTAssertEqual(result["audio_clips_loaded"] as? Int, 9)
         XCTAssertEqual(result["distant_engine_playing"] as? Bool, true)
         XCTAssertLessThan(try XCTUnwrap(result["distant_engine_direction_error"] as? Double), 0.001)
         XCTAssertEqual(result["engines_stopped_on_suspend"] as? Bool, true)
