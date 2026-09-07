@@ -4,7 +4,7 @@ Working repository: Incursion 2 only. The original audit remains in `lift-up-pla
 
 ## Verified foundations
 
-- Remote clean-checkout CI passed at `4f204b0` (run 34160145489): pinned Xcode/Godot, native build, 67 Swift tests and Godot runtime checks.
+- Remote clean-checkout CI passed for implementation commit `49f93a4` ([run 34164920499](https://github.com/welshofer/Incursion2/actions/runs/34164920499)): pinned Xcode/Godot, native build, **73 Swift tests** and Godot runtime checks.
 - The expanded local Swift suite passed **73 tests**, including artillery targeting, authored map routes/spawn clearance, compatibility fingerprints, retry/exhaustion/supersession, mines, fog and the real authenticated Godot bridge.
 - Release build passes. Godot runtime regressions pass with the new map loaders, controls, training guide and resolved authored model materials.
 - The final local packaged release-template/PCK app (`Distribution/builds/local-003`) passes nested signature verification and a 40-second native-to-PCK playable run. Training launches from its native lobby with the lobby hidden; mine inventory and reload bars update visibly. Headless release-template map loads also pass.
@@ -21,7 +21,7 @@ Working repository: Incursion 2 only. The original audit remains in `lift-up-pla
 | PERF-5 | Prototype scenery/tank branches skipped before mesh allocation. Fixture/runtime checks pass. |
 | FUNC-1 | Two-account/two-Mac checklist prepared in Distribution/README.md. Live signed friends acceptance pending second Apple ID and TestFlight setup. |
 | FUNC-2 | Earned mine inventory survives serialization and spending up to the configured carry cap. Tests pass. |
-| FUNC-3 | Training range, stationary non-firing targets, six completion milestones, no competitive timer and restart action. Core/runtime tests pass; manual full lesson sequence pending. |
+| FUNC-3 | Training range, stationary non-firing targets, six completion milestones, no competitive timer and restart action. Core/runtime tests pass. Packaged UI completed aim, reload, mine, capture and blind-fire lessons (5/6); driving via a sustained human key press remains to check. Restart verified. |
 | FUNC-4 | River Valley and Canyon Pass selectable in solo/host lobby; authoritative layouts shared with Godot. Heavy-hull spawn/routes tests pass. |
 | FUNC-5 | Ground-targeted artillery preview/confirmation, valid range checks before cooldown spending. Simulation and bridge tests pass. |
 | STAB-1 | Fog reappearance cannot invent muzzle flashes. Runtime test passes. |
@@ -29,20 +29,20 @@ Working repository: Incursion 2 only. The original audit remains in `lift-up-pla
 | STAB-3 | Mine passes cannot revive dead owners' other mines. Both ordering tests pass. |
 | STAB-4 | Validate fixture arrays, bounds, parents, transforms and material references before loading. Runtime tests pass. |
 | STAB-5 | Reject nonfinite/out-of-range combat tuning before simulation. Tests pass. |
-| REL-1 | Reproducible fresh CI provisioning and Swift concurrency/build fixes. Remote green checkpoint above; latest implementation is being pushed for another run. |
+| REL-1 | Reproducible fresh CI provisioning and Swift concurrency/build fixes. Implementation commit passed remote CI with all 73 tests and runtime checks. |
 | REL-2 | Build/rules/map fingerprints on lobby, ready and start; mismatches cannot become ready/deploy. Match IDs make repeated starts idempotent. Fingerprint tests pass; two-device mismatch UI pending. |
 | REL-3 | Typed control delivery status, bounded same-packet retries, manual retry after exhaustion, supersession/cancellation. Host enters match only after successful send. Tests pass; GameKit transport acceptance pending. |
 | REL-4 | Authenticated bridge heartbeat during pause/background, sleep grace and recoverable failure. Runtime integration passes. |
-| REL-5 | Lobby/battlefield handoff preserved; live match shows one battlefield. Full release lifecycle checklist, second display and sleep/wake still pending. |
+| REL-5 | Packaged lobby→training, restart, battlefield close→lobby, and full-screen entry/exit verified with no orphan helper. Dock/minimized recovery, second display and sleep/wake remain pending. |
 | SEC-1 | Bounded streaming LZ4 decompression and membership check before decoding. Expansion/corruption tests pass. |
 | SEC-2 | Snapshot dimensions validated before integer conversion. Overflow/nonfinite tests pass. |
 | SEC-3 | Bounded provisional bridge clients; invalid/idle candidates cannot reserve the match connection. Real bad-token-then-good-client test passes. |
 | SEC-4 | Checksum-pinned release-template installer, PCK export, inside-out signing, profile checks, TestFlight package and optional notarized solo distribution path. Local package verified; distribution signing/notarization and another-Mac installation pending credentials. |
 | USE-1 | Cursor range, traversal, reload and ready feedback from authoritative values. Existing projection/reload integration checks pass. |
-| USE-2 | Rebindable physical keys with reserved/conflict guards, save/load/reset, in-game key hints. Runtime tests pass. |
-| USE-3 | Independent HUD size and scrollable settings. Manual display/large-text review pending. |
+| USE-2 | Rebindable physical keys with reserved/conflict guards, save/load/reset, in-game key hints. Runtime tests and packaged M→N rebinding/reset pass. |
+| USE-3 | Independent HUD size and scrollable settings. Packaged 1.5 HUD scale, scrolling menu and aligned bars verified; scale restored. Second-display review pending. |
 | USE-4 | Explicit Game Center progress, failure/unavailable reasons and retry; direct solo edition disables unavailable multiplayer. Release build passes. |
-| USE-5 | Inspection camera pans without driving/firing, preserves fog and keeps the listener at the tank. Manual interaction acceptance pending. |
+| USE-5 | Inspection camera pans without driving/firing, preserves fog and keeps the listener at the tank. Packaged entry/return and suppression of firing/mines verified; sustained panning and listening acceptance pending. |
 | ATTR-1 | Distinct Scout/Vanguard/Juggernaut authored model resources, worn armor, independent turrets and 52 animated shoes. Static armor baked by material. Runtime material checks and final gameplay comparison pass. |
 | ATTR-2 | Original road/soil/grass/shore atlas with normal/roughness companions, terrain blends and macro variation. Explicit mipmaps/VRAM texture import. Live terrain and unchanged-camera comparison verified. |
 | ATTR-3 | Authored fortified pillbox and wreck/rebuild resources, ownership ring, concrete walls/roof/gun details. Live capture observed. |
@@ -52,6 +52,8 @@ Working repository: Incursion 2 only. The original audit remains in `lift-up-pla
 ## Artwork and sound provenance
 
 Terrain and explosion images were generated with the built-in image generation tool; exact prompts are stored beside the PNGs. New audio is original deterministic synthesis from `Scripts/author-audio.py`, with a provenance file in `GodotGame/assets/audio`. Tank and pillbox source geometry is authored in `battlefield_models.gd`, baked by `tools/author_models.gd` into model resources. No third-party commercial game art or sound was imported.
+
+Detailed local results: [Distribution/LocalAcceptance-20260907.md](Distribution/LocalAcceptance-20260907.md).
 
 ## External acceptance gates
 
