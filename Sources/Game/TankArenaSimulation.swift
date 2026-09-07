@@ -223,7 +223,11 @@ final class TankArenaSimulation {
         view.tanks = view.tanks.filter { $0.playerIndex == playerIndex || enemies.contains($0.playerIndex) }
         view.projectiles = view.projectiles.filter { sees($0.position) }
         view.impacts = view.impacts.filter { sees($0.position) }
-        view.pickups = view.pickups.filter { sees($0.position) }
+        view.pickups = view.pickups.filter { sees($0.position) }.map { pickup in
+            var local = pickup
+            if local.collection?.playerIndex != playerIndex { local.collection = nil }
+            return local
+        }
         view.pillboxes = view.pillboxes.filter { sees($0.position) }
         view.smokeClouds = view.smokeClouds.filter { sees($0.position) }
         view.radarPings = view.radarPings.filter { $0.ownerPlayerIndex == playerIndex }
@@ -234,6 +238,7 @@ final class TankArenaSimulation {
             return event
         }
         view.reloadProgressByPlayerIndex = view.reloadProgressByPlayerIndex.filter { $0.key == playerIndex }
+        view.audibleEngines = engineSounds(forPlayerIndex: playerIndex)
         // Clients do not need the authoritative RNG or checksum to render a restricted view.
         view.randomState = 0
         view.stateChecksum = 0
@@ -251,8 +256,32 @@ final class TankArenaSimulation {
             smokeClouds: view.smokeClouds, radarPings: view.radarPings, artilleryStrikes: view.artilleryStrikes,
             pillboxes: view.pillboxes, reloadProgressByPlayerIndex: view.reloadProgressByPlayerIndex,
             visibleTileIndices: view.visibleTileIndicesByPlayer[playerIndex] ?? [],
-            terrainChanges: terrainChangesThisTick(), scores: view.scores
+            terrainChanges: terrainChangesThisTick(), scores: view.scores,
+            audibleEngines: view.audibleEngines
         )
+    }
+
+    /// Hearing reaches slightly beyond normal sight and does not depend on visibility.
+    /// Combine contacts in the same sector so sound cannot disclose their identities.
+    private func engineSounds(forPlayerIndex playerIndex: Int) -> [TankArenaEngineSound] {
+        guard let listener = tanksByPlayerIndex[playerIndex], listener.health > 0,
+              listener.respawnTicksRemaining == 0 else { return [] }
+        let radius = 12.0
+        var sectors: [Int: TankArenaEngineSound] = [:]
+        for tank in tanksByPlayerIndex.values.sorted(by: { $0.playerIndex < $1.playerIndex })
+            where tank.playerIndex != playerIndex && tank.health > 0 && tank.respawnTicksRemaining == 0 {
+            let offset = tank.position - listener.position
+            guard offset.length < radius else { continue }
+            let bearing = (Int((atan2(offset.y, offset.x) / (.pi / 4)).rounded()) + 8) % 8
+            let topSpeed = config.classTuning[tank.tankClass]?.moveSpeedTilesPerSecond ?? 1
+            let load = min(1, abs(tank.currentSpeed) / max(0.1, topSpeed)
+                + (tank.leftTrackDirection != tank.rightTrackDirection ? 0.15 : 0))
+            let intensity = pow(1 - offset.length / radius, 1.25) * (0.55 + 0.45 * load)
+            if intensity > (sectors[bearing]?.intensity ?? 0) {
+                sectors[bearing] = .init(bearing: bearing, intensity: intensity, load: load)
+            }
+        }
+        return sectors.values.sorted { $0.bearing < $1.bearing }
     }
 
     func convertPlayerToBot(_ playerIndex: Int) {
@@ -1218,7 +1247,19 @@ final class TankArenaSimulation {
                 let delta = tank.position - pickup.position
                 let consumeRadius = pickupConsumeRadius
                 if delta.lengthSquared <= (consumeRadius * consumeRadius) {
+                    let before = tank
                     applyPickup(pickup.type, to: &tank, collectorPlayerIndex: playerIndex)
+                    let duration: Int
+                    switch pickup.type {
+                    case .shield: duration = tank.invulnerabilityTicksRemaining
+                    case .speed: duration = tank.speedBoostTicksRemaining
+                    case .attackBoost: duration = tank.attackBoostTicksRemaining
+                    default: duration = 0
+                    }
+                    pickup.collection = .init(playerIndex: playerIndex, tick: tickValue,
+                        healthRestored: max(0, tank.health - before.health),
+                        reloadTicksRemoved: max(0, before.reloadTicksRemaining - tank.reloadTicksRemaining),
+                        durationTicks: duration)
                     tanksByPlayerIndex[playerIndex] = tank
                     consumedByPlayerIndex = playerIndex
                     break
@@ -1253,6 +1294,7 @@ final class TankArenaSimulation {
     }
 
     private func applyNuke(from ownerPlayerIndex: Int, center: TankArenaVector2) {
+        spawnImpact(at: center, type: .nuke)
         let radius = nukeRadiusTiles
         let radiusSquared = radius * radius
         for playerIndex in 1 ... config.rules.maxPlayers {

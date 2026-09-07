@@ -2,18 +2,62 @@ shader_type spatial;
 uniform vec4 paint : source_color = vec4(1.0);
 uniform float metal = 0.0;
 uniform float rough = 0.8;
-uniform bool textured = false;
-uniform sampler2D ground_texture : source_color, filter_linear_mipmap, repeat_enable;
+uniform int surface_kind = -1;
+uniform bool ground_surface = false;
+uniform sampler2D surface_atlas : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D vegetation_mask : filter_linear, repeat_disable;
 uniform sampler2D fog_mask : filter_linear, repeat_disable;
 varying vec3 world_position;
-void vertex() { world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+varying vec3 object_position;
+varying vec3 object_normal;
+
+float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 p) {
+    vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+}
+
+vec3 surface(vec2 uv, int kind) {
+    vec2 quadrant=vec2(float(kind%2),float(kind/2))*0.5;
+    return texture(surface_atlas,quadrant+vec2(0.004)+fract(uv)*0.492).rgb;
+}
+
+void vertex() {
+    world_position=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;
+    object_position=VERTEX;
+    object_normal=NORMAL;
+}
+
 void fragment() {
-    vec2 uv = vec2(world_position.x, -world_position.z) / 64.0;
-    float cell = texture(fog_mask, (floor(uv * 64.0) + 0.5) / 64.0).r;
-    float fog = max(cell, texture(fog_mask, uv).r);
-    float visibility = 1.0 - fog;
-    ALBEDO = paint.rgb * (textured ? texture(ground_texture, UV).rgb : vec3(1.0)) * visibility;
-    METALLIC = metal * visibility;
-    SPECULAR = 0.5 * visibility;
-    ROUGHNESS = rough;
+    vec2 uv=vec2(world_position.x,-world_position.z)/64.0;
+    float cell=texture(fog_mask,(floor(uv*64.0)+0.5)/64.0).r;
+    float visibility=1.0-max(cell,texture(fog_mask,uv).r);
+    vec3 albedo=paint.rgb;
+    float roughness=rough;
+    if (ground_surface) {
+        vec2 blend_uv=uv+vec2(noise(world_position.xz*2.0)-0.5)*0.005;
+        float grass=smoothstep(0.2,0.8,texture(vegetation_mask,blend_uv).r);
+        albedo*=mix(surface(world_position.xz/5.5,0),surface(world_position.xz/3.5,1),grass);
+    } else if (surface_kind==0 || surface_kind==1) {
+        vec2 ground_uv=world_position.xz/(surface_kind==0 ? 5.5 : 3.5);
+        albedo*=surface(ground_uv,surface_kind);
+    } else if (surface_kind==2 || surface_kind==3) {
+        vec3 weights=pow(abs(object_normal),vec3(4.0));
+        weights/=max(0.001,weights.x+weights.y+weights.z);
+        vec3 detail=surface(object_position.zy*1.3,surface_kind)*weights.x
+                   +surface(object_position.xz*1.3,surface_kind)*weights.y
+                   +surface(object_position.xy*1.3,surface_kind)*weights.z;
+        albedo*=detail*(surface_kind==3 ? 2.8 : 1.6);
+        roughness=clamp(rough+dot(detail,vec3(0.333))*0.2,0.25,1.0);
+    } else if (surface_kind==4) {
+        vec2 flow=world_position.xz*1.5+vec2(TIME*0.045,TIME*0.09);
+        float ripples=noise(flow)*0.65+noise(flow*3.1+vec2(0.0,TIME*0.1))*0.35;
+        float glint=pow(max(0.0,sin(world_position.z*15.0+noise(flow)*9.0+TIME)),18.0)*0.018;
+        albedo=mix(vec3(0.018,0.10,0.105),vec3(0.055,0.24,0.23),ripples)+vec3(glint);
+        roughness=0.3;
+    }
+    ALBEDO=albedo*visibility;
+    METALLIC=metal*visibility;
+    SPECULAR=0.4*visibility;
+    ROUGHNESS=roughness;
 }

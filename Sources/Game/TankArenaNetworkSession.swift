@@ -496,7 +496,8 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
             artilleryStrikes: sanitizeArtilleryStrikes(snapshot.artilleryStrikes),
             pillboxes: sanitizePillboxes(snapshot.pillboxes),
             reloadProgressByPlayerIndex: sanitizeReloadProgress(snapshot.reloadProgressByPlayerIndex),
-            scores: sanitizeScores(snapshot.scores)
+            scores: sanitizeScores(snapshot.scores),
+            audibleEngines: sanitizeEngineSounds(snapshot.audibleEngines)
         )
     }
 
@@ -521,8 +522,19 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
             reloadProgressByPlayerIndex: sanitizeReloadProgress(snapshot.reloadProgressByPlayerIndex),
             visibleTileIndices: sanitizeVisibleTileIndices(snapshot.visibleTileIndices, maxTileIndex: Self.maxVisibleTileIndexCount),
             terrainChanges: sanitizeTerrainChanges(snapshot.terrainChanges, maxTileIndex: Self.maxVisibleTileIndexCount),
-            scores: sanitizeScores(snapshot.scores)
+            scores: sanitizeScores(snapshot.scores),
+            audibleEngines: sanitizeEngineSounds(snapshot.audibleEngines)
         )
+    }
+
+    private func sanitizeEngineSounds(_ sounds: [TankArenaEngineSound]?) -> [TankArenaEngineSound] {
+        var seen = Set<Int>()
+        return (sounds ?? []).prefix(8).compactMap { sound in
+            guard (0..<8).contains(sound.bearing), sound.intensity.isFinite, sound.load.isFinite,
+                  seen.insert(sound.bearing).inserted else { return nil }
+            return .init(bearing: sound.bearing, intensity: min(1, max(0, sound.intensity)),
+                         load: min(1, max(0, sound.load)))
+        }
     }
 
     private func sanitizeScores(_ scores: [TankArenaScore]) -> [TankArenaScore] {

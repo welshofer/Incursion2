@@ -1,18 +1,18 @@
 {
   "cursor_error_pixels": 0.000266483286395669,
-  "explored_tiles": 704,
+  "explored_tiles": 701,
   "headless": true,
-  "hull_rotation": 0.606869386208722,
+  "hull_rotation": 0.606164484745977,
   "mine_used": true,
-  "moved_tiles": 0.692162573337555,
+  "moved_tiles": 0.715737462043762,
   "paused_tick_unchanged": true,
   "renderer": "forward_plus",
-  "resumed_ticks": 70,
+  "resumed_ticks": 220,
   "shell_or_impact_seen": true,
   "terrain_count": 4096,
-  "tick": 220.0,
+  "tick": 370.0,
   "turret_alignment_degrees": 0.0,
-  "suite_tests": 45,
+  "suite_tests": 51,
   "suite_failures": 0,
   "live_checks_completed": [
     "Native lobby Deploy Solo launches actual Godot match",
@@ -24,17 +24,31 @@
     "Stationary pointer remaps during 2560x1600 to 6016x3260 resize and returns to exactly 1794,755 pixels on restore",
     "Minimized Godot has no recorded GPU intervals and 0.0 percent median CPU in the measured interval",
     "Native Return to Battlefield reopens the minimized window",
-    "Final build leaves cleanly to the lobby"
+    "Final build leaves cleanly to the lobby",
+    "2026-09-07 Release deploy keeps the native process alive with its lobby hidden",
+    "2026-09-07 Live material, foliage, masonry and water pass inspected; floating cannon bar visible at ready",
+    "2026-09-07 F3 showed 60 render updates per second at 6016x3260 and unchanged width 36"
   ],
   "live_checks_pending": [
-    "Live two-player Game Center session"
+    "Live two-player Game Center session",
+    "Latest single-window leave/reopen round trip; live check stopped while user was interacting",
+    "Subjective loudness and quality of the local and fog-of-war engine mix"
   ],
   "original_project_files_verified_unchanged": 1182,
   "window_fix_integration_tests": 3,
-  "release_build": "passed",
+  "release_build": "passed, including native window lifetime guard",
   "performance_report": "../Benchmarks/Results/PlayableValidation.md",
   "reload_bar_emptied": true,
-  "reload_bar_max_error": 0.000444444444444525,
+  "reload_bar_max_error": 0.000444444444444581,
   "reload_bar_partial": true,
-  "reload_bar_ready_again": true
+  "reload_bar_ready_again": true,
+  "audio_clips_loaded": 3,
+  "distant_engine_direction_error": 0.0,
+  "distant_engine_playing": true,
+  "engine_idle_pitch": 0.8529332280159,
+  "engine_max_pitch": 1.00949048995972,
+  "engine_stopped_pitch": 0.850000023841858,
+  "engines_stopped_on_suspend": true,
+  "listener_distance_from_tank": 8.52992252475815e-06,
+  "audio_validation": "Bundled headless playback, pitch and suspension verified; subjective mix still needs listening in a live match."
 }

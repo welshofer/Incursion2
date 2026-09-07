@@ -11,11 +11,16 @@ var menu: Control
 var diagnostics: Label
 var tank_layer: Control
 var tank_indicators: Dictionary={}
+var pickup_guide: Dictionary={}
+var effects_status: Label
+var pickup_notice: Label
+var pickup_notice_until=0
 const TANK_BAR_WIDTH=76.0
 var mouse_aim=true
 var show_map=true
 var reduced=false
 var volume=0.7
+var engine_volume=0.35
 signal pause_changed(value)
 signal leave_requested
 
@@ -32,6 +37,7 @@ func _ready():
 	if settings.load("user://settings.cfg")==OK:
 		mouse_aim=settings.get_value("game","mouse",true);show_map=settings.get_value("game","map",true)
 		reduced=settings.get_value("game","reduced",false);volume=settings.get_value("game","volume",0.7)
+		engine_volume=settings.get_value("game","engine_volume",0.35)
 	root=Control.new();root.mouse_default_cursor_shape=Control.CURSOR_CROSS;root.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(root)
 	get_viewport().size_changed.connect(resize);resize()
 	tank_layer=Control.new();tank_layer.mouse_filter=Control.MOUSE_FILTER_IGNORE;root.add_child(tank_layer)
@@ -39,14 +45,21 @@ func _ready():
 	diagnostics=label("",12);root.add_child(diagnostics);diagnostics.position=Vector2(20,110);diagnostics.hide();diagnostics.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var top=panel();root.add_child(top);top.position=Vector2(20,20)
 	score=label("INCURSION 2   /   RIVER VALLEY\nConnecting to your match…",18);top.add_child(score)
+	pickup_notice=label("",16);root.add_child(pickup_notice)
+	pickup_notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	pickup_notice.offset_left=-260;pickup_notice.offset_right=260;pickup_notice.offset_top=118
+	pickup_notice.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;pickup_notice.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	pickup_notice.add_theme_color_override("font_outline_color",Color.BLACK);pickup_notice.add_theme_constant_override("outline_size",5)
+	pickup_notice.modulate=Color(1,0.86,0.52)
 	var bottom=panel();root.add_child(bottom)
-	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT);bottom.offset_left=20;bottom.offset_top=-184
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT);bottom.offset_left=20;bottom.offset_top=-210
 	var v=VBoxContainer.new();v.custom_minimum_size=Vector2(340,0);v.add_theme_constant_override("separation",7);bottom.add_child(v)
 	tank_status=label("Preparing tank…",17);v.add_child(tank_status)
 	health=ProgressBar.new();style_bar(health,Color(0.32,0.75,0.64));health.show_percentage=false;health.custom_minimum_size.y=12;v.add_child(health)
 	gun_status=label("CANNON READY",13);gun_status.modulate=Color(0.95,0.74,0.34);v.add_child(gun_status)
 	ready_bar=ProgressBar.new();style_bar(ready_bar,Color(0.94,0.72,0.30));ready_bar.show_percentage=false;ready_bar.custom_minimum_size.y=12;v.add_child(ready_bar)
 	equipment=label("E  ABILITY     M  MINES",12);v.add_child(equipment)
+	effects_status=label("",11);effects_status.modulate=Color(0.65,0.87,1);v.add_child(effects_status)
 	v.add_child(label("W S  DRIVE · A D  TURN · MOUSE / ← →  AIM\nCLICK / SPACE  FIRE · SCROLL  ZOOM · ESC  MENU",10))
 	map=TextureRect.new();root.add_child(map);map.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	map.offset_left=-180;map.offset_top=-180;map.offset_right=-20;map.offset_bottom=-20
@@ -64,6 +77,7 @@ func _ready():
 			else: reduced=value
 		)
 	stack.add_child(label("Sound volume",14));var slider=HSlider.new();slider.min_value=0;slider.max_value=1;slider.step=0.01;slider.value=volume;stack.add_child(slider);slider.value_changed.connect(func(value): volume=value)
+	stack.add_child(label("Engine rumble",14));var engine_slider=HSlider.new();engine_slider.min_value=0;engine_slider.max_value=1;engine_slider.step=0.01;engine_slider.value=engine_volume;stack.add_child(engine_slider);engine_slider.value_changed.connect(func(value): engine_volume=value)
 	stack.add_child(label("Destroy a pillbox to capture it.\nM drops a mine; it arms shortly after placement.\nSolo pauses here. Online matches continue.",13))
 	var resume=Button.new();resume.text="RESUME";stack.add_child(resume);resume.pressed.connect(toggle_pause)
 	var leave=Button.new();leave.text="LEAVE MATCH";stack.add_child(leave);leave.pressed.connect(func(): leave_requested.emit())
@@ -75,7 +89,8 @@ func resize():
 func toggle_pause():
 	menu.visible=not menu.visible;pause_changed.emit(menu.visible)
 	var settings=ConfigFile.new();settings.set_value("game","mouse",mouse_aim);settings.set_value("game","map",show_map)
-	settings.set_value("game","reduced",reduced);settings.set_value("game","volume",volume);settings.save("user://settings.cfg")
+	settings.set_value("game","reduced",reduced);settings.set_value("game","volume",volume)
+	settings.set_value("game","engine_volume",engine_volume);settings.save("user://settings.cfg")
 
 func update_frame(snapshot: Dictionary, player: int, terrain: Array, fog: PackedByteArray):
 	var seconds=max(0,int(snapshot.matchTimerSeconds));var standings=""
@@ -89,6 +104,10 @@ func update_frame(snapshot: Dictionary, player: int, terrain: Array, fog: Packed
 		health.max_value=tank.maxHealth;health.value=tank.health
 		gun_status.text="● CANNON READY" if tank.reloadTicksRemaining<=0 else "RELOADING    %.1fs"%(tank.reloadTicksRemaining/30.0)
 		ready_bar.max_value=1;ready_bar.value=snapshot.reloadProgressByPlayerIndex.get(str(player),1)
+		var buffs=[]
+		for effect in [["PROTECTED",tank.invulnerabilityTicksRemaining],["SPEED",tank.speedBoostTicksRemaining],["FIREPOWER",tank.attackBoostTicksRemaining]]:
+			if effect[1]>0:buffs.append("%s %.1fs"%[effect[0],effect[1]/30.0])
+		effects_status.text=" · ".join(buffs);effects_status.visible=not buffs.is_empty()
 		equipment.text="E  %s %s     M  MINES %d" % [{"light":"SMOKE","medium":"RADAR","heavy":"ARTILLERY"}[tank.tankClass],"READY" if tank.abilityCooldownTicksRemaining<=0 else "%ds"%int(ceil(tank.abilityCooldownTicksRemaining/30.0)),tank.minesRemaining]
 	map.visible=show_map
 	if terrain.size()!=4096 or fog.size()!=4096:return
@@ -113,6 +132,22 @@ func style_bar(bar: ProgressBar, color: Color):
 	var background=StyleBoxFlat.new();background.bg_color=Color(0.13,0.18,0.20);background.set_corner_radius_all(4)
 	var fill=StyleBoxFlat.new();fill.bg_color=color;fill.set_corner_radius_all(4)
 	bar.add_theme_stylebox_override("background",background);bar.add_theme_stylebox_override("fill",fill)
+
+func show_pickup(kind: String, event: Dictionary):
+	var message=""
+	match kind:
+		"health":message="REPAIR  +%d HEALTH"%event.healthRestored if event.healthRestored>0 else "REPAIR  ·  HEALTH ALREADY FULL"
+		"ammo":message="AMMO  ·  RELOAD −%.1fs"%(event.reloadTicksRemoved/30.0) if event.reloadTicksRemoved>0 else "AMMO  ·  CANNON ALREADY READY"
+		"shield":message="SHIELD  ·  PROTECTED FOR %.1fs"%(event.durationTicks/30.0)
+		"speed":message="SPEED BOOST  ·  %.1fs"%(event.durationTicks/30.0)
+		"attackBoost":message="FIREPOWER BOOST  ·  %.1fs"%(event.durationTicks/30.0)
+		"nuke":message="AREA BLAST TRIGGERED"
+	if pickup_notice_until>Time.get_ticks_msec() and pickup_notice.text.count("\n")<2:pickup_notice.text+="\n"+message
+	else:pickup_notice.text=message
+	pickup_notice_until=Time.get_ticks_msec()+4000
+
+func _process(_delta):
+	if pickup_notice!=null:pickup_notice.visible=Time.get_ticks_msec()<pickup_notice_until
 
 func update_tank_indicator(tank: Dictionary, player: int, reload_progress: float):
 	var id=int(tank.id)

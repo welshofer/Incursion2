@@ -187,6 +187,16 @@ struct TankArenaPickupState: Identifiable, Codable, Equatable, Sendable {
     var position: TankArenaVector2
     var isActive: Bool
     var respawnTicksRemaining: Int
+    var collection: TankArenaPickupCollection? = nil
+}
+
+/// Authoritative feedback survives the lower renderer/network snapshot rate.
+struct TankArenaPickupCollection: Codable, Equatable, Sendable {
+    var playerIndex: Int
+    var tick: Int
+    var healthRestored: Int
+    var reloadTicksRemoved: Int
+    var durationTicks: Int
 }
 
 // MARK: - Mine State
@@ -288,6 +298,13 @@ struct TankArenaScore: Identifiable, Codable, Equatable, Sendable {
     var id: Int { playerIndex }
 }
 
+/// Audio-only contact: an eight-way bearing, never an enemy identity or exact position.
+struct TankArenaEngineSound: Codable, Equatable, Sendable {
+    var bearing: Int
+    var intensity: Double
+    var load: Double
+}
+
 struct TankArenaSnapshot: Codable, Equatable, Sendable {
     var tick: Int
     var elapsedSeconds: Double
@@ -312,6 +329,7 @@ struct TankArenaSnapshot: Codable, Equatable, Sendable {
     var pillboxes: [TankArenaPillboxState]
     var reloadProgressByPlayerIndex: [Int: Double]
     var scores: [TankArenaScore] = []
+    var audibleEngines: [TankArenaEngineSound]? = nil
 }
 
 // MARK: - Dynamic Snapshot (lightweight, no terrain — for network ticks)
@@ -337,6 +355,7 @@ struct TankArenaDynamicSnapshot: Codable, Equatable, Sendable {
     var visibleTileIndices: [Int]
     var terrainChanges: [TankArenaTileChange]
     var scores: [TankArenaScore] = []
+    var audibleEngines: [TankArenaEngineSound]? = nil
 }
 
 // MARK: - Errors

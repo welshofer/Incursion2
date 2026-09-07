@@ -80,4 +80,25 @@ final class TankArenaShellCoverTests: XCTestCase {
         XCTAssertNil(TankArenaCollision.firstShellObstacle(from: .init(x: 8, y: 8), to: .init(x: 8, y: 8),
             width: 64, height: 64, terrain: terrain))
     }
+
+    func testIncursion2FiredRoundsUseDoubleSpeedWithClassReloadsPreserved() throws {
+        for tankClass in TankClass.allCases {
+            let baseline = try XCTUnwrap(TankArenaV1Config.battlefield.classTuning[tankClass])
+            let tuning = try XCTUnwrap(Incursion2Battlefield.config.classTuning[tankClass])
+            XCTAssertEqual(tuning.projectileSpeedTilesPerSecond, baseline.projectileSpeedTilesPerSecond * 2)
+            XCTAssertEqual(tuning.reloadSeconds, baseline.reloadSeconds)
+            let simulation = try TankArenaSimulation(config: Incursion2Battlefield.config,
+                humanPlayerCount: 4, arenaWidthTiles: 64, arenaHeightTiles: 64,
+                humanPlayerIndices: [1, 2, 3, 4], battlefield: Incursion2Battlefield.generate())
+            var state = simulation.snapshot()
+            state.terrain = Array(repeating: .groundA, count: 64 * 64)
+            state.tanks[0].tankClass = tankClass; state.tanks[0].turretAngle = 0
+            state.tanks[0].reloadTicksRemaining = 0
+            simulation.restoreState(from: state)
+            var input = TankArenaInputState.idle; input.firing = true
+            simulation.setInput(for: 1, input: input); simulation.advanceTick()
+            let shell = try XCTUnwrap(simulation.snapshot().projectiles.first { $0.ownerPlayerIndex == 1 })
+            XCTAssertEqual(shell.velocity.length * 30, tuning.projectileSpeedTilesPerSecond, accuracy: 0.00001)
+        }
+    }
 }

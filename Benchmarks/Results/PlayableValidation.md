@@ -53,3 +53,31 @@ The final live resize check preserved mouse coordinates **1794,755** at 2560 ×
 consistent with the last mouse event. Minimize/Return also reopened the game and
 resumed rendering. The final Release build and all three bridge integration tests
 passed; the prior full suite passed 45 tests.
+
+
+## 2026-09-07 art, combat feedback and audio pass
+
+The full Debug suite passed 51 tests with zero failures, including actual bundled
+Godot playback state, engine pitch rise/fall, listener placement, audio suspension,
+reload-bar updates and hidden enemy audio contacts. A first audio test run exited
+with code 0 before completion; the isolated rerun and full suite passed.
+
+The final Release build passed, including a subsequent native-window lifetime
+guard. Live deployment then kept the native process and battlefield alive while
+the lobby was hidden. The single-window scene routes reopening to the match; the
+app delegate prevents termination when the native window is hidden/closed.
+The final leave/reopen round trip remains to be exercised: UI inspection stopped
+when the user was actively interacting with the game.
+
+The live 6016 x 3260 viewport showed 60 render updates/s at the unchanged horizontal
+span of 36 tiles. This is an observed update counter, not a GPU/frame-time benchmark.
+The new stonework, foliage, textured ground, flowing water, explosions and ready
+bar were visible. This is the first material/model pass toward the splash art, not
+finished production artwork. No zoom or resolution reduction was used for it.
+
+Engine playback and attenuation are covered structurally; subjective audio mix
+quality still needs listening in a live match. Nearby hidden enemies supply only
+coarse eight-way sound bearings, intensity and engine load within 12 tiles. Their
+models and exact state remain hidden. A live two-player Game Center check is still
+pending. All 1,182 files in the preserved original project were compared against
+the baseline and remained unchanged.

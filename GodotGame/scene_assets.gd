@@ -6,7 +6,9 @@ var props: Dictionary = {}
 var original_terrain: Array = []
 var materials: Dictionary = {}
 var terrain_shader = preload("res://terrain.gdshader")
-var ground = preload("res://assets/ground.png")
+var surface_atlas=preload("res://assets/battlefield-materials-v1.png")
+var vegetation_mask: ImageTexture
+var models
 
 func material(spec: Dictionary) -> ShaderMaterial:
 	var key = JSON.stringify(spec)
@@ -14,19 +16,32 @@ func material(spec: Dictionary) -> ShaderMaterial:
 	var m = ShaderMaterial.new()
 	m.shader = terrain_shader
 	var c = spec.color
-	m.set_shader_parameter("paint", Color(c[0],c[1],c[2],c[3]))
+	var color=Color(c[0],c[1],c[2],c[3])
+	var kind=int(spec.get("surface_kind",-1))
+	if spec.get("ground_texture",false):
+		kind=1 if c[1]>c[0]*1.05 or c[0]>c[1]*1.2 else 0
+		color=Color(1.1,1.12,1.15)
+	elif c[0]<0.12 and c[1]>0.25 and spec.get("metallic",0)>0.3:kind=4
+	m.set_shader_parameter("paint",color)
+	m.set_shader_parameter("surface_kind",kind)
+	m.set_shader_parameter("surface_atlas",surface_atlas)
+	m.set_shader_parameter("vegetation_mask",vegetation_mask)
 	m.set_shader_parameter("metal", spec.get("metallic",0))
 	m.set_shader_parameter("rough", spec.get("roughness",0.8))
-	m.set_shader_parameter("textured", spec.get("ground_texture",false))
-	m.set_shader_parameter("ground_texture",ground)
+	m.set_shader_parameter("ground_surface",spec.get("ground_texture",false))
 	m.set_shader_parameter("fog_mask",fog_texture)
 	materials[key]=m
 	return m
 
 func load_world(parent: Node3D, fog: ImageTexture):
 	fog_texture=fog
+	models=preload("res://battlefield_models.gd").new(self)
 	var fixture = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battlefield.json"))
 	original_terrain=fixture.terrain
+	var vegetation=Image.create(64,64,false,Image.FORMAT_R8)
+	for i in original_terrain.size():
+		vegetation.set_pixel(i%64,i/64,Color.WHITE if original_terrain[i] in ["groundC","forest","mud"] else Color.BLACK)
+	vegetation_mask=ImageTexture.create_from_image(vegetation)
 	var meshes: Array = []
 	for spec in fixture.meshes:
 		var mesh = ArrayMesh.new()
@@ -67,11 +82,22 @@ func load_world(parent: Node3D, fog: ImageTexture):
 			templates[str(i%4+1)+tank_class]=node
 			node.hide()
 		nodes.append(node)
+	# The benchmark's collision fixture remains authoritative; replace only its art.
+	for index in props.keys():
+		var replacement: Node3D
+		match original_terrain[index]:
+			"rock":replacement=models.rock(index)
+			"wall":replacement=models.masonry(index)
+			"forest":replacement=models.tree(index)
+		if replacement!=null:
+			var old=props[index];replacement.transform=old.transform
+			old.get_parent().add_child(replacement);old.queue_free()
+			replacement.name="terrain-%d"%index;replacement.hide();props[index]=replacement
+	for template in templates.values():template.queue_free()
+	templates.clear()
 
 func make_tank(player: int, tank_class: String) -> Node3D:
-	var tank = templates[str(player)+tank_class].duplicate()
-	tank.show(); tank.position=Vector3.ZERO
-	return tank
+	return models.tank(player,tank_class)
 
 func box(size: Vector3, color: Color) -> MeshInstance3D:
 	var node=MeshInstance3D.new();var mesh=BoxMesh.new();mesh.size=size;node.mesh=mesh

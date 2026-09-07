@@ -138,6 +138,7 @@ final class TankArenaMatchDriver {
                 base.artilleryStrikes = d.artilleryStrikes; base.pillboxes = d.pillboxes
                 base.lastKnownEnemyPositions = d.lastKnownEnemyPositions
                 base.reloadProgressByPlayerIndex = d.reloadProgressByPlayerIndex
+                base.audibleEngines = d.audibleEngines
                 base.visibleTileIndicesByPlayer = [localPlayerIndex: d.visibleTileIndices]
                 clientBase = base; receive(base)
             }

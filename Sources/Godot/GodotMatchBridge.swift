@@ -21,6 +21,17 @@ struct GodotFrame: Encodable {
     var terrain: [TankArenaTileType]?
     var fog: Data?
     var pillboxMemory: [TankArenaPillboxState]
+    let pickupGuide = Self.defaultPickupGuide
+
+    private static let defaultPickupGuide: [String: String] = {
+        let effects = Incursion2Battlefield.config.pickupEffects
+        return ["health": "REPAIR\n+\(effects.healthRestore) HEALTH",
+                "ammo": String(format: "AMMO\nRELOAD −%.1fs", effects.reloadReductionSeconds),
+                "shield": String(format: "SHIELD\nPROTECTION %.0fs", effects.shieldDurationSeconds),
+                "speed": String(format: "SPEED\nFASTER DRIVE %.0fs", effects.speedBoostDurationSeconds),
+                "attackBoost": String(format: "FIREPOWER\n+%.0f%% DAMAGE · %.0fs", (effects.attackBoostMultiplier - 1) * 100, effects.attackBoostDurationSeconds),
+                "nuke": "AREA BLAST\nDAMAGES NEARBY ENEMIES"]
+    }()
 }
 
 /// A private loopback connection lets the native lobby retain the tested Swift simulation

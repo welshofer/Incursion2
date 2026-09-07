@@ -13,6 +13,7 @@ var mask=PackedByteArray()
 var fog_texture: ImageTexture
 var assets=preload("res://scene_assets.gd").new()
 var camera=Camera3D.new()
+var audio_listener=AudioListener3D.new()
 var target=Vector3(8,0,-8)
 var span=36.0
 var tanks: Dictionary={}
@@ -45,6 +46,9 @@ var test_reload_empty=false
 var test_reload_partial=false
 var test_reload_ready=false
 var test_reload_bar_error=0.0
+var pickup_events_seen: Dictionary={}
+var test_engine_idle_pitch=0.0
+var test_engine_max_pitch=0.0
 
 func _ready():
 	Engine.max_fps=60
@@ -64,7 +68,7 @@ func _ready():
 	terrain=assets.original_terrain.duplicate()
 	add_child(camera);camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.keep_aspect=Camera3D.KEEP_WIDTH
 	camera.size=span;camera.near=0.1;camera.far=180;camera.current=true
-	var listener=AudioListener3D.new();camera.add_child(listener);listener.make_current()
+	add_child(audio_listener);audio_listener.make_current()
 	var sun=DirectionalLight3D.new();add_child(sun);sun.position=Vector3(9,35,-10);sun.look_at(Vector3(32,0,-32))
 	sun.light_color=Color(1,0.91,0.75);sun.light_energy=1.5;sun.shadow_enabled=true;sun.directional_shadow_max_distance=70
 	var fill=DirectionalLight3D.new();add_child(fill);fill.position=Vector3(10,12,-15);fill.look_at(Vector3.ZERO)
@@ -75,7 +79,11 @@ func _ready():
 	environment.environment.ambient_light_color=Color(0.6,0.65,0.7);environment.environment.ambient_light_energy=0.5;add_child(environment)
 	fx=preload("res://effects.gd").new();add_child(fx)
 	hud=preload("res://hud.gd").new();add_child(hud)
-	hud.pause_changed.connect(func(value): paused=value;send_activity())
+	hud.pause_changed.connect(func(value):
+		paused=value
+		if value:fx.suspend()
+		send_activity()
+	)
 	hud.leave_requested.connect(leave)
 	reticle=Node3D.new();add_child(reticle)
 	for p in [Vector3(-0.18,0,0),Vector3(0.18,0,0),Vector3(0,0,-0.18),Vector3(0,0,0.18)]:
@@ -134,6 +142,14 @@ func _process(delta):
 	if not test_output.is_empty() and not frame.is_empty():test_step()
 	if not focused or frame.is_empty():return
 	fx.volume=hud.volume;fx.reduced=hud.reduced
+	fx.engine_volume=hud.engine_volume
+	var engine_active=false
+	for model in tanks.values():
+		if int(model.state.playerIndex)==player:
+			engine_active=not paused and model.state.health>0 and model.state.respawnTicksRemaining==0
+			fx.update_engine(model.state,delta,engine_active)
+	var contacts=frame.get("audibleEngines",[])
+	fx.update_distant_engines(contacts if contacts is Array else [],audio_listener.global_position,delta,engine_active)
 	if not paused:
 		var fraction=clampf((now()-received_at)/(1.0/15.0),0,1)
 		for id in tanks:
@@ -157,6 +173,8 @@ func _process(delta):
 			var o=objects[key]
 			if o.has("from"):o.node.position=o.from.lerp(o.to,fraction)
 	update_camera(delta)
+	for object in objects.values():
+		if object.has("pickup_tag"):object.pickup_tag.visible=object.node.position.distance_to(target)<6
 	hud.position_tank_indicators(tanks,camera)
 	sync_pointer_after_window_change()
 	var aim=aim_point(pointer)
@@ -175,6 +193,9 @@ func update_camera(delta: float):
 	camera.size=span
 	camera.position=target+Vector3(sin(PI/4),0,cos(PI/4))*cos(elevation)*35+Vector3(0,sin(elevation)*35,0)
 	camera.look_at(target)
+	# Listen from the battlefield, not from the elevated orthographic camera.
+	audio_listener.global_position=target+Vector3(0,0.8,0)
+	audio_listener.global_basis=camera.global_basis
 
 func aim_point(screen: Vector2) -> Vector3:
 	var origin=camera.project_ray_origin(screen);var direction=camera.project_ray_normal(screen)
@@ -237,6 +258,7 @@ func consume(message: Dictionary):
 	var first=frame.is_empty();player=int(message.localPlayer);solo=message.solo
 	var previous=frame
 	frame=message.snapshot;received_at=now()
+	hud.pickup_guide=message.get("pickupGuide",{})
 	if test_resume_sent and test_first_resume_tick<0:test_first_resume_tick=int(frame.tick)
 	if message.has("terrain"):terrain=message.terrain
 	if message.has("fog"):
@@ -249,14 +271,16 @@ func consume(message: Dictionary):
 		var id=int(state.id)
 		if not tanks.has(id):
 			var node=assets.make_tank(int(state.playerIndex),state.tankClass);add_child(node);node.position=point(state.position)
+			var protection=assets.ring(0.82,Color(0.25,0.75,0.95));protection.name="protection";protection.position.y=0.06;node.add_child(protection)
 			node.get_node("hull").rotation.y=state.bodyAngle;node.get_node("turret").rotation.y=state.turretAngle
 			tanks[id]={"node":node,"state":state,"left":0.0,"right":0.0}
 		var model=tanks[id]
-		if not first and focused and state.reloadTicksRemaining>model.state.reloadTicksRemaining:
+		if not first and focused and not paused and state.reloadTicksRemaining>model.state.reloadTicksRemaining:
 			var a=state.turretAngle;fx.shot(point(state.position,0.72)+Vector3(-sin(a),0,-cos(a))*1.3)
 		model.from_position=model.node.position;model.from_angle=model.node.get_node("hull").rotation.y
 		model.from_turret=model.node.get_node("turret").rotation.y;model.state=state
 		model.node.visible=state.health>0 and state.respawnTicksRemaining<=0
+		model.node.get_node("protection").visible=state.invulnerabilityTicksRemaining>0
 		# JSON numbers decode as floats; Swift's dictionary keys are integer strings.
 		hud.update_tank_indicator(state,player,frame.reloadProgressByPlayerIndex.get(str(int(state.playerIndex)),0))
 	if first:update_camera(0)
@@ -272,11 +296,20 @@ func consume(message: Dictionary):
 		if not objects.has(key):
 			var n=assets.cylinder(0.19,0.09,Color(0.40,0.34,0.18));add_child(n);n.position=point(mine.position,0.06);objects[key]={"node":n}
 	for pickup in frame.pickups:
+		var event=pickup.get("collection")
+		if event is Dictionary and int(event.playerIndex)==player:
+			var pickup_id=int(pickup.id);var collected_tick=int(event.tick)
+			if pickup_events_seen.get(pickup_id,-1)<collected_tick:
+				pickup_events_seen[pickup_id]=collected_tick
+				if not first and collected_tick>int(previous.get("tick",0)):
+					hud.show_pickup(pickup.type,event)
+					if focused and not paused:fx.pickup(point(pickup.position,0.3))
 		if not pickup.isActive:continue
 		var key="pickup%d"%int(pickup.id);active_objects[key]=true
 		if not objects.has(key):
-			var colors={"health":Color(0.3,0.9,0.4),"ammo":Color(0.9,0.7,0.2),"shield":Color(0.2,0.8,0.9),"speed":Color(0.2,0.4,1),"attackBoost":Color(1,0.4,0.1),"nuke":Color(0.7,0.2,1)}
-			var n=assets.box(Vector3(0.48,0.25,0.42),colors.get(pickup.type,Color.WHITE));add_child(n);n.position=point(pickup.position,0.2);objects[key]={"node":n}
+			var n=assets.models.pickup(pickup.type);add_child(n);n.position=point(pickup.position)
+			var tag=make_tag();tag.text=hud.pickup_guide.get(pickup.type,pickup.type.to_upper());tag.font_size=24;tag.pixel_size=0.0035;tag.position.y=0.85;n.add_child(tag)
+			objects[key]={"node":n,"pickup_tag":tag}
 	for cloud in frame.smokeClouds:
 		var key="smoke%d"%int(cloud.id);active_objects[key]=true
 		if not objects.has(key):
@@ -308,7 +341,7 @@ func consume(message: Dictionary):
 	var current_impacts={}
 	for impact in frame.impacts:
 		var id=int(impact.id);current_impacts[id]=true
-		if focused and not first and not impacts.has(id):fx.blast(point(impact.position,0.4),impact.type in ["explosion","artillery","mineDetonation","nuke"])
+		if focused and not paused and not first and not impacts.has(id):fx.blast(point(impact.position,0.4),impact.type in ["explosion","artillery","mineDetonation","nuke"])
 	impacts=current_impacts
 	hud.update_frame(frame,player,terrain,mask)
 	if not test_output.is_empty():
@@ -336,6 +369,8 @@ func test_step():
 	if local.is_empty():return
 	if test_start==0:test_start=now();test_first=local.duplicate(true)
 	var elapsed=now()-test_start
+	if elapsed>0.1 and test_engine_idle_pitch==0:test_engine_idle_pitch=fx.engine.pitch_scale
+	test_engine_max_pitch=maxf(test_engine_max_pitch,fx.engine.pitch_scale)
 	# Exercise the same event path as a real mouse, through Godot's camera projection.
 	# The target stays eight tiles away while camera follow/zoom and resize change.
 	var cursor=InputEventMouseMotion.new()
@@ -359,6 +394,12 @@ func test_step():
 	var alignment=rad_to_deg(acos(clampf(forward.dot(Vector3(0.6,0,-0.8)),-1,1)))
 	var result={"turret_alignment_degrees":alignment,"tick":frame.tick,"moved_tiles":point(local.position).distance_to(point(test_first.position)),"hull_rotation":abs(angle_difference(test_first.bodyAngle,local.bodyAngle)),"shell_or_impact_seen":test_seen_shell,"mine_used":test_mine,"paused_tick_unchanged":test_pause_tick==test_resume_tick and test_first_resume_tick-test_pause_tick<=2,"resumed_ticks":int(frame.tick)-test_resume_tick,"cursor_error_pixels":error,"terrain_count":terrain.size(),"explored_tiles":mask.count(0)+mask.count(174),"renderer":RenderingServer.get_current_rendering_method(),"headless":(DisplayServer.get_name()=="headless")}
 	result.merge({"reload_bar_emptied":test_reload_empty,"reload_bar_partial":test_reload_partial,"reload_bar_ready_again":test_reload_ready,"reload_bar_max_error":test_reload_bar_error})
+	result.merge({"listener_distance_from_tank":audio_listener.global_position.distance_to(point(local.position,0.8)),"engine_idle_pitch":test_engine_idle_pitch,"engine_max_pitch":test_engine_max_pitch,"engine_stopped_pitch":fx.engine.pitch_scale,"audio_clips_loaded":fx.clips.size()})
+	fx.update_distant_engines([{"bearing":0,"intensity":0.25,"load":0.5}],audio_listener.global_position,1.0,true)
+	result["distant_engine_playing"]=fx.distant_engines[0].playing
+	result["distant_engine_direction_error"]=fx.distant_engines[0].global_position.distance_to(audio_listener.global_position+Vector3(3,0,0))
+	fx.suspend()
+	result["engines_stopped_on_suspend"]=not fx.engine.playing and fx.distant_engines.all(func(motor):return not motor.playing)
 	var file=FileAccess.open(test_output,FileAccess.WRITE);file.store_string(JSON.stringify(result,"  "));file.close();leave()
 
 func leave():

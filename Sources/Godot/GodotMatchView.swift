@@ -1,5 +1,10 @@
 import SwiftUI
 
+@MainActor
+enum BattlefieldWindowRouting {
+    static var resume: (() -> Void)?
+}
+
 struct GodotMatchView: View {
     let mode: TankArenaSceneMode
     let localPlayerIndex: Int
@@ -27,6 +32,8 @@ struct GodotMatchView: View {
         }
         .padding(40).frame(maxWidth: .infinity, maxHeight: .infinity)
         .foregroundStyle(ArenaStyle.cream).background(ArenaStyle.ink)
+        .background(GodotWindowHandoff(active: bridge?.connected == true && bridge?.failure == nil,
+                                       showBattlefield: { bridge?.showBattlefield() }))
         .task {
             do {
                 let session = try GodotMatchBridge(mode: mode, localPlayerIndex: localPlayerIndex,
@@ -37,5 +44,69 @@ struct GodotMatchView: View {
             } catch { failure = error.localizedDescription }
         }
         .onDisappear { bridge?.stop() }
+    }
+}
+
+/// Keep the lobby available for results/errors without leaving a placeholder window
+/// behind the separate engine window. Dock activation returns to the active match.
+private struct GodotWindowHandoff: NSViewRepresentable {
+    let active: Bool
+    let showBattlefield: () -> Void
+
+    func makeNSView(context: Context) -> WindowProbe { WindowProbe() }
+    func updateNSView(_ view: WindowProbe, context: Context) {
+        view.showBattlefield = showBattlefield
+        view.setActive(active)
+    }
+    static func dismantleNSView(_ view: WindowProbe, coordinator: ()) { view.restore() }
+
+    final class WindowProbe: NSView {
+        private weak var lobbyWindow: NSWindow?
+        private var active = false
+        private var hiddenForMatch = false
+        private var activationObserver: NSObjectProtocol?
+        var showBattlefield: (() -> Void)?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let window { lobbyWindow = window; applyVisibility() }
+        }
+
+        func setActive(_ value: Bool) {
+            guard active != value else { return }
+            active = value
+            if value {
+                BattlefieldWindowRouting.resume = { [weak self] in
+                    self?.applyVisibility(); self?.showBattlefield?()
+                }
+                activationObserver = NotificationCenter.default.addObserver(
+                    forName: NSApplication.didBecomeActiveNotification, object: NSApp, queue: .main
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated {
+                        guard let self, self.active else { return }
+                        self.applyVisibility(); self.showBattlefield?()
+                    }
+                }
+                applyVisibility()
+                showBattlefield?()
+            } else { restore() }
+        }
+
+        private func applyVisibility() {
+            guard active, let lobbyWindow else { return }
+            hiddenForMatch = true
+            lobbyWindow.orderOut(nil)
+        }
+
+        func restore() {
+            active = false
+            BattlefieldWindowRouting.resume = nil
+            if let activationObserver { NotificationCenter.default.removeObserver(activationObserver) }
+            activationObserver = nil
+            guard hiddenForMatch else { return }
+            hiddenForMatch = false
+            lobbyWindow?.makeKeyAndOrderFront(nil)
+            NSApp.activate()
+        }
     }
 }

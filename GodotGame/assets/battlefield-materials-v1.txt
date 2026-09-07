@@ -1,0 +1,13 @@
+Generation: built-in image-generation tool.
+Reference: Resources/Sprites/TankArena/Revival/keyart.png (style only).
+Runtime asset: battlefield-materials-v1.png. Four quadrants sampled in the terrain shader.
+
+Use case: stylized-concept
+Asset type: production albedo texture atlas for the Incursion 2 real-time 3D tank battlefield, 2048x2048 square.
+Input image: style reference ONLY, the Incursion splash artwork. Extract its tactile painted miniature material character and grounded palette. Do not reproduce the scene.
+Primary request: one texture atlas of EXACTLY FOUR equal square quadrants in a seamless 2 by 2 grid, edge to edge with NO gutters, text, frames or labels.
+Top left: weathered warm grey cracked concrete slabs, irregular branching cracks and small chipped aggregate, subtle dusty wear, no big black holes.
+Top right: dark olive moss, fine grasses and earthy gravel, rich organic ground cover with small scattered grey pebbles, absolutely no large trees or objects.
+Bottom left: warm grey limestone surface, chipped granular stone with fissures and mineral variation, no bricks or regular rectangular blocks.
+Bottom right: neutral desaturated grey painted armor metal, worn paint, fine scuffs, scratches and sparse oxidized chips; mostly continuous paint, NO panels, bolts or symbols. This neutral surface will be tinted blue/red/yellow by the game.
+Each quadrant is its own independently tileable material with consistent scale. Orthographic directly overhead material scan. Flat diffuse illumination for use under dynamic 3D lighting, no cast shadows, no highlights baked from a directional light, no perspective, no recognizable game objects, no UI, no tanks, no watermarks. High frequency surface detail with restrained contrast and readable midtones. Mature miniature-war-game art matching the reference, not cartoon or flat vector.

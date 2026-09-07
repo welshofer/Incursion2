@@ -81,6 +81,53 @@ final class TankArenaBattlefieldTests: XCTestCase {
         XCTAssertFalse(simulation.playerSnapshot(forPlayerIndex: 1).tanks.contains { $0.playerIndex == 2 })
     }
 
+    func testNearbyEngineRemainsAudibleBehindCoverWithoutRevealingEnemyState() throws {
+        let simulation = try openField()
+        var state = simulation.snapshot()
+        for y in 0..<24 { state.terrain[y * 64 + 12] = .wall }
+        simulation.restoreState(from: state)
+        let view = simulation.playerSnapshot(forPlayerIndex: 1)
+        XCTAssertEqual(view.tanks.map(\.playerIndex), [1])
+        let sounds = try XCTUnwrap(view.audibleEngines)
+        let sound = try XCTUnwrap(sounds.first)
+        XCTAssertEqual(sounds.count, 1); XCTAssertEqual(sound.bearing, 0)
+        XCTAssertGreaterThan(sound.intensity, 0); XCTAssertEqual(sound.load, 0)
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(sound)) as? [String: Any])
+        XCTAssertEqual(Set(json.keys), ["bearing", "intensity", "load"])
+        let dynamic = simulation.dynamicSnapshot(forPlayerIndex: 1)
+        XCTAssertEqual(dynamic.audibleEngines, sounds)
+        XCTAssertEqual(try JSONDecoder().decode(TankArenaDynamicSnapshot.self,
+            from: JSONEncoder().encode(dynamic)).audibleEngines, sounds)
+        // Older peers did not provide engine contacts.
+        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(view)) as? [String: Any])
+        old.removeValue(forKey: "audibleEngines")
+        XCTAssertNil(try JSONDecoder().decode(TankArenaSnapshot.self,
+            from: JSONSerialization.data(withJSONObject: old)).audibleEngines)
+    }
+
+    func testEngineSoundFadesWithDistanceAndStopsForDestroyedTanks() throws {
+        let simulation = try openField()
+        var state = simulation.snapshot()
+        func sound(distance: Double, speed: Double = 0) throws -> TankArenaEngineSound? {
+            state.tanks[1].position = state.tanks[0].position + .init(x: distance, y: 0)
+            state.tanks[1].currentSpeed = speed
+            simulation.restoreState(from: state)
+            return simulation.playerSnapshot(forPlayerIndex: 1).audibleEngines?.first
+        }
+        let near = try XCTUnwrap(sound(distance: 4))
+        let far = try XCTUnwrap(sound(distance: 11))
+        XCTAssertGreaterThan(near.intensity, far.intensity)
+        XCTAssertGreaterThan(far.intensity, 0, "An enemy just outside sight can still be heard")
+        XCTAssertEqual(simulation.playerSnapshot(forPlayerIndex: 1).tanks.map(\.playerIndex), [1])
+        let moving = try XCTUnwrap(sound(distance: 4, speed: 1))
+        XCTAssertGreaterThan(moving.intensity, near.intensity); XCTAssertGreaterThan(moving.load, near.load)
+        XCTAssertNil(try sound(distance: 12))
+        state.tanks[1].health = 0
+        XCTAssertNil(try sound(distance: 4))
+        state.tanks[1].health = 100; state.tanks[0].health = 0
+        XCTAssertNil(try sound(distance: 4))
+    }
+
     func testFoliageFaceIsVisibleWithoutRevealingTankConcealedInside() throws {
         let simulation = try openField()
         var state = simulation.snapshot()

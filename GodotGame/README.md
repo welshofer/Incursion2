@@ -39,25 +39,41 @@ are bundled under `licenses/`.
   camera ray/aim conversion, scene lifetime and objective/effect presentation.
   The fixed camera uses a 35-degree elevation and 45-degree azimuth. Default
   horizontal span is 36 tiles; scroll range is 18–64. No dynamic resolution scaling.
-- `scene_assets.gd`: imports shared bounded meshes/materials from the prototype
-  fixture. The twelve hidden templates cover all four colors and three classes.
-  The static mesh placement matches `Incursion2Battlefield.generate()`; update the
+- `scene_assets.gd`: imports the terrain fixture and replaces its prototype props
+  with shared meshes from `battlefield_models.gd`: beveled armor, detailed tracked
+  chassis, irregular stone, masonry, leafy trees and marked supply cases. The
+  material atlas derives its palette from the splash artwork; its exact generation
+  prompt is saved beside `assets/battlefield-materials-v1.png`.
+  Static placement matches `Incursion2Battlefield.generate()`; update the
   asset fixture if the map layout changes. Unknown props remain hidden and changed
   terrain only replaces remembered scenery after it is seen again.
 - `terrain.gdshader`: current/explored fog shading directly on opaque terrain/props.
   There are no thousands of transparent fog tiles.
 - `effects.gd`: bounded reusable GPU particle and positional audio pools. Ability
   smoke uses continuous GPU emitters; radar and artillery have terrain rings.
+  The listener follows the local tank at ground level rather than the elevated
+  camera, restoring shot/explosion audibility. A quiet looping engine changes pitch
+  with speed, acceleration and pivoting. Nearby enemies can be heard through fog
+  within 12 tiles; their audio-only contacts contain eight-way bearings and strength,
+  never identities or exact positions. The simulation still restricts visual state.
+  Engine rumble has its own persistent volume control and stops on pause/focus loss.
+  `engine.wav` and `pickup.wav` are synthesized locally from tones, with no external
+  recorded samples.
 - `hud.gd`: health followed by cannon readiness, ability/mine counts, scores, timer,
   tactical map and persistent local settings. Floating health bars follow visible
   tanks; your cannon readiness sits directly below your health. Both tracks have
   the same width, share a left edge and fill left to right, with a constant screen
-  size across camera zooms. F3 toggles rendering/input diagnostics.
+  size across camera zooms. Supply labels explain benefits; authoritative collection
+  records drive pickup messages and sounds. Active protection/speed/firepower have
+  countdowns. F3 toggles rendering/input diagnostics.
 
 The bridge limits input messages and keeps at most one snapshot send in flight.
 Disconnecting or leaving stops the session and child; a child that loses its native
 parent connection exits. The native Return button sends an explicit window
-restoration command before activation, preserving the previous window mode. Losing focus stops rendering/audio, clears controls, and
+restoration command before activation, preserving the previous window mode. The
+native lobby is hidden during matches and restored on leave, results or failure.
+The native app has one window; Dock/reopen requests return to the active battlefield.
+Losing focus stops rendering/audio, clears controls, and
 reduces child event polling to 5 Hz. Returning forces a fresh fog/terrain frame.
 
 ## Verification
@@ -75,7 +91,13 @@ and floating reload-bar values through firing, partial reload and readiness agai
 after Swift JSON serialization and Godot decoding. A separate deterministic clock
 test compares 120 Hz and 10 Hz callers and checks pause without a catch-up jump.
 `TankArenaShellCoverTests` exercises fast rounds, legacy bounce counters, adjacent
-muzzle cover, all classes, multiple cover types and unobstructed tank damage.
+muzzle cover, all classes, multiple cover types and unobstructed tank damage. Tank
+rounds now travel twice as fast in Incursion 2; Scout/Vanguard/Juggernaut reloads
+remain 5/7.5/10 seconds. `TankArenaPickupFeedbackTests` checks all six benefits,
+no-benefit cases, event serialization and collector-only feedback.
+The battlefield tests verify hidden engine contacts, distance falloff, destruction
+and backward-compatible serialization. The actual bundled renderer test checks
+listener placement, engine pitch rise/fall, directional playback and suspension.
 The rest of the inherited simulation, visibility and protocol suite remains active.
 
 Headless checks do not prove displayed frame pacing or audio quality. Live checks
