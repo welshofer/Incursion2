@@ -4,6 +4,14 @@ import RealityKit
 
 final class Incursion2PrototypeTests: XCTestCase {
     @MainActor
+    func testGameplayAssetsUseTheBoundedMeshBudget() throws {
+        let assets = Battlefield3DAssets()
+        let shoe = assets.box([0.26, 0.045, 0.075], assets.steel, bevel: 0.006)
+        let part = try XCTUnwrap(shoe.model?.mesh.contents.models.first?.parts.first)
+        XCTAssertLessThanOrEqual(try XCTUnwrap(part.triangleIndices).elements.count / 3, 50)
+    }
+
+    @MainActor
     func testBeveledPropMeshHasABoundedTriangleBudgetAndOutwardFaces() throws {
         let size = SIMD3<Float>(0.26, 0.045, 0.075)
         let mesh = BattlefieldMeshFactory.box(size: size, bevel: 0.006)

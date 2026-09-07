@@ -4,7 +4,8 @@ import RealityKit
 /// Original, editable miniature models. Gameplay continues to use its own 2D collision geometry.
 @MainActor
 final class Battlefield3DAssets {
-    private let boundedMeshes = ProcessInfo.processInfo.environment["INC2_BENCH_MESH_MODE"] == "budget"
+    // Dense primitives are retained only for the reproducible reference benchmark.
+    private let boundedMeshes = ProcessInfo.processInfo.environment["INC2_BENCH_MESH_MODE"] != "original"
     private var meshCache: [String: MeshResource] = [:]
     private var terrainMaterials: [TankArenaTileType: PhysicallyBasedMaterial] = [:]
     let steel = Battlefield3DAssets.material(.init(calibratedWhite: 0.19, alpha: 1), metal: 0.8)

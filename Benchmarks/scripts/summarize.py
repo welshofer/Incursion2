@@ -33,18 +33,21 @@ def summarize(directory):
  if meta['background']:
   bg=[r for r in data if float(r['elapsed_s'])>meta['seconds']-25]
   result['background_callback_hz']=(len(bg)-1)/(float(bg[-1]['elapsed_s'])-float(bg[0]['elapsed_s'])) if len(bg)>1 else 0
-  bgp=[r for r in csv.DictReader((directory/'process.csv').open()) if float(r['elapsed_s'])>meta['seconds']-20]
+  bgp=[r for r in csv.DictReader((directory/'process.csv').open()) if meta['seconds']-20+offset<float(r['elapsed_s'])<meta['seconds']+offset]
   result['background_cpu']=stats([float(r['cpu_percent_one_core']) for r in bgp])
   result['background_system_gpu']=stats([float(r['system_gpu_percent']) for r in bgp if r['system_gpu_percent']])
  trace=directory/'trace-summary.json'
  if trace.exists():result['instruments']=json.loads(trace.read_text())
+ validation=directory/'validation.json'
+ if validation.exists():result['validation']=json.loads(validation.read_text())
  # The frame API can report a unavailable zero GPU time; do not publish that as 0 ms.
  return result
 if __name__=='__main__':
  results=[]
  for directory in sorted((root/'Results/raw').iterdir()):
   if (directory/'run.json').exists() and not (directory/'INVALID.txt').exists():
-   if json.loads((directory/'run.json').read_text())['exit_code']==0:results.append(summarize(directory))
+   meta=json.loads((directory/'run.json').read_text())
+   if meta['exit_code']==0 and meta.get('foreground_clock_gate',False):results.append(summarize(directory))
  (root/'Results/summary.json').write_text(json.dumps(results,indent=2)+'\n')
  for r in results:
   print(r['source_directory'], 'Hz',round(r['update_callback_hz'],1),'p95ms',round(r['interval_ms']['p95'],2),'CPU',r['cpu_percent_one_core']['median'],'systemGPU',r['system_gpu_percent']['median'],'pixels',r['actual_dimensions'])

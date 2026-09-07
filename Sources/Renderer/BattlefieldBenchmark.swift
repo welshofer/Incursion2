@@ -36,7 +36,6 @@ struct BattlefieldBenchmarkView: View {
                     benchmark.subscription = content.subscribe(to: SceneEvents.Update.self) { [weak benchmark] _ in
                         Task { @MainActor in benchmark?.step() }
                     }
-                    benchmark.start = CACurrentMediaTime()
                     print("BENCHMARK_READY")
                 } catch { print("BENCHMARK_ERROR \(error)"); NSApp.terminate(nil) }
             }
@@ -58,8 +57,15 @@ private struct BenchmarkWindowSize: NSViewRepresentable {
                 let titleInset = (window.contentView?.bounds.height ?? 0) - window.contentLayoutRect.height
                 window.setContentSize(.init(width: BattlefieldBenchmarkOptions.width / scale,
                                              height: BattlefieldBenchmarkOptions.height / scale + titleInset))
-                window.center()
+                if let screen = NSScreen.screens.first {
+                    window.setFrameOrigin(.init(x: screen.visibleFrame.midX - window.frame.width / 2,
+                                                y: screen.visibleFrame.midY - window.frame.height / 2))
+                }
                 window.title = "Incursion Renderer Benchmark — RealityKit"
+                window.styleMask.remove(.resizable)
+                window.standardWindowButton(.zoomButton)?.isEnabled = false
+                window.collectionBehavior.remove(.fullScreenPrimary)
+                window.collectionBehavior.insert(.fullScreenNone)
                 window.makeKeyAndOrderFront(nil)
                 NSApp.activate()
             }
@@ -163,7 +169,10 @@ final class BattlefieldBenchmark {
     }
 
     func step() {
-        guard start > 0 else { return }
+        guard start > 0 else {
+            if NSApp.isActive { start = CACurrentMediaTime(); print("BENCHMARK_FOREGROUND_START") }
+            return
+        }
         let now = CACurrentMediaTime(), time = now - start
         let delta = last == 0 ? 1.0 / 60 : now - last
         last = now

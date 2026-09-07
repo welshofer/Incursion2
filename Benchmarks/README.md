@@ -45,8 +45,9 @@ python3 Benchmarks/scripts/run_benchmark.py godot-mobile --mesh budget --trace
 
 Run RealityKit first after switching mesh mode: it exports that exact geometry
 for Godot. `original` uses RealityKit's dense primitive defaults; `budget` uses
-44-triangle beveled boxes and 352-triangle spheres. The selection is confined to
-this benchmark until the results justify changing normal gameplay assets.
+44-triangle beveled boxes and 352-triangle spheres. Normal Incursion 2 gameplay
+now uses the bounded meshes too; the dense defaults remain available only as a
+benchmark reference. Camera framing and the number of scene objects are unchanged.
 
 Outputs under `Results/raw` include frame samples, one-second process/RSS/system
 GPU samples, engine metadata, visual validation, and an optional Instruments
@@ -64,3 +65,14 @@ and energy-per-frame remain unavailable unless measured separately.
 
 Each run uses `caffeinate -di` to prevent idle display sleep while its process runs.
 It does not bypass a locked screen. A lack of frame delivery invalidates the run.
+The clock starts only after the benchmark is genuinely in the foreground; click
+its playing field during startup if macOS does not activate it automatically.
+Windows are fixed at the requested physical pixel dimensions on the primary
+display. Changes in dimensions, prolonged stalls, or loss of foreground focus
+invalidate a comparison. Use a unique `--name` for every attempt.
+
+The first 20 seconds are warmup. A `--seconds 320` run therefore contains five
+measured minutes. `--background --seconds 80` measures the foreground for 50
+seconds, then hides/minimizes the window for 30 seconds. Process sampling continues
+even if rendering callbacks stop. Earlier results without a foreground clock gate
+are retained locally for diagnosis and excluded from published aggregates.

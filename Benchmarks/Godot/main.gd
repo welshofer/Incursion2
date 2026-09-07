@@ -31,7 +31,9 @@ func _ready():
 	background = OS.get_environment("INC2_BENCH_BACKGROUND") == "1"
 	var width = int(OS.get_environment("INC2_BENCH_WIDTH")) if OS.has_environment("INC2_BENCH_WIDTH") else 2560
 	var height = int(OS.get_environment("INC2_BENCH_HEIGHT")) if OS.has_environment("INC2_BENCH_HEIGHT") else 1440
+	DisplayServer.window_set_current_screen(DisplayServer.get_primary_screen())
 	DisplayServer.window_set_size(Vector2i(width, height))
+	get_window().unresizable = true
 	DisplayServer.window_move_to_foreground()
 	DirAccess.make_dir_recursive_absolute(output)
 	var fixture = JSON.parse_string(FileAccess.get_file_as_string("res://fixture/scene.json"))
@@ -114,7 +116,6 @@ func _ready():
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	report = FileAccess.open(output + "/frames.csv",FileAccess.WRITE)
 	report.store_line("elapsed_s,interval_ms,update_ms,width_px,height_px,gpu_ms,render_cpu_ms,draw_calls,primitives,video_bytes,active")
-	start_usec = Time.get_ticks_usec()
 	print("BENCHMARK_READY nodes=%d meshes=%d renderer=%s driver=%s" % [nodes.size(),meshes.size(),RenderingServer.get_current_rendering_method(),RenderingServer.get_current_rendering_driver_name()])
 
 func material(spec: Dictionary) -> StandardMaterial3D:
@@ -133,7 +134,11 @@ func material(spec: Dictionary) -> StandardMaterial3D:
 	return m
 
 func _process(delta):
-	if start_usec == 0: return
+	if start_usec == 0:
+		if DisplayServer.window_is_focused():
+			start_usec = Time.get_ticks_usec()
+			print("BENCHMARK_FOREGROUND_START")
+		return
 	var begin = Time.get_ticks_usec()
 	var actual_delta = (begin-previous_usec)/1000000.0 if previous_usec > 0 else delta
 	previous_usec = begin

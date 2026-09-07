@@ -1,4 +1,4 @@
-"""Summarize process-attributed GPU intervals and actual drawable presentation times."""
+"""Summarize process-attributed GPU intervals and presentation callback samples."""
 from pathlib import Path
 import argparse,collections,json,statistics,xml.etree.ElementTree as ET
 
@@ -49,11 +49,14 @@ def summarize(root):
    if v(r[2])=='2': times.append(float(v(r[0]))/1e9)
   times=sorted(set(times));deltas=sorted((b-a)*1000 for a,b in zip(times,times[1:]) if b>a)
   result['presentation_status_counts']=dict(status)
+  result['presentation_sample_usable']=len(times)>=30 and len(times)>=sum(status.values())*.9
   if deltas:
    result['presentation_callbacks']=len(times);result['presentation_span_s']=times[-1]-times[0]
    result['presentation_callback_hz']=(len(times)-1)/(times[-1]-times[0])
    result['presentation_interval_ms_median']=statistics.median(deltas)
    result['presentation_interval_ms_p95']=deltas[int(len(deltas)*.95)]
+  if not result['presentation_sample_usable']:
+   result['presentation_note']='Too few status-2 callbacks or mixed callback statuses; do not interpret their cadence as displayed FPS.'
  (root/'trace-summary.json').write_text(json.dumps(result,indent=2)+'\n')
  return result
 if __name__=='__main__':

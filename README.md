@@ -26,7 +26,10 @@ playable rendering milestone; textured production models, terrain blending,
 water animation, richer effects, and broader performance tuning remain ahead.
 The old SpriteKit renderer is retained as a migration reference. The RealityKit
 prototype has not met the user's GPU/energy expectations; see the
-[engine assessment](Docs/EngineDecision.md) for the proposed Godot evaluation.
+[engine decision](Docs/EngineDecision.md) and the
+[completed controlled comparisons](Benchmarks/Results/Comparison.md). Godot Forward+
+is the selected direction for the next playable slice. The normal app now uses
+bounded geometry to remove excessive mesh density; its renderer remains RealityKit.
 
 ## Build and play
 

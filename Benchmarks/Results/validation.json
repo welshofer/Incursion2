@@ -1,0 +1,11 @@
+{
+  "release_build": "passed",
+  "debug_tests": {
+    "passed": 38,
+    "failed": 0
+  },
+  "benchmark_runs_validated": 8,
+  "actual_resolution_and_foreground_checks": "passed",
+  "fixture_geometry_agreement": "passed",
+  "visual_gameplay_check": "not performed: Mac locked after benchmarks; rebuilt Release lobby opened successfully"
+}
