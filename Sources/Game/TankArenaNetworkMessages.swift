@@ -1,4 +1,5 @@
 import Foundation
+import Compression
 
 // MARK: - Message Type Discriminator
 
@@ -102,19 +103,19 @@ enum TankArenaMessageSerializer {
         let compressedPayload = data.dropFirst(10)
         guard compressedPayload.count <= maxCompressedPayloadBytes else { return nil }
         
-        // Security: LZ4 decompress with explicit buffer limit to prevent Zip Bomb attacks
-        var decompressed = Data(count: maxDecodedPayloadBytes)
-        let result = decompressed.withUnsafeMutableBytes { destBytes in
-            compressedPayload.withUnsafeBytes { srcBytes in
-                // Using standard compression check here - simple data count guard is already present
-                // but we explicitly enforce maxDecodedPayloadBytes
-                try? (compressedPayload as NSData).decompressed(using: .lz4) as Data
+        var finalData = Data()
+        do {
+            // The filter emits bounded chunks; never materialize an unbounded expanded payload.
+            let filter = try OutputFilter(.decompress, using: .lz4, bufferCapacity: 32_768) { chunk in
+                guard let chunk else { return }
+                guard chunk.count <= maxDecodedPayloadBytes - finalData.count else {
+                    throw CocoaError(.coderReadCorrupt)
+                }
+                finalData.append(chunk)
             }
-        }
-        
-        guard let finalData = result, finalData.count <= maxDecodedPayloadBytes else {
-            return nil
-        }
+            try filter.write(compressedPayload)
+            try filter.finalize()
+        } catch { return nil }
         return (messageType, matchID, finalData)
     }
 

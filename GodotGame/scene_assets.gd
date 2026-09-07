@@ -33,17 +33,29 @@ func material(spec: Dictionary) -> ShaderMaterial:
 	materials[key]=m
 	return m
 
-func load_world(parent: Node3D, fog: ImageTexture):
+func load_world(parent: Node3D, fog: ImageTexture) -> bool:
 	fog_texture=fog
 	models=preload("res://battlefield_models.gd").new(self)
 	var fixture = JSON.parse_string(FileAccess.get_file_as_string("res://assets/battlefield.json"))
+	var validation=preload("res://scene_fixture.gd").validate(fixture)
+	if not validation.is_empty():push_error(validation);return false
 	original_terrain=fixture.terrain
 	var vegetation=Image.create(64,64,false,Image.FORMAT_R8)
 	for i in original_terrain.size():
 		vegetation.set_pixel(i%64,i/64,Color.WHITE if original_terrain[i] in ["groundC","forest","mud"] else Color.BLACK)
 	vegetation_mask=ImageTexture.create_from_image(vegetation)
+	# Classify entire prototype branches before allocating any meshes or nodes.
+	var dispositions=[];var used_meshes={}
+	for spec in fixture.nodes:
+		var parent_index=int(spec.parent)
+		var disposition="keep"
+		if spec.name.begins_with("tank_") or (parent_index>=0 and dispositions[parent_index]!="keep"):disposition="skip"
+		elif spec.name.begins_with("terrain-") and original_terrain[int(spec.name.trim_prefix("terrain-"))] in ["rock","wall","forest"]:disposition="replace"
+		dispositions.append(disposition)
+		if disposition=="keep" and spec.has("mesh"):used_meshes[int(spec.mesh)]=true
 	var meshes: Array = []
 	for spec in fixture.meshes:
+		if not used_meshes.has(meshes.size()):meshes.append(null);continue
 		var mesh = ArrayMesh.new()
 		for part in spec.parts:
 			var arrays: Array = []; arrays.resize(Mesh.ARRAY_MAX)
@@ -61,8 +73,16 @@ func load_world(parent: Node3D, fog: ImageTexture):
 		meshes.append(mesh)
 	var nodes: Array = []
 	for spec in fixture.nodes:
+		var disposition=dispositions[nodes.size()]
+		if disposition=="skip":nodes.append(null);continue
 		var node: Node3D
-		if spec.has("mesh"):
+		if disposition=="replace":
+			var index=int(spec.name.trim_prefix("terrain-"))
+			match original_terrain[index]:
+				"rock":node=models.rock(index)
+				"wall":node=models.masonry(index)
+				"forest":node=models.tree(index)
+		elif spec.has("mesh"):
 			var instance = MeshInstance3D.new()
 			instance.mesh=meshes[int(spec.mesh)]
 			for i in instance.mesh.get_surface_count():
@@ -76,25 +96,8 @@ func load_world(parent: Node3D, fog: ImageTexture):
 		node.name=spec.name if not spec.name.is_empty() else "Part"
 		if spec.name.begins_with("terrain-"):
 			props[int(spec.name.trim_prefix("terrain-"))]=node; node.hide()
-		if spec.name.begins_with("tank_"):
-			var i=int(spec.name.trim_prefix("tank_"))
-			var tank_class=["heavy","light","medium"][i%3]
-			templates[str(i%4+1)+tank_class]=node
-			node.hide()
 		nodes.append(node)
-	# The benchmark's collision fixture remains authoritative; replace only its art.
-	for index in props.keys():
-		var replacement: Node3D
-		match original_terrain[index]:
-			"rock":replacement=models.rock(index)
-			"wall":replacement=models.masonry(index)
-			"forest":replacement=models.tree(index)
-		if replacement!=null:
-			var old=props[index];replacement.transform=old.transform
-			old.get_parent().add_child(replacement);old.queue_free()
-			replacement.name="terrain-%d"%index;replacement.hide();props[index]=replacement
-	for template in templates.values():template.queue_free()
-	templates.clear()
+	return true
 
 func make_tank(player: int, tank_class: String) -> Node3D:
 	return models.tank(player,tank_class)

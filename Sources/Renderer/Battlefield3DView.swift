@@ -88,7 +88,9 @@ struct Battlefield3DView: View {
                 context.fill(Path(rect), with: .color(color.opacity(mapMemory.visibleTileIndices.contains(index) ? 0.55 : 0.20)))
             }
             for tank in snapshot.tanks where tank.isAlive {
-                let rect = CGRect(x: tank.position.x * sx - 2, y: (Double(height) - tank.position.y) * sy - 2, width: 4, height: 4)
+                let x: Double = tank.position.x * Double(sx) - 2
+                let y: Double = (Double(height) - tank.position.y) * Double(sy) - 2
+                let rect = CGRect(x: x, y: y, width: 4, height: 4)
                 context.fill(Path(ellipseIn: rect), with: .color(tank.playerIndex == localPlayerIndex ? .white : .red))
             }
         }

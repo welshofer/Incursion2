@@ -52,6 +52,8 @@ final class GodotMatchTests: XCTestCase {
         let data = try Data(contentsOf: output)
         let result = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(result["headless"] as? Bool, true)
+        XCTAssertEqual(result["stray_connection_rejected"] as? Bool, true)
+        XCTAssertGreaterThan(try XCTUnwrap(result["heartbeat_pongs"] as? Int), 0)
         XCTAssertLessThan(try XCTUnwrap(result["turret_alignment_degrees"] as? Double), 0.1)
         XCTAssertEqual(result["terrain_count"] as? Int, 4096)
         XCTAssertGreaterThan(try XCTUnwrap(result["moved_tiles"] as? Double), 0.5)

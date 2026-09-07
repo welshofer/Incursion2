@@ -7,6 +7,12 @@ var tank_status: Label
 var gun_status: Label
 var equipment: Label
 var map: TextureRect
+var connection_status: Label
+var map_base: Image
+var map_terrain: Array=[]
+var map_fog=PackedByteArray()
+var map_markers: Dictionary={}
+var map_rebuilds=0
 var menu: Control
 var diagnostics: Label
 var tank_layer: Control
@@ -42,6 +48,7 @@ func _ready():
 	get_viewport().size_changed.connect(resize);resize()
 	tank_layer=Control.new();tank_layer.mouse_filter=Control.MOUSE_FILTER_IGNORE;root.add_child(tank_layer)
 	tank_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	connection_status=label("",15);root.add_child(connection_status);connection_status.position=Vector2(20,90)
 	diagnostics=label("",12);root.add_child(diagnostics);diagnostics.position=Vector2(20,110);diagnostics.hide();diagnostics.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var top=panel();root.add_child(top);top.position=Vector2(20,20)
 	score=label("INCURSION 2   /   RIVER VALLEY\nConnecting to your match…",18);top.add_child(score)
@@ -110,18 +117,26 @@ func update_frame(snapshot: Dictionary, player: int, terrain: Array, fog: Packed
 		effects_status.text=" · ".join(buffs);effects_status.visible=not buffs.is_empty()
 		equipment.text="E  %s %s     M  MINES %d" % [{"light":"SMOKE","medium":"RADAR","heavy":"ARTILLERY"}[tank.tankClass],"READY" if tank.abilityCooldownTicksRemaining<=0 else "%ds"%int(ceil(tank.abilityCooldownTicksRemaining/30.0)),tank.minesRemaining]
 	map.visible=show_map
-	if terrain.size()!=4096 or fog.size()!=4096:return
-	var image=Image.create(64,64,false,Image.FORMAT_RGB8);image.fill(Color(0.01,0.02,0.03))
-	for i in 4096:
-		if fog[i]==255:continue
-		var color=Color(0.16,0.38,0.36) if terrain[i]=="water" else Color(0.39,0.44,0.27)
-		if terrain[i] in ["rock","wall","barricade"]:color=Color(0.58,0.57,0.49)
-		image.set_pixel(i%64,63-i/64,color*(0.4 if fog[i]>0 else 1.0))
+	if not show_map or terrain.size()!=4096 or fog.size()!=4096:return
+	if map_base==null or map_terrain!=terrain or map_fog!=fog:
+		map_terrain=terrain.duplicate();map_fog=fog.duplicate();map_rebuilds+=1
+		map_base=Image.create(64,64,false,Image.FORMAT_RGB8);map_base.fill(Color(0.01,0.02,0.03))
+		for i in 4096:
+			if fog[i]==255:continue
+			var color=Color(0.16,0.38,0.36) if terrain[i]=="water" else Color(0.39,0.44,0.27)
+			if terrain[i] in ["rock","wall","barricade"]:color=Color(0.58,0.57,0.49)
+			map_base.set_pixel(i%64,63-i/64,color*(0.4 if fog[i]>0 else 1.0))
+		if map.texture==null:map.texture=ImageTexture.create_from_image(map_base)
+		else:map.texture.update(map_base)
+	for marker in map_markers.values():marker.hide()
 	for t in snapshot.tanks:
 		if t.health<=0:continue
-		image.set_pixel(clampi(int(t.position.x),0,63),63-clampi(int(t.position.y),0,63),Color.WHITE if int(t.playerIndex)==player else Color(1,0.25,0.18))
-	if map.texture==null:map.texture=ImageTexture.create_from_image(image)
-	else:map.texture.update(image)
+		var id=int(t.id)
+		if not map_markers.has(id):
+			var marker=ColorRect.new();marker.size=Vector2(4,4);marker.mouse_filter=Control.MOUSE_FILTER_IGNORE;map.add_child(marker);map_markers[id]=marker
+		var marker=map_markers[id];marker.show()
+		marker.color=Color.WHITE if int(t.playerIndex)==player else Color(1,0.25,0.18)
+		marker.position=Vector2(clampf(t.position.x,0,63)/64.0,1-clampf(t.position.y,0,63)/64.0)*map.size-Vector2(2,2)
 
 func style_bar(bar: ProgressBar, color: Color):
 	bar.fill_mode=ProgressBar.FILL_BEGIN_TO_END

@@ -8,6 +8,10 @@ var player=1
 var solo=true
 var frame: Dictionary={}
 var received_at=0.0
+var heartbeat_at=0.0
+var last_poll_at=0.0
+var connection_stale=false
+var frame_logic=preload("res://frame_logic.gd")
 var terrain: Array=[]
 var mask=PackedByteArray()
 var fog_texture: ImageTexture
@@ -49,6 +53,11 @@ var test_reload_bar_error=0.0
 var pickup_events_seen: Dictionary={}
 var test_engine_idle_pitch=0.0
 var test_engine_max_pitch=0.0
+var test_stray: StreamPeerTCP
+var test_stray_sent=false
+var test_stray_rejected=false
+var test_port=0
+var heartbeat_pongs=0
 
 func _ready():
 	Engine.max_fps=60
@@ -64,7 +73,7 @@ func _ready():
 		elif args[i]=="--test-output":test_output=args[i+1]
 	mask.resize(4096);mask.fill(255)
 	fog_texture=ImageTexture.create_from_image(Image.create_from_data(64,64,false,Image.FORMAT_R8,mask))
-	assets.load_world(self,fog_texture)
+	if not assets.load_world(self,fog_texture):get_tree().quit(2);return
 	terrain=assets.original_terrain.duplicate()
 	add_child(camera);camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.keep_aspect=Camera3D.KEEP_WIDTH
 	camera.size=span;camera.near=0.1;camera.far=180;camera.current=true
@@ -93,7 +102,9 @@ func _ready():
 	if port<=0:
 		hud.score.text="Open Incursion 2 and choose Deploy Solo to start a match."
 	else:
-		peer.connect_to_host("127.0.0.1",port)
+		if not test_output.is_empty():
+			test_port=port;test_stray=StreamPeerTCP.new();test_stray.connect_to_host("127.0.0.1",port)
+		else:peer.connect_to_host("127.0.0.1",port)
 	if not (DisplayServer.get_name()=="headless"):set_activity(DisplayServer.window_is_focused())
 
 func now() -> float:return Time.get_ticks_usec()/1000000.0
@@ -103,6 +114,9 @@ func send(message: Dictionary):
 	if peer.get_status()==StreamPeerTCP.STATUS_CONNECTED:peer.put_data((JSON.stringify(message)+"\n").to_utf8_buffer())
 
 func network_poll():
+	var time=now()
+	if time-last_poll_at>5:heartbeat_at=time
+	last_poll_at=time
 	peer.poll()
 	if peer.get_status()!=StreamPeerTCP.STATUS_CONNECTED:
 		if hello_sent:get_tree().quit()
@@ -120,7 +134,15 @@ func network_poll():
 		buffer=buffer.slice(newline+1)
 		if message is Dictionary and message.get("type")=="frame" and int(message.get("version",0))==1:consume(message)
 		elif message is Dictionary and message.get("type")=="activate":restore_window()
+		elif message is Dictionary and message.get("type")=="ping":
+			heartbeat_at=time;send({"type":"pong"});heartbeat_pongs+=1
 		newline=buffer.find(10)
+	connection_stale=hello_sent and time-heartbeat_at>4
+	if connection_stale:
+		fire_pressed=false;ability_pressed=false;mine_pressed=false
+		hud.connection_status.text="Waiting for match connection…"
+	else:hud.connection_status.text=""
+	if hello_sent and time-heartbeat_at>12:leave()
 
 func set_activity(value: bool):
 	if not test_output.is_empty() and (DisplayServer.get_name()=="headless") and not test_pause_sent:value=true
@@ -137,6 +159,12 @@ func set_activity(value: bool):
 func send_activity():send({"type":"activity","focused":focused,"paused":paused})
 
 func _process(delta):
+	if test_stray!=null:
+		test_stray.poll()
+		if test_stray.get_status()==StreamPeerTCP.STATUS_CONNECTED and not test_stray_sent:
+			test_stray.put_data((JSON.stringify({"type":"hello","version":1,"token":"invalid-test-token"})+"\n").to_utf8_buffer());test_stray_sent=true
+		if test_stray_sent and test_stray.get_status()!=StreamPeerTCP.STATUS_CONNECTED:
+			test_stray_rejected=true;test_stray=null;peer.connect_to_host("127.0.0.1",test_port)
 	network_poll()
 	if get_window().mode!=Window.MODE_MINIMIZED:restore_window_mode=get_window().mode
 	if not test_output.is_empty() and not frame.is_empty():test_step()
@@ -157,17 +185,17 @@ func _process(delta):
 			if not model.node.visible:continue
 			var state=model.state
 			model.node.position=model.from_position.lerp(point(state.position),fraction)
-			var hull=model.node.get_node("hull")
+			var hull=model.hull
 			var angle=lerp_angle(model.from_angle,state.bodyAngle,fraction)
 			var turn=angle_difference(hull.rotation.y,angle)
 			hull.rotation.y=angle
-			model.node.get_node("turret").rotation.y=lerp_angle(model.from_turret,state.turretAngle,fraction)
+			model.turret.rotation.y=lerp_angle(model.from_turret,state.turretAngle,fraction)
 			model.left+=state.currentSpeed*delta-turn*0.5;model.right+=state.currentSpeed*delta+turn*0.5
 			for j in 52:
 				var side=-1.0 if j<26 else 1.0
 				var travel=model.left if side<0 else model.right
 				var a=((j%26)/26.0+travel/2.8)*TAU
-				var shoe=hull.get_node("shoe_%d"%j)
+				var shoe=model.shoes[j]
 				shoe.position=Vector3(side*0.5,0.22+cos(a)*0.17,sin(a)*0.68);shoe.rotation.x=-a
 		for key in objects:
 			var o=objects[key]
@@ -227,7 +255,7 @@ func send_input(aim: Vector3):
 	var turn=float(Input.is_physical_key_pressed(KEY_A))-float(Input.is_physical_key_pressed(KEY_D))
 	var turret=float(Input.is_physical_key_pressed(KEY_LEFT))-float(Input.is_physical_key_pressed(KEY_RIGHT))
 	var firing=fire_pressed or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_physical_key_pressed(KEY_SPACE)
-	if paused:throttle=0;turn=0;turret=0;firing=false;direction=Vector2.ZERO
+	if paused or connection_stale:throttle=0;turn=0;turret=0;firing=false;direction=Vector2.ZERO
 	if not test_output.is_empty():
 		var t=now()-test_start;throttle=1 if t<2.0 else 0;turn=1 if t>=2 and t<3 else 0
 		firing=t>3 and t<4
@@ -260,12 +288,14 @@ func consume(message: Dictionary):
 	frame=message.snapshot;received_at=now()
 	hud.pickup_guide=message.get("pickupGuide",{})
 	if test_resume_sent and test_first_resume_tick<0:test_first_resume_tick=int(frame.tick)
+	var old_terrain=terrain;var old_mask=mask
 	if message.has("terrain"):terrain=message.terrain
 	if message.has("fog"):
 		mask=Marshalls.base64_to_raw(message.fog)
 		if mask.size()==4096:fog_texture.update(Image.create_from_data(64,64,false,Image.FORMAT_R8,mask))
-	for index in assets.props:
-		assets.props[index].visible=mask[index]<255 and terrain[index]==assets.original_terrain[index]
+	if first or message.has("terrain") or message.has("fog"):
+		for index in (assets.props.keys() if first else frame_logic.changed_cells(old_terrain,terrain,old_mask,mask)):
+			if assets.props.has(index):assets.props[index].visible=mask[index]<255 and terrain[index]==assets.original_terrain[index]
 	for model in tanks.values():model.node.hide()
 	for state in frame.tanks:
 		var id=int(state.id)
@@ -273,12 +303,14 @@ func consume(message: Dictionary):
 			var node=assets.make_tank(int(state.playerIndex),state.tankClass);add_child(node);node.position=point(state.position)
 			var protection=assets.ring(0.82,Color(0.25,0.75,0.95));protection.name="protection";protection.position.y=0.06;node.add_child(protection)
 			node.get_node("hull").rotation.y=state.bodyAngle;node.get_node("turret").rotation.y=state.turretAngle
-			tanks[id]={"node":node,"state":state,"left":0.0,"right":0.0}
+			var hull=node.get_node("hull");var turret=node.get_node("turret");var shoes=[]
+			for j in 52:shoes.append(hull.get_node("shoe_%d"%j))
+			tanks[id]={"node":node,"hull":hull,"turret":turret,"shoes":shoes,"state":state,"left":0.0,"right":0.0,"last_seen_tick":-2}
 		var model=tanks[id]
-		if not first and focused and not paused and state.reloadTicksRemaining>model.state.reloadTicksRemaining:
+		if not first and focused and not paused and frame_logic.shot_started(model,state,int(previous.get("tick",-1))):
 			var a=state.turretAngle;fx.shot(point(state.position,0.72)+Vector3(-sin(a),0,-cos(a))*1.3)
-		model.from_position=model.node.position;model.from_angle=model.node.get_node("hull").rotation.y
-		model.from_turret=model.node.get_node("turret").rotation.y;model.state=state
+		model.from_position=model.node.position;model.from_angle=model.hull.rotation.y
+		model.from_turret=model.turret.rotation.y;model.state=state;model.last_seen_tick=int(frame.tick)
 		model.node.visible=state.health>0 and state.respawnTicksRemaining<=0
 		model.node.get_node("protection").visible=state.invulnerabilityTicksRemaining>0
 		# JSON numbers decode as floats; Swift's dictionary keys are integer strings.
@@ -394,7 +426,7 @@ func test_step():
 	var alignment=rad_to_deg(acos(clampf(forward.dot(Vector3(0.6,0,-0.8)),-1,1)))
 	var result={"turret_alignment_degrees":alignment,"tick":frame.tick,"moved_tiles":point(local.position).distance_to(point(test_first.position)),"hull_rotation":abs(angle_difference(test_first.bodyAngle,local.bodyAngle)),"shell_or_impact_seen":test_seen_shell,"mine_used":test_mine,"paused_tick_unchanged":test_pause_tick==test_resume_tick and test_first_resume_tick-test_pause_tick<=2,"resumed_ticks":int(frame.tick)-test_resume_tick,"cursor_error_pixels":error,"terrain_count":terrain.size(),"explored_tiles":mask.count(0)+mask.count(174),"renderer":RenderingServer.get_current_rendering_method(),"headless":(DisplayServer.get_name()=="headless")}
 	result.merge({"reload_bar_emptied":test_reload_empty,"reload_bar_partial":test_reload_partial,"reload_bar_ready_again":test_reload_ready,"reload_bar_max_error":test_reload_bar_error})
-	result.merge({"listener_distance_from_tank":audio_listener.global_position.distance_to(point(local.position,0.8)),"engine_idle_pitch":test_engine_idle_pitch,"engine_max_pitch":test_engine_max_pitch,"engine_stopped_pitch":fx.engine.pitch_scale,"audio_clips_loaded":fx.clips.size()})
+	result.merge({"listener_distance_from_tank":audio_listener.global_position.distance_to(point(local.position,0.8)),"engine_idle_pitch":test_engine_idle_pitch,"engine_max_pitch":test_engine_max_pitch,"engine_stopped_pitch":fx.engine.pitch_scale,"audio_clips_loaded":fx.clips.size(),"stray_connection_rejected":test_stray_rejected,"heartbeat_pongs":heartbeat_pongs})
 	fx.update_distant_engines([{"bearing":0,"intensity":0.25,"load":0.5}],audio_listener.global_position,1.0,true)
 	result["distant_engine_playing"]=fx.distant_engines[0].playing
 	result["distant_engine_direction_error"]=fx.distant_engines[0].global_position.distance_to(audio_listener.global_position+Vector3(3,0,0))

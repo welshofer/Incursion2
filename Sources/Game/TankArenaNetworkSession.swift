@@ -274,6 +274,7 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
     // MARK: - Message Handling
 
     private func handleReceived(data: Data, fromGamePlayerID gamePlayerID: String) {
+        guard isConnectedPlayer(gamePlayerID) else { return }
         guard let decoded = TankArenaMessageSerializer.decode(data: data) else { return }
         if [.input, .dynamicState, .fullSnapshot, .playerEvent].contains(decoded.type) {
             guard let activeMatchID, decoded.matchID == activeMatchID else { return }
@@ -461,12 +462,8 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
     }
 
     private func sanitizeFullSnapshot(_ snapshot: TankArenaSnapshot) -> TankArenaSnapshot? {
-        guard snapshot.arenaSize.x > 0, snapshot.arenaSize.y > 0 else { return nil }
-        guard snapshot.arenaSize.x.isFinite, snapshot.arenaSize.y.isFinite else { return nil }
-
-        let width = Int(snapshot.arenaSize.x)
-        let height = Int(snapshot.arenaSize.y)
-        guard Double(width) == snapshot.arenaSize.x, Double(height) == snapshot.arenaSize.y else { return nil }
+        guard let dimensions = TankArenaNetworkLimits.dimensions(snapshot.arenaSize) else { return nil }
+        let (width, height) = dimensions
 
         let terrainCount = width.multipliedReportingOverflow(by: height)
         guard !terrainCount.overflow, terrainCount.partialValue > 0 else { return nil }
@@ -624,7 +621,7 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
             clean.currentSpeed = clean.currentSpeed.isFinite ? max(-3.0, min(3.0, clean.currentSpeed)) : 0
             clean.abilityChargeTicksRemaining = max(0, clean.abilityChargeTicksRemaining)
             clean.abilityCooldownTicksRemaining = max(0, clean.abilityCooldownTicksRemaining)
-            clean.minesRemaining = max(0, min(3, clean.minesRemaining))
+            clean.minesRemaining = TankArenaNetworkLimits.mineInventory(clean.minesRemaining, carryCap: Incursion2Battlefield.config.killRewards.mineCarryCap)
             clean.mineCooldownTicksRemaining = max(0, clean.mineCooldownTicksRemaining)
             clean.leftTrackDirection = max(-1, min(1, clean.leftTrackDirection))
             clean.rightTrackDirection = max(-1, min(1, clean.rightTrackDirection))

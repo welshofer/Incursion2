@@ -965,8 +965,12 @@ final class TankArenaSimulation {
         var remaining: [TankArenaMineState] = []
         remaining.reserveCapacity(mines.count)
 
+        var deadOwners = Set<Int>()
         for mine in mines {
+            guard !deadOwners.contains(mine.ownerPlayerIndex) else { continue }
             var updatedMine = mine
+            updatedMine.lifeTicksRemaining -= 1
+            guard updatedMine.lifeTicksRemaining > 0 else { continue }
             if updatedMine.armTicksRemaining > 0 {
                 updatedMine.armTicksRemaining -= 1
             }
@@ -993,6 +997,7 @@ final class TankArenaSimulation {
                     hitZone: .side,
                     impactType: .mineDetonation
                 )
+                if targetTank.health <= 0 { deadOwners.insert(playerIndex) }
                 tanksByPlayerIndex[playerIndex] = targetTank
                 applyExplosionDamageToWalls(
                     center: updatedMine.position,
@@ -1009,7 +1014,7 @@ final class TankArenaSimulation {
             }
         }
 
-        mines = remaining
+        mines = remaining.filter { !deadOwners.contains($0.ownerPlayerIndex) }
     }
 
     // MARK: - Projectile

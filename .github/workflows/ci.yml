@@ -33,5 +33,8 @@ jobs:
       - name: Build
         run: xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 -configuration Debug -sdk macosx -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build
 
+      - name: Godot runtime regressions
+        run: Benchmarks/.tools/Godot.app/Contents/MacOS/Godot --headless --path GodotGame --script tests/runtime_tests.gd
+
       - name: Test
         run: xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 -configuration Debug -sdk macosx -derivedDataPath DerivedData -destination "platform=macOS" CODE_SIGNING_ALLOWED=NO test

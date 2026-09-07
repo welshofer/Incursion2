@@ -325,6 +325,7 @@ enum TankArenaConfigError: Error, LocalizedError, Sendable {
     case invalidKillRewardMineValue(Int)
     case invalidKillRewardMineCap(Int)
     case missingClassTuning(TankClass)
+    case invalidTuning(String)
 
     var errorDescription: String? {
         switch self {
@@ -340,6 +341,8 @@ enum TankArenaConfigError: Error, LocalizedError, Sendable {
             return "Invalid kill reward mine bonus (\(value)); expected a non-negative value."
         case let .invalidKillRewardMineCap(value):
             return "Invalid kill reward mine cap (\(value)); expected a non-negative value."
+        case let .invalidTuning(name):
+            return "Invalid combat tuning: \(name)."
         case let .missingClassTuning(tankClass):
             return "Missing class tuning for \(tankClass.rawValue)."
         }
@@ -357,7 +360,7 @@ extension TankArenaV1Config {
         if rules.timeLimitSeconds < 60 {
             throw TankArenaConfigError.invalidTimeLimit(rules.timeLimitSeconds)
         }
-        if killRewards.healFractionOfMaxHealth < 0 || killRewards.healFractionOfMaxHealth > 1 {
+        if !killRewards.healFractionOfMaxHealth.isFinite || killRewards.healFractionOfMaxHealth < 0 || killRewards.healFractionOfMaxHealth > 1 {
             throw TankArenaConfigError.invalidKillRewardHealFraction(killRewards.healFractionOfMaxHealth)
         }
         if killRewards.mineReward < 0 {
@@ -369,5 +372,35 @@ extension TankArenaV1Config {
         for tankClass in TankClass.allCases where classTuning[tankClass] == nil {
             throw TankArenaConfigError.missingClassTuning(tankClass)
         }
+        func bounded(_ value: Double, _ name: String, _ bounds: ClosedRange<Double>) throws {
+            guard value.isFinite, bounds.contains(value) else { throw TankArenaConfigError.invalidTuning(name) }
+        }
+        guard (1...240).contains(physics.ticksPerSecond) else { throw TankArenaConfigError.invalidTuning("tick rate") }
+        try bounded(physics.maximumShellRangeTiles ?? 22, "cannon range", 0.1...128)
+        try bounded(physics.tankCollisionRadius, "tank collision radius", 0.05...2)
+        try bounded(physics.projectileCollisionRadius, "projectile collision radius", 0.01...2)
+        try bounded(physics.tankHitRadius, "tank hit radius", 0.05...2)
+        try bounded(physics.mineTriggerRadius, "mine trigger radius", 0.05...8)
+        try bounded(rules.respawnDelaySeconds, "respawn delay", 0...120)
+        try bounded(rules.spawnInvulnerabilitySeconds, "spawn protection", 0...120)
+        guard (1...1_000_000).contains(physics.mineLifetimeTicks), (0...1_000_000).contains(physics.mineArmTicks) else {
+            throw TankArenaConfigError.invalidTuning("mine lifetime/arming")
+        }
+        for (tankClass, tuning) in classTuning {
+            let prefix = tankClass.rawValue + " "
+            guard (1...100_000).contains(tuning.maxHealth), (1...100_000).contains(tuning.damagePerShot) else {
+                throw TankArenaConfigError.invalidTuning(prefix + "health/damage")
+            }
+            try bounded(tuning.moveSpeedTilesPerSecond, prefix + "speed", 0.01...50)
+            try bounded(tuning.turnRateDegreesPerSecond, prefix + "hull traverse", 0.01...720)
+            try bounded(tuning.turretTraverseDegreesPerSecond, prefix + "turret traverse", 0.01...720)
+            try bounded(tuning.reloadSeconds, prefix + "reload", 0.01...120)
+            try bounded(tuning.projectileSpeedTilesPerSecond, prefix + "shell speed", 0.01...500)
+            try bounded(tuning.accelerationTilesPerSecondSquared, prefix + "acceleration", 0.01...100)
+            try bounded(tuning.decelerationTilesPerSecondSquared, prefix + "deceleration", 0.01...100)
+            try bounded(tuning.abilityCooldownSeconds, prefix + "ability cooldown", 0...600)
+            try bounded(tuning.abilityDurationSeconds, prefix + "ability duration", 0...600)
+        }
+
     }
 }

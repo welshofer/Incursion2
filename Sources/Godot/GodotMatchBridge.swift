@@ -2,6 +2,7 @@ import AppKit
 import Foundation
 import Network
 import Observation
+import QuartzCore
 
 struct GodotCommand: Decodable {
     var type: String
@@ -45,6 +46,16 @@ final class GodotMatchBridge {
     private let token = UUID().uuidString
     private var listener: NWListener?
     private var connection: NWConnection?
+    private struct Candidate {
+        var connection: NWConnection
+        var buffer = Data()
+        var deadline: Task<Void, Never>?
+    }
+    private var candidates: [UUID: Candidate] = [:]
+    private var heartbeat: Task<Void, Never>?
+    private var lastHeartbeat = 0.0
+    private var heartbeatSent = 0.0
+    private var wakeObserver: NSObjectProtocol?
     private var process: Process?
     private var receiveBuffer = Data()
     private var authenticated = false
@@ -97,6 +108,17 @@ final class GodotMatchBridge {
             }
         }
         listener.start(queue: .global(qos: .userInitiated))
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification,
+            object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.lastHeartbeat = CACurrentMediaTime() }
+            }
+        heartbeat = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                self?.checkHeartbeat()
+            }
+        }
         driver.start()
     }
 
@@ -136,10 +158,66 @@ final class GodotMatchBridge {
     }
 
     private func accept(_ candidate: NWConnection) {
-        guard connection == nil, !stopped else { candidate.cancel(); return }
-        connection = candidate
+        guard connection == nil, !stopped, candidates.count < 4 else { candidate.cancel(); return }
+        let id = UUID()
+        candidates[id] = Candidate(connection: candidate)
+        candidates[id]?.deadline = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            self?.rejectCandidate(id)
+        }
         candidate.start(queue: .global(qos: .userInitiated))
-        read(candidate)
+        readCandidate(id)
+    }
+
+    private func rejectCandidate(_ id: UUID) {
+        guard let candidate = candidates.removeValue(forKey: id) else { return }
+        candidate.deadline?.cancel(); candidate.connection.cancel()
+    }
+
+    private func readCandidate(_ id: UUID) {
+        guard let current = candidates[id]?.connection else { return }
+        current.receive(minimumIncompleteLength: 1, maximumLength: 4096) { [weak self] data, _, complete, error in
+            Task { @MainActor [weak self] in
+                guard let self, !stopped, candidates[id] != nil else { return }
+                if let data { candidates[id]?.buffer.append(data) }
+                guard let pending = candidates[id], pending.buffer.count <= 4096 else { rejectCandidate(id); return }
+                if let newline = pending.buffer.firstIndex(of: 10) {
+                    guard let greeting = try? JSONDecoder().decode(GodotCommand.self, from: pending.buffer.prefix(upTo: newline)),
+                          greeting.type == "hello", greeting.version == 1, greeting.token == token,
+                          connection == nil else { rejectCandidate(id); return }
+                    candidates.removeValue(forKey: id)?.deadline?.cancel()
+                    connection = current
+                    for other in Array(candidates.keys) { rejectCandidate(other) }
+                    receiveBuffer = Data(pending.buffer.dropFirst(newline + 1))
+                    handle(greeting)
+                    consumeInputBuffer()
+                    read(current)
+                } else if complete || error != nil { rejectCandidate(id) }
+                else { readCandidate(id) }
+            }
+        }
+    }
+
+    private func consumeInputBuffer() {
+        while let newline = receiveBuffer.firstIndex(of: 10) {
+            let line = receiveBuffer.prefix(upTo: newline)
+            let command = try? JSONDecoder().decode(GodotCommand.self, from: line)
+            receiveBuffer.removeSubrange(...newline)
+            if let command { handle(command) }
+        }
+    }
+
+    private func checkHeartbeat() {
+        guard authenticated, !stopped, let connection else { return }
+        let now = CACurrentMediaTime()
+        // A long suspension of both processes (sleep/debugger) starts a fresh grace period.
+        if now - heartbeatSent > 5 { lastHeartbeat = now }
+        guard now - lastHeartbeat < 12 else {
+            driver.clearInput(); fail("The battlefield stopped responding. Return to the lobby and deploy again."); return
+        }
+        heartbeatSent = now
+        connection.send(content: Data("{\"type\":\"ping\"}\n".utf8), completion: .idempotent)
     }
 
     private func read(_ current: NWConnection) {
@@ -149,12 +227,7 @@ final class GodotMatchBridge {
                 if let data {
                     receiveBuffer.append(data)
                     guard receiveBuffer.count < 65_536 else { fail("Invalid battlefield input."); return }
-                    while let newline = receiveBuffer.firstIndex(of: 10) {
-                        let line = receiveBuffer.prefix(upTo: newline)
-                        let command = try? JSONDecoder().decode(GodotCommand.self, from: line)
-                        receiveBuffer.removeSubrange(...newline)
-                        if let command { handle(command) }
-                    }
+                    consumeInputBuffer()
                 }
                 if complete || error != nil {
                     driver.clearInput()
@@ -170,12 +243,14 @@ final class GodotMatchBridge {
                 fail("The battlefield connection could not be verified."); return
             }
             authenticated = true; connected = true; status = "Battlefield active"
+            lastHeartbeat = CACurrentMediaTime(); heartbeatSent = lastHeartbeat
             driver.ready = true
             if let snapshot = driver.latest { fog.ingest(snapshot, playerIndex: driver.localPlayerIndex) }
             sendSnapshot(force: true)
             return
         }
         switch command.type {
+        case "pong": lastHeartbeat = CACurrentMediaTime()
         case "input":
             if let input = command.input, input.throttle.isFinite, input.hullTurn.isFinite,
                input.turretTurn.isFinite, input.aim.x.isFinite, input.aim.y.isFinite {
@@ -227,6 +302,10 @@ final class GodotMatchBridge {
         guard !stopped else { return }; stopped = true
         if let terminationObserver { NotificationCenter.default.removeObserver(terminationObserver) }
         terminationObserver = nil
+        heartbeat?.cancel(); heartbeat = nil
+        if let wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver) }
+        wakeObserver = nil
+        for id in Array(candidates.keys) { rejectCandidate(id) }
         driver.stop()
         listener?.stateUpdateHandler = nil; listener?.newConnectionHandler = nil
         listener?.cancel(); listener = nil
