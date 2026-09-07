@@ -65,6 +65,6 @@ final class TankArenaMatchmaker: NSObject, GKMatchmakerViewControllerDelegate, G
 // GameKit supplies these legacy Objective-C objects on its delegate queue. The callback
 // hands them off once and never accesses them again; all application access is on MainActor.
 // Remove this narrow bridge when GameKit annotates these delegate values as Sendable.
-private struct GameKitDelegateTransfer<Value>: @unchecked Sendable {
+struct GameKitDelegateTransfer<Value>: @unchecked Sendable {
     let value: Value
 }

@@ -176,7 +176,14 @@ final class TankArenaLobbyState {
         request.playerGroup = 3
 
         do {
-            let match = try await GKMatchmaker.shared().findMatch(for: request)
+            let transfer: GameKitDelegateTransfer<GKMatch> = try await withCheckedThrowingContinuation { continuation in
+                GKMatchmaker.shared().findMatch(for: request) { match, error in
+                    if let match { continuation.resume(returning: GameKitDelegateTransfer(value: match)) }
+                    else { continuation.resume(throwing: error ?? NSError(domain: "Incursion2.Matchmaking", code: 1,
+                        userInfo: [NSLocalizedDescriptionKey: "Game Center returned no match."])) }
+                }
+            }
+            let match = transfer.value
             guard phase == .matchmaking else { match.disconnect(); return }
             connect(match)
         } catch {

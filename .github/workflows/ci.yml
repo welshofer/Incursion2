@@ -9,6 +9,9 @@ on:
 jobs:
   build-and-test:
     runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -16,11 +19,19 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      - name: Install pinned Godot runtime
+        run: bash Scripts/install-godot.sh
+
+      - name: Toolchain versions
+        run: |
+          xcodebuild -version
+          Benchmarks/.tools/Godot.app/Contents/MacOS/Godot --version
+
       - name: Generate Project
         run: xcodegen generate
 
       - name: Build
-        run: xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 -configuration Debug -sdk macosx CODE_SIGNING_ALLOWED=NO build
+        run: xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 -configuration Debug -sdk macosx -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build
 
       - name: Test
-        run: xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 -configuration Debug -sdk macosx -destination "platform=macOS" CODE_SIGNING_ALLOWED=NO test
+        run: xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 -configuration Debug -sdk macosx -derivedDataPath DerivedData -destination "platform=macOS" CODE_SIGNING_ALLOWED=NO test

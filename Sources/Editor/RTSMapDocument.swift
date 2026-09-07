@@ -63,9 +63,12 @@ final class RTSMapDocument: ObservableObject, ReferenceFileDocument, @unchecked 
     @MainActor
     private func registerTerrainUndoRecursive(_ diffs: [TileDiff], undoManager: UndoManager?) {
         undoManager?.registerUndo(withTarget: self) { target in
-            target.applyTerrainDiffs(diffs.map(\.inverse))
-            target.registerTerrainUndoRecursive(diffs.map(\.inverse), undoManager: undoManager)
-            undoManager?.setActionName("Paint Terrain")
+            // AppKit editor undo/redo is synchronous on the main actor, including older SDKs.
+            MainActor.assumeIsolated {
+                target.applyTerrainDiffs(diffs.map(\.inverse))
+                target.registerTerrainUndoRecursive(diffs.map(\.inverse), undoManager: undoManager)
+                undoManager?.setActionName("Paint Terrain")
+            }
         }
     }
 
@@ -172,16 +175,19 @@ final class RTSMapDocument: ObservableObject, ReferenceFileDocument, @unchecked 
         undoManager: UndoManager?
     ) {
         undoManager?.registerUndo(withTarget: self) { target in
-            _ = target.moveObjectLive(id: id, toCol: fromCol, row: fromRow)
-            target.registerMoveUndoRecursive(
-                id: id,
-                fromCol: toCol,
-                fromRow: toRow,
-                toCol: fromCol,
-                toRow: fromRow,
-                undoManager: undoManager
-            )
-            undoManager?.setActionName("Move Object")
+            // AppKit editor undo/redo is synchronous on the main actor, including older SDKs.
+            MainActor.assumeIsolated {
+                _ = target.moveObjectLive(id: id, toCol: fromCol, row: fromRow)
+                target.registerMoveUndoRecursive(
+                    id: id,
+                    fromCol: toCol,
+                    fromRow: toRow,
+                    toCol: fromCol,
+                    toRow: fromRow,
+                    undoManager: undoManager
+                )
+                undoManager?.setActionName("Move Object")
+            }
         }
     }
 
@@ -206,19 +212,25 @@ final class RTSMapDocument: ObservableObject, ReferenceFileDocument, @unchecked 
     @MainActor
     private func registerInsertUndo(_ object: RTSMapObject, undoManager: UndoManager?) {
         undoManager?.registerUndo(withTarget: self) { target in
-            if let removed = target.removeObjectNoUndo(id: object.id) {
-                target.registerRemoveUndo(removed, undoManager: undoManager)
+            // AppKit editor undo/redo is synchronous on the main actor, including older SDKs.
+            MainActor.assumeIsolated {
+                if let removed = target.removeObjectNoUndo(id: object.id) {
+                    target.registerRemoveUndo(removed, undoManager: undoManager)
+                }
+                undoManager?.setActionName("Place Object")
             }
-            undoManager?.setActionName("Place Object")
         }
     }
 
     @MainActor
     private func registerRemoveUndo(_ object: RTSMapObject, undoManager: UndoManager?) {
         undoManager?.registerUndo(withTarget: self) { target in
-            target.insertObject(object)
-            target.registerInsertUndo(object, undoManager: undoManager)
-            undoManager?.setActionName("Delete Object")
+            // AppKit editor undo/redo is synchronous on the main actor, including older SDKs.
+            MainActor.assumeIsolated {
+                target.insertObject(object)
+                target.registerInsertUndo(object, undoManager: undoManager)
+                undoManager?.setActionName("Delete Object")
+            }
         }
     }
     
