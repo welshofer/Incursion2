@@ -1,0 +1,105 @@
+extends CanvasLayer
+var root: Control
+var score: Label
+var health: ProgressBar
+var ready_bar: ProgressBar
+var tank_status: Label
+var gun_status: Label
+var equipment: Label
+var map: TextureRect
+var menu: Control
+var diagnostics: Label
+var mouse_aim=true
+var show_map=true
+var reduced=false
+var volume=0.7
+signal pause_changed(value)
+signal leave_requested
+
+func label(text: String, font_size: int=15) -> Label:
+	var l=Label.new();l.text=text;l.add_theme_font_size_override("font_size",font_size);return l
+
+func panel() -> PanelContainer:
+	var p=PanelContainer.new();var style=StyleBoxFlat.new();style.bg_color=Color(0.035,0.055,0.065,0.95)
+	style.set_corner_radius_all(8);style.content_margin_left=16;style.content_margin_right=16
+	style.content_margin_top=12;style.content_margin_bottom=12;p.add_theme_stylebox_override("panel",style);return p
+
+func _ready():
+	var settings=ConfigFile.new()
+	if settings.load("user://settings.cfg")==OK:
+		mouse_aim=settings.get_value("game","mouse",true);show_map=settings.get_value("game","map",true)
+		reduced=settings.get_value("game","reduced",false);volume=settings.get_value("game","volume",0.7)
+	root=Control.new();root.mouse_default_cursor_shape=Control.CURSOR_CROSS;root.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(root)
+	get_viewport().size_changed.connect(resize);resize()
+	diagnostics=label("",12);root.add_child(diagnostics);diagnostics.position=Vector2(20,110);diagnostics.hide();diagnostics.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var top=panel();root.add_child(top);top.position=Vector2(20,20)
+	score=label("INCURSION 2   /   RIVER VALLEY\nConnecting to your match…",18);top.add_child(score)
+	var bottom=panel();root.add_child(bottom)
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT);bottom.offset_left=20;bottom.offset_top=-184
+	var v=VBoxContainer.new();v.custom_minimum_size=Vector2(340,0);v.add_theme_constant_override("separation",7);bottom.add_child(v)
+	tank_status=label("Preparing tank…",17);v.add_child(tank_status)
+	health=ProgressBar.new();style_bar(health,Color(0.32,0.75,0.64));health.show_percentage=false;health.custom_minimum_size.y=12;v.add_child(health)
+	gun_status=label("CANNON READY",13);gun_status.modulate=Color(0.95,0.74,0.34);v.add_child(gun_status)
+	ready_bar=ProgressBar.new();style_bar(ready_bar,Color(0.94,0.72,0.30));ready_bar.show_percentage=false;ready_bar.custom_minimum_size.y=7;v.add_child(ready_bar)
+	equipment=label("E  ABILITY     M  MINES",12);v.add_child(equipment)
+	v.add_child(label("W S  DRIVE · A D  TURN · MOUSE / ← →  AIM\nCLICK / SPACE  FIRE · SCROLL  ZOOM · ESC  MENU",10))
+	map=TextureRect.new();root.add_child(map);map.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	map.offset_left=-180;map.offset_top=-180;map.offset_right=-20;map.offset_bottom=-20
+	map.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;map.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;map.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	menu=Control.new();root.add_child(menu);menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);menu.hide()
+	var shade=ColorRect.new();shade.color=Color(0,0,0,0.7);menu.add_child(shade);shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center=CenterContainer.new();menu.add_child(center);center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var card=panel();center.add_child(card);var stack=VBoxContainer.new();stack.custom_minimum_size.x=410;stack.add_theme_constant_override("separation",16);card.add_child(stack)
+	stack.add_child(label("FIELD SETTINGS",28))
+	for setting in [["Aim with mouse",mouse_aim,"mouse"],["Show tactical map",show_map,"map"],["Reduce effects",reduced,"reduced"]]:
+		var toggle=CheckButton.new();toggle.text=setting[0];toggle.button_pressed=setting[1];stack.add_child(toggle)
+		toggle.toggled.connect(func(value):
+			if setting[2]=="mouse": mouse_aim=value
+			elif setting[2]=="map": show_map=value
+			else: reduced=value
+		)
+	stack.add_child(label("Sound volume",14));var slider=HSlider.new();slider.min_value=0;slider.max_value=1;slider.step=0.01;slider.value=volume;stack.add_child(slider);slider.value_changed.connect(func(value): volume=value)
+	stack.add_child(label("Destroy a pillbox to capture it.\nM drops a mine; it arms shortly after placement.\nSolo pauses here. Online matches continue.",13))
+	var resume=Button.new();resume.text="RESUME";stack.add_child(resume);resume.pressed.connect(toggle_pause)
+	var leave=Button.new();leave.text="LEAVE MATCH";stack.add_child(leave);leave.pressed.connect(func(): leave_requested.emit())
+
+func resize():
+	var scale_factor=max(1.0,DisplayServer.screen_get_scale())
+	root.scale=Vector2.ONE*scale_factor;root.size=get_viewport().get_visible_rect().size/scale_factor
+
+func toggle_pause():
+	menu.visible=not menu.visible;pause_changed.emit(menu.visible)
+	var settings=ConfigFile.new();settings.set_value("game","mouse",mouse_aim);settings.set_value("game","map",show_map)
+	settings.set_value("game","reduced",reduced);settings.set_value("game","volume",volume);settings.save("user://settings.cfg")
+
+func update_frame(snapshot: Dictionary, player: int, terrain: Array, fog: PackedByteArray):
+	var seconds=max(0,int(snapshot.matchTimerSeconds));var standings=""
+	for s in snapshot.scores: standings+="   %s %d" % ["YOU" if int(s.playerIndex)==player else "P%d"%int(s.playerIndex),s.kills]
+	score.text="INCURSION 2  /  RIVER VALLEY        %02d:%02d\nFIRST TO 10 %s" % [seconds/60,seconds%60,standings]
+	for tank in snapshot.tanks:
+		if int(tank.playerIndex)!=player:continue
+		var names={"light":"SCOUT","medium":"VANGUARD","heavy":"JUGGERNAUT"}
+		tank_status.text="%s     %d / %d" % [names[tank.tankClass],tank.health,tank.maxHealth]
+		if tank.respawnTicksRemaining>0:tank_status.text="BACK IN %ds"%int(ceil(tank.respawnTicksRemaining/30.0))
+		health.max_value=tank.maxHealth;health.value=tank.health
+		gun_status.text="● CANNON READY" if tank.reloadTicksRemaining<=0 else "RELOADING    %.1fs"%(tank.reloadTicksRemaining/30.0)
+		ready_bar.max_value=1;ready_bar.value=snapshot.reloadProgressByPlayerIndex.get(str(player),1)
+		equipment.text="E  %s %s     M  MINES %d" % [{"light":"SMOKE","medium":"RADAR","heavy":"ARTILLERY"}[tank.tankClass],"READY" if tank.abilityCooldownTicksRemaining<=0 else "%ds"%int(ceil(tank.abilityCooldownTicksRemaining/30.0)),tank.minesRemaining]
+	map.visible=show_map
+	if terrain.size()!=4096 or fog.size()!=4096:return
+	var image=Image.create(64,64,false,Image.FORMAT_RGB8);image.fill(Color(0.01,0.02,0.03))
+	for i in 4096:
+		if fog[i]==255:continue
+		var color=Color(0.16,0.38,0.36) if terrain[i]=="water" else Color(0.39,0.44,0.27)
+		if terrain[i] in ["rock","wall","barricade"]:color=Color(0.58,0.57,0.49)
+		image.set_pixel(i%64,63-i/64,color*(0.4 if fog[i]>0 else 1.0))
+	for t in snapshot.tanks:
+		if t.health<=0:continue
+		image.set_pixel(clampi(int(t.position.x),0,63),63-clampi(int(t.position.y),0,63),Color.WHITE if int(t.playerIndex)==player else Color(1,0.25,0.18))
+	if map.texture==null:map.texture=ImageTexture.create_from_image(image)
+	else:map.texture.update(image)
+
+func style_bar(bar: ProgressBar, color: Color):
+	var background=StyleBoxFlat.new();background.bg_color=Color(0.13,0.18,0.20);background.set_corner_radius_all(4)
+	var fill=StyleBoxFlat.new();fill.bg_color=color;fill.set_corner_radius_all(4)
+	bar.add_theme_stylebox_override("background",background);bar.add_theme_stylebox_override("fill",fill)

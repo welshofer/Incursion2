@@ -10,7 +10,7 @@ The original `/Users/welshofer/Developer/incursion` project remains separate.
 
 ## First playable scene
 
-- RealityKit battlefield with modeled tank hulls, independently traversing turrets,
+- Godot Forward+ / Metal battlefield with modeled tank hulls, independently traversing turrets,
   moving tread links, stone cover, crates, trees, pillboxes, and recessed water.
 - Angled camera follows the player and supports scrolling to zoom.
 - 64 × 64 River Valley map with three crossings and four pillbox objectives placed
@@ -24,17 +24,22 @@ The 3D models are original procedural prototype assets. Ground textures, splash
 art, audio, and interface styling are inherited starting points. This is the first
 playable rendering milestone; textured production models, terrain blending,
 water animation, richer effects, and broader performance tuning remain ahead.
-The old SpriteKit renderer is retained as a migration reference. The RealityKit
-prototype has not met the user's GPU/energy expectations; see the
-[engine decision](Docs/EngineDecision.md) and the
-[completed controlled comparisons](Benchmarks/Results/Comparison.md). Godot Forward+
-is the selected direction for the next playable slice. The normal app now uses
-bounded geometry to remove excessive mesh density; its renderer remains RealityKit.
+The native SwiftUI lobby now launches an actual Godot match window. Swift keeps
+the combat and Game Center authority; Godot owns presentation and input. Rendering
+and audio suspend when the battlefield loses focus. Solo also pauses; an online
+host continues simulation and networking. Shells stop at solid cover without
+ricocheting, including fast shots and barrels adjacent to walls.
+
+See the [engine decision](Docs/EngineDecision.md),
+[controlled comparisons](Benchmarks/Results/Comparison.md), and
+[integration notes](GodotGame/README.md). The RealityKit and SpriteKit renderers
+remain reference implementations. The new playable path reuses prototype assets;
+it does not yet match the splash art or replace them with production models.
 
 ## Build and play
 
-Requires macOS 15 or later and Xcode with the macOS 15+ SDK. Install XcodeGen if
-needed, then run from this repository:
+Requires macOS 15 or later, Xcode, XcodeGen and Godot 4.7.2.
+[Prepare the local Godot runtime](GodotGame/README.md#runtime-setup), then run:
 
 ```sh
 xcodegen generate
@@ -58,6 +63,7 @@ Choose **Deploy Solo** to play against bots.
 | Scroll | Zoom camera |
 | Tab | Show/hide tactical map |
 | Esc | Pause/settings |
+| F3 | Rendering/input diagnostics |
 
 Capture a pillbox by reducing its health to zero; the player landing the final hit
 takes ownership and it rebuilds after five seconds. Mines arm shortly after
@@ -73,8 +79,10 @@ xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 \
 
 The test suite covers inherited combat, networking serialization, interpolation,
 fog visibility, collision, and the new camera/input/spawn safety regressions.
-Debug builds log frame delivery, CPU update duration, and simulation versus wall
-time under the `com.welshofer.incursion2` / `Performance` logging category.
+The bridge integration test launches the bundled Godot process headlessly and
+checks real movement, turret alignment, firing, mines, visibility and focus pause.
+F3 in the battlefield shows rendering update rate, physical viewport dimensions,
+camera width and input coordinates. This is not a displayed-frame timing measure.
 
 Game Center networking code is carried forward, but multiplayer requires its own
 Incursion 2 App Store Connect/Game Center configuration and a signed build. Online

@@ -13,12 +13,17 @@ settings:
     MARKETING_VERSION: 0.1.0
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: QGNJVQUKK7
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
 
 targets:
   Incursion2:
     type: application
     platform: macOS
     deploymentTarget: "15.0"
+    postBuildScripts:
+      - name: Bundle Godot battlefield
+        basedOnDependencyAnalysis: false
+        script: 'bash "$SRCROOT/Scripts/bundle-godot.sh"'
     entitlements:
       path: Incursion2.entitlements
     sources:

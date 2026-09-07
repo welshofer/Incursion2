@@ -2,6 +2,26 @@ import Foundation
 
 /// Circle-to-tile contacts give tank hulls rounded corners and let tracks slide along cover.
 enum TankArenaCollision {
+    /// Traverse every crossed grid cell so fast rounds and muzzle offsets cannot skip cover.
+    static func firstShellObstacle(from start: TankArenaVector2, to end: TankArenaVector2,
+                                   width: Int, height: Int, terrain: [TankArenaTileType]) -> TankArenaVector2? {
+        let delta = end - start
+        var x = Int(floor(start.x)), y = Int(floor(start.y)), t = 0.0
+        let sx = delta.x >= 0 ? 1 : -1, sy = delta.y >= 0 ? 1 : -1
+        let tx = delta.x == 0 ? Double.infinity : abs(1 / delta.x)
+        let ty = delta.y == 0 ? Double.infinity : abs(1 / delta.y)
+        var nextX = delta.x == 0 ? Double.infinity : (Double(x + (sx > 0 ? 1 : 0)) - start.x) / delta.x
+        var nextY = delta.y == 0 ? Double.infinity : (Double(y + (sy > 0 ? 1 : 0)) - start.y) / delta.y
+        while t <= 1 {
+            if x < 0 || y < 0 || x >= width || y >= height || terrain[y * width + x].stopsShells {
+                return start + delta * min(1, t + 0.0000001)
+            }
+            if nextX < nextY { t = nextX; nextX += tx; x += sx }
+            else { t = nextY; nextY += ty; y += sy }
+        }
+        return nil
+    }
+
     static func isBlocked(_ point: TankArenaVector2, radius: Double, width: Int, height: Int,
                           terrain: [TankArenaTileType]) -> Bool {
         for y in Int(floor(point.y - radius))...Int(floor(point.y + radius)) {

@@ -275,7 +275,7 @@ struct TankArenaV1Config: Codable, Equatable, Sendable {
                 damagePerShot: 22,
                 accelerationTilesPerSecondSquared: 5.0,
                 decelerationTilesPerSecondSquared: 8.0,
-                bounces: 2,
+                bounces: 0,
                 abilityType: .smokeScreen,
                 abilityCooldownSeconds: 12.0,
                 abilityDurationSeconds: 3.0
@@ -290,7 +290,7 @@ struct TankArenaV1Config: Codable, Equatable, Sendable {
                 damagePerShot: 32,
                 accelerationTilesPerSecondSquared: 3.5,
                 decelerationTilesPerSecondSquared: 6.0,
-                bounces: 1,
+                bounces: 0,
                 abilityType: .radarPing,
                 abilityCooldownSeconds: 15.0,
                 abilityDurationSeconds: 2.0

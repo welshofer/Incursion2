@@ -25,41 +25,35 @@ advertised as displayed FPS. Energy/fan noise and performance on friends' machin
 remain unmeasured. Neither engine automatically stopped this workload after its
 window was removed from view. Details and raw-data qualifications are in the report.
 
-## What remains playable today
+## Playable integration delivered
 
-The normal macOS app still uses Swift/SwiftUI and RealityKit. It now uses bounded
-beveled boxes and spheres, fixing the prototype's excessive mesh density while
-keeping objects, camera framing and game rules. Dense meshes remain available for
-reference benchmarks. The Godot project in `Benchmarks/Godot` is a rendering stress
-scene; it does not yet implement the playable game's combat or multiplayer.
+The normal match path now uses `GodotGame` with Forward+ over Metal. The native
+SwiftUI lobby launches a bundled helper process with an authenticated loopback
+connection. `TankArenaMatchDriver` retains the tested Swift simulation at 30 Hz;
+Godot receives visibility-filtered snapshots at 15 Hz and interpolates presentation.
+Game Center callbacks retain host authority and per-player visibility filtering.
 
-The existing Swift implementation preserves slow movement and turret traverse,
-class reload times, mines, pillbox capture, cover/concealment and explored/current
-fog. Its camera and mouse targeting share the actual submitted projection matrix.
-These rules and regression tests are the migration specification.
+The playable 64 × 64 River Valley includes tank driving, independent mouse aim,
+slow class traverse/reloads, animated tracks, projectiles, GPU muzzle/impact/smoke
+particles, positional shot/explosion audio, mines, radar, artillery warnings,
+pillbox ownership, explored/current fog and a health/reload HUD. Shells hit the
+first solid cover cell and are consumed. They never ricochet around buildings.
 
-## Next playable slice
+Godot suspends rendering/audio and caps background polling at 5 Hz when unfocused.
+Solo simulation pauses too. An online host continues its simulation and networking.
+The previous renderer remains available only for the benchmark/reference code.
 
-1. Prove the simulation integration first. The combat core largely depends only
-   on Foundation; evaluate retaining it behind a thin native adapter before
-   rewriting rules. Replay the same inputs and compare snapshots, collision,
-   reloads, damage, captures, mines and visibility. Keep network authority separate
-   from rendering.
-2. Make one actual 64 × 64 match playable in Godot: WASD driving, independent
-   mouse turret aiming, four tanks, health/reload indicators, objectives and fog.
-   Test aiming at the center and edges while zooming, resizing and moving the camera.
-3. Replace a representative area of procedural placeholders with authored tank,
-   rock, tree, wall and terrain assets. Establish model/texture budgets and reusable
-   materials. Add animated tracks, recoil, muzzle flash, impact debris, smoke and
-   layered spatial audio. Keep the original map framing and tactical speeds.
-4. Separate the simulation clock from visual frame delivery. Suspend unnecessary
-   visual/audio work when hidden and throttle background presentation. A multiplayer
-   host must continue simulation and networking when its window is hidden.
-5. Repeat measurements in an exported release build and on a mainstream Apple
-   Silicon Mac. Resolve displayed-frame timing at 6K, verify idle CPU/GPU behavior,
-   and test a two-player session before calling it ready for friends.
+## Remaining acceptance work
 
-Retain the native lobby and Game Center code until the integration choice is
-proven. Godot does not automatically inherit SwiftUI windows, Game Center setup,
-network authority or the existing multiplayer protocol. No full migration or
-multiplayer release is represented as complete by the rendering benchmark.
+- Replace procedural prototype meshes with authored models, blended terrain,
+  animated water and richer sound layers that match the splash artwork.
+- Package an exported Godot release runtime/PCK and sign/notarize the complete app.
+  This local playable build bundles the optimized official editor binary as a game
+  runner, the same runtime family used for the engine comparison.
+- Test Game Center with two independently signed Incursion 2 installations.
+  Preserving protocol/code is not proof of a live multiplayer session.
+- Repeat comparable measurements on the final asset set and a mainstream Apple
+  Silicon Mac, including displayed-frame pacing and energy/fan behavior.
+
+See [GodotGame/README.md](../GodotGame/README.md) for build instructions, bridge
+ownership, automated verification and local runtime limitations.

@@ -993,6 +993,12 @@ final class TankArenaSimulation {
             : tuning.damagePerShot
 
         let impactType: TankArenaImpactType = tank.tankClass == .heavy ? .cannon : .bullet
+        if let impact = TankArenaCollision.firstShellObstacle(from: tank.position, to: start,
+            width: arenaWidth, height: arenaHeight, terrain: terrain) {
+            applyProjectileDamageToWalls(at: impact, projectileDamage: boostedDamage)
+            spawnImpact(at: impact, type: impactType)
+            return
+        }
         let projectile = TankArenaProjectileState(
             id: nextProjectileID,
             ownerPlayerIndex: tank.playerIndex,
@@ -1001,7 +1007,7 @@ final class TankArenaSimulation {
             damage: boostedDamage,
             impactType: impactType,
             lifeTicksRemaining: secondsToTicks(2.7),
-            bouncesRemaining: tuning.bounces
+            bouncesRemaining: 0
         )
         nextProjectileID += 1
         projectiles.append(projectile)
@@ -1012,40 +1018,21 @@ final class TankArenaSimulation {
         updated.reserveCapacity(projectiles.count)
 
         for var projectile in projectiles {
+            let previousPosition = projectile.position
             projectile.position = projectile.position + projectile.velocity
             projectile.lifeTicksRemaining -= 1
 
             guard projectile.lifeTicksRemaining > 0 else { continue }
-            guard isInsideArena(projectile.position, margin: projectileBoundaryMargin) else { continue }
-
-            if isBlockedForProjectile(projectile.position) {
+            if let impact = TankArenaCollision.firstShellObstacle(from: previousPosition, to: projectile.position,
+                width: arenaWidth, height: arenaHeight, terrain: terrain) {
                 applyProjectileDamageToWalls(
-                    at: projectile.position,
+                    at: impact,
                     projectileDamage: projectile.damage
                 )
-                if projectile.bouncesRemaining > 0,
-                   let reflected = TankArenaCombat.checkRicochet(
-                       projectilePosition: projectile.position,
-                       velocity: projectile.velocity,
-                       terrain: terrain,
-                       arenaWidth: arenaWidth,
-                       arenaHeight: arenaHeight,
-                       physics: config.physics
-                   )
-                {
-                    projectile.velocity = reflected
-                    projectile.bouncesRemaining -= 1
-                    projectile.position = projectile.position + reflected * 1.5
-                    if !isBlockedForProjectile(projectile.position) {
-                        updated.append(projectile)
-                    } else {
-                        spawnImpact(at: projectile.position, type: .ricochet)
-                    }
-                } else {
-                    spawnImpact(at: projectile.position, type: projectile.impactType)
-                }
+                spawnImpact(at: impact, type: projectile.impactType)
                 continue
             }
+            guard isInsideArena(projectile.position, margin: projectileBoundaryMargin) else { continue }
 
             var hitTargetPlayerIndex: Int?
             var impactPosition: TankArenaVector2?

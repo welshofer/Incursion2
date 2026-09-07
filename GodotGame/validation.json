@@ -1,0 +1,31 @@
+{
+  "cursor_error_pixels": 0.000266483286395669,
+  "explored_tiles": 704,
+  "headless": true,
+  "hull_rotation": 0.606869386208722,
+  "mine_used": true,
+  "moved_tiles": 0.692162573337555,
+  "paused_tick_unchanged": true,
+  "renderer": "forward_plus",
+  "resumed_ticks": 70,
+  "shell_or_impact_seen": true,
+  "terrain_count": 4096,
+  "tick": 220.0,
+  "turret_alignment_degrees": 0.0,
+  "suite_tests": 45,
+  "suite_failures": 0,
+  "live_checks_completed": [
+    "Native lobby Deploy Solo launches actual Godot match",
+    "Terrain, tanks, explored fog and HUD visible",
+    "Shots, radar and mine placement operate",
+    "Escape opens settings and pauses solo",
+    "Leave Match returns to the native lobby"
+  ],
+  "live_checks_pending": [
+    "Verify final mouse-event fix with physical cursor in Release",
+    "Measure Release foreground/background CPU and GPU activity",
+    "Live two-player Game Center session"
+  ],
+  "pending_reason": "Mac locked before final Release check; unlock requested.",
+  "original_project_files_verified_unchanged": 1182
+}
