@@ -204,6 +204,10 @@ final class GodotMatchBridge {
 
     func showBattlefield() {
         guard let process else { return }
+        if authenticated, !stopped, let connection {
+            // Activating a macOS process does not necessarily deminiaturize its window.
+            connection.send(content: Data("{\"type\":\"activate\"}\n".utf8), completion: .idempotent)
+        }
         NSRunningApplication(processIdentifier: process.processIdentifier)?.activate()
     }
 

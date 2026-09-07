@@ -29,6 +29,9 @@ var ability_pressed=false
 var mine_pressed=false
 var input_elapsed=0.0
 var pointer=Vector2.ZERO
+var pointer_valid=false
+var pointer_window_rect=Rect2i()
+var restore_window_mode=Window.MODE_WINDOWED
 var test_output=""
 var test_start=0.0
 var test_first: Dictionary={}
@@ -75,7 +78,7 @@ func _ready():
 	for p in [Vector3(-0.18,0,0),Vector3(0.18,0,0),Vector3(0,0,-0.18),Vector3(0,0,0.18)]:
 		var mark=assets.box(Vector3(0.075,0.022,0.075),Color(1,0.86,0.43));mark.position=p;reticle.add_child(mark)
 	update_camera(0)
-	pointer=get_viewport().get_mouse_position()
+	pointer_window_rect=Rect2i(get_window().position,get_window().size)
 	if port<=0:
 		hud.score.text="Open Incursion 2 and choose Deploy Solo to start a match."
 	else:
@@ -105,6 +108,7 @@ func network_poll():
 		var message=JSON.parse_string(buffer.slice(0,newline).get_string_from_utf8())
 		buffer=buffer.slice(newline+1)
 		if message is Dictionary and message.get("type")=="frame" and int(message.get("version",0))==1:consume(message)
+		elif message is Dictionary and message.get("type")=="activate":restore_window()
 		newline=buffer.find(10)
 
 func set_activity(value: bool):
@@ -123,6 +127,7 @@ func send_activity():send({"type":"activity","focused":focused,"paused":paused})
 
 func _process(delta):
 	network_poll()
+	if get_window().mode!=Window.MODE_MINIMIZED:restore_window_mode=get_window().mode
 	if not test_output.is_empty() and not frame.is_empty():test_step()
 	if not focused or frame.is_empty():return
 	fx.volume=hud.volume;fx.reduced=hud.reduced
@@ -149,9 +154,10 @@ func _process(delta):
 			var o=objects[key]
 			if o.has("from"):o.node.position=o.from.lerp(o.to,fraction)
 	update_camera(delta)
+	sync_pointer_after_window_change()
 	var aim=aim_point(pointer)
 	hud.diagnostics.text="RENDER UPDATES %d/s · TICK %d · %d×%d · WIDTH %.0f\nPOINTER %.0f, %.0f · WORLD %.2f, %.2f"%[Engine.get_frames_per_second(),frame.tick,get_viewport().size.x,get_viewport().size.y,span,pointer.x,pointer.y,aim.x,-aim.z]
-	reticle.visible=hud.mouse_aim and not paused
+	reticle.visible=hud.mouse_aim and pointer_valid and not paused
 	reticle.position=aim
 	input_elapsed+=delta
 	if input_elapsed>=1.0/30:
@@ -170,12 +176,28 @@ func aim_point(screen: Vector2) -> Vector3:
 	var origin=camera.project_ray_origin(screen);var direction=camera.project_ray_normal(screen)
 	return origin+direction*((0.72-origin.y)/direction.y)
 
+func sync_pointer_after_window_change():
+	if DisplayServer.get_name()=="headless":return
+	var window_rect=Rect2i(get_window().position,get_window().size)
+	if window_rect==pointer_window_rect:return
+	if pointer_valid:
+		pointer+=Vector2(pointer_window_rect.position-window_rect.position)
+		pointer_valid=get_viewport().get_visible_rect().has_point(pointer)
+	pointer_window_rect=window_rect
+	# Mouse events are local pixels. A stationary cursor produces no new event when
+	# macOS moves/resizes the window. Preserve the event's screen position against
+	# the new client origin; do not mix global desktop and viewport coordinate units.
+
+func restore_window():
+	if get_window().mode==Window.MODE_MINIMIZED:get_window().mode=restore_window_mode
+	get_window().grab_focus()
+
 func send_input(aim: Vector3):
 	var local={}
 	for t in frame.tanks:
 		if int(t.playerIndex)==player:local=t
 	if local.is_empty():return
-	var direction=Vector2(aim.x-local.position.x,-aim.z-local.position.y).normalized() if hud.mouse_aim else Vector2.ZERO
+	var direction=Vector2(aim.x-local.position.x,-aim.z-local.position.y).normalized() if hud.mouse_aim and pointer_valid else Vector2.ZERO
 	var throttle=float(Input.is_physical_key_pressed(KEY_W))-float(Input.is_physical_key_pressed(KEY_S))
 	var turn=float(Input.is_physical_key_pressed(KEY_A))-float(Input.is_physical_key_pressed(KEY_D))
 	var turret=float(Input.is_physical_key_pressed(KEY_LEFT))-float(Input.is_physical_key_pressed(KEY_RIGHT))
@@ -191,6 +213,8 @@ func send_input(aim: Vector3):
 func _input(event):
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
 		pointer=event.position
+		pointer_valid=get_viewport().get_visible_rect().has_point(pointer)
+		pointer_window_rect=Rect2i(get_window().position,get_window().size)
 
 func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:

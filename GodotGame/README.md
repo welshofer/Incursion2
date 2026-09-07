@@ -53,7 +53,8 @@ are bundled under `licenses/`.
 
 The bridge limits input messages and keeps at most one snapshot send in flight.
 Disconnecting or leaving stops the session and child; a child that loses its native
-parent connection exits. Losing focus stops rendering/audio, clears controls, and
+parent connection exits. The native Return button sends an explicit window
+restoration command before activation, preserving the previous window mode. Losing focus stops rendering/audio, clears controls, and
 reduces child event polling to 5 Hz. Returning forces a fresh fog/terrain frame.
 
 ## Verification
@@ -79,3 +80,6 @@ and resize, effects, focus suspension and a two-player Game Center session.
 Runtime log: `~/Library/Application Support/Incursion2/Logs/renderer.log`.
 Godot settings/cache: `~/Library/Application Support/Incursion2/Battlefield/`.
 Incursion 1 is not modified or used as a build/cache directory.
+
+Live Release mouse, resize and suspension checks are recorded in
+[`Benchmarks/Results/PlayableValidation.md`](../Benchmarks/Results/PlayableValidation.md).

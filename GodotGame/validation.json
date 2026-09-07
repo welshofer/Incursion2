@@ -19,13 +19,18 @@
     "Terrain, tanks, explored fog and HUD visible",
     "Shots, radar and mine placement operate",
     "Escape opens settings and pauses solo",
-    "Leave Match returns to the native lobby"
+    "Leave Match returns to the native lobby",
+    "Release mouse aim tracks multiple angles and camera zoom",
+    "Stationary pointer remaps during 2560x1600 to 6016x3260 resize and returns to exactly 1794,755 pixels on restore",
+    "Minimized Godot has no recorded GPU intervals and 0.0 percent median CPU in the measured interval",
+    "Native Return to Battlefield reopens the minimized window",
+    "Final build leaves cleanly to the lobby"
   ],
   "live_checks_pending": [
-    "Verify final mouse-event fix with physical cursor in Release",
-    "Measure Release foreground/background CPU and GPU activity",
     "Live two-player Game Center session"
   ],
-  "pending_reason": "Mac locked before final Release check; unlock requested.",
-  "original_project_files_verified_unchanged": 1182
+  "original_project_files_verified_unchanged": 1182,
+  "window_fix_integration_tests": 3,
+  "release_build": "passed",
+  "performance_report": "../Benchmarks/Results/PlayableValidation.md"
 }

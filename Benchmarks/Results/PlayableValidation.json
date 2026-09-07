@@ -1,0 +1,95 @@
+{
+  "build_commit": "eb091f2",
+  "workload": "Live solo match with bots; changing visibility and effects, not a controlled engine comparison",
+  "phases": {
+    "godot-playable-foreground": {
+      "swift_median_cpu_percent_one_core": 3.6,
+      "godot_median_cpu_percent_one_core": 21.4,
+      "seconds": 30,
+      "viewport_px": [
+        2560,
+        1600
+      ],
+      "camera_width_tiles": 36,
+      "gpu_trace": {
+        "gpu_capture_span_s": 3.252193125,
+        "gpu_active_union_s": 0.6683979840000358,
+        "gpu_active_union_fraction": 0.2055222301719969,
+        "gpu_channel_active_s": {
+          "Vertex": 0.22318472099999376,
+          "Compute": 0.012197996000004707,
+          "Fragment": 0.597990826000034
+        },
+        "gpu_active_ms_per_traced_frame_median": 3.3961670000000055,
+        "gpu_active_ms_per_traced_frame_p95": 4.197290999998771,
+        "presentation_status_counts": {
+          "2": 185
+        },
+        "presentation_sample_usable": true,
+        "presentation_callbacks": 185,
+        "presentation_span_s": 3.2166883340000005,
+        "presentation_callback_hz": 57.20168723066596,
+        "presentation_interval_ms_median": 16.661250000000294,
+        "presentation_interval_ms_p95": 19.805333000000758,
+        "godot_interval_count": 4667,
+        "total_interval_count": 20048
+      }
+    },
+    "godot-playable-6k": {
+      "swift_median_cpu_percent_one_core": 2.9,
+      "godot_median_cpu_percent_one_core": 14.6,
+      "phase": "foreground",
+      "seconds": 40,
+      "discarded_samples": 20,
+      "viewport_px": [
+        6016,
+        3260
+      ],
+      "camera_width_tiles": 36,
+      "gpu_trace": {
+        "gpu_capture_span_s": 7.485139040999998,
+        "gpu_active_union_s": 3.570695060000013,
+        "gpu_active_union_fraction": 0.47703790676986224,
+        "gpu_channel_active_s": {
+          "Vertex": 0.26056994200004935,
+          "Compute": 0.038995550000025414,
+          "Fragment": 3.443585876999997
+        },
+        "gpu_active_ms_per_traced_frame_median": 7.52633500000055,
+        "gpu_active_ms_per_traced_frame_p95": 11.757374999999293,
+        "presentation_status_counts": {
+          "3": 438,
+          "2": 11
+        },
+        "presentation_sample_usable": false,
+        "presentation_callbacks": 11,
+        "presentation_span_s": 6.500235291000001,
+        "presentation_callback_hz": 1.5384058502998579,
+        "presentation_interval_ms_median": 541.397062,
+        "presentation_interval_ms_p95": 1633.2115420000007,
+        "presentation_note": "Too few status-2 callbacks or mixed callback statuses; do not interpret their cadence as displayed FPS.",
+        "godot_interval_count": 11643,
+        "total_interval_count": 30850
+      }
+    },
+    "godot-playable-minimized": {
+      "swift_median_cpu_percent_one_core": 0.7,
+      "godot_median_cpu_percent_one_core": 0.0,
+      "phase": "minimized",
+      "seconds": 40,
+      "discarded_samples": 20,
+      "viewport_px": [
+        6016,
+        3260
+      ],
+      "camera_width_tiles": 36,
+      "gpu_trace": {
+        "presentation_status_counts": {},
+        "presentation_sample_usable": false,
+        "presentation_note": "Too few status-2 callbacks or mixed callback statuses; do not interpret their cadence as displayed FPS.",
+        "godot_interval_count": 0,
+        "total_interval_count": 31763
+      }
+    }
+  }
+}
