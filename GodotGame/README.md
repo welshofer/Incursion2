@@ -70,7 +70,9 @@ xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 \
 
 `GodotMatchTests` launches the bundled child with `--headless` and drives a real
 match over the bridge: movement, hull turn, rendered turret direction, shots, mines,
-fog, coordinate projection and focus pause/resume. A separate deterministic clock
+fog, coordinate projection and focus pause/resume. It also checks the actual HUD
+and floating reload-bar values through firing, partial reload and readiness again,
+after Swift JSON serialization and Godot decoding. A separate deterministic clock
 test compares 120 Hz and 10 Hz callers and checks pause without a catch-up jump.
 `TankArenaShellCoverTests` exercises fast rounds, legacy bounce counters, adjacent
 muzzle cover, all classes, multiple cover types and unobstructed tank damage.

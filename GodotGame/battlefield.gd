@@ -41,6 +41,10 @@ var test_resume_tick=-1
 var test_pause_sent=false
 var test_resume_sent=false
 var test_first_resume_tick=-1
+var test_reload_empty=false
+var test_reload_partial=false
+var test_reload_ready=false
+var test_reload_bar_error=0.0
 
 func _ready():
 	Engine.max_fps=60
@@ -253,7 +257,8 @@ func consume(message: Dictionary):
 		model.from_position=model.node.position;model.from_angle=model.node.get_node("hull").rotation.y
 		model.from_turret=model.node.get_node("turret").rotation.y;model.state=state
 		model.node.visible=state.health>0 and state.respawnTicksRemaining<=0
-		hud.update_tank_indicator(state,player,frame.reloadProgressByPlayerIndex.get(str(state.playerIndex),0))
+		# JSON numbers decode as floats; Swift's dictionary keys are integer strings.
+		hud.update_tank_indicator(state,player,frame.reloadProgressByPlayerIndex.get(str(int(state.playerIndex)),0))
 	if first:update_camera(0)
 	var active_objects={}
 	for shell in frame.projectiles:
@@ -309,7 +314,16 @@ func consume(message: Dictionary):
 	if not test_output.is_empty():
 		if not frame.projectiles.is_empty() or not frame.impacts.is_empty():test_seen_shell=true
 		for state in frame.tanks:
-			if int(state.playerIndex)==player and state.minesRemaining<3:test_mine=true
+			if int(state.playerIndex)!=player:continue
+			if state.minesRemaining<3:test_mine=true
+			# Inspect the actual UI controls after JSON decoding and HUD updates.
+			var fill=float(hud.tank_indicators[int(state.id)].ready.value)
+			var expected=float(frame.reloadProgressByPlayerIndex[str(player)])
+			test_reload_bar_error=max(test_reload_bar_error,abs(fill-expected),abs(hud.ready_bar.value-expected))
+			if state.reloadTicksRemaining>0:
+				test_reload_empty=test_reload_empty or fill<0.1
+				test_reload_partial=test_reload_partial or (fill>0.1 and fill<0.9)
+			elif test_reload_empty:test_reload_ready=test_reload_ready or is_equal_approx(fill,1)
 
 func make_tag() -> Label3D:
 	var tag=Label3D.new();tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED;tag.pixel_size=0.006;tag.font_size=22;tag.no_depth_test=true
@@ -335,7 +349,8 @@ func test_step():
 	if elapsed>5.5 and test_pause_tick<0:test_pause_tick=int(frame.tick)
 	if elapsed>6.5 and not test_resume_sent:
 		test_resume_tick=int(frame.tick);test_resume_sent=true;set_activity(true)
-	if elapsed<9:return
+	# Allow the Vanguard's 7.5-second reload to finish after the focus pause.
+	if elapsed<14:return
 	var error=0.0
 	for screen in [Vector2(80,120),get_viewport().get_visible_rect().size*0.5,get_viewport().get_visible_rect().size-Vector2(100,150)]:
 		error=max(error,camera.unproject_position(aim_point(screen)).distance_to(screen))
@@ -343,6 +358,7 @@ func test_step():
 	var forward=-model.node.get_node("turret").global_basis.z.normalized()
 	var alignment=rad_to_deg(acos(clampf(forward.dot(Vector3(0.6,0,-0.8)),-1,1)))
 	var result={"turret_alignment_degrees":alignment,"tick":frame.tick,"moved_tiles":point(local.position).distance_to(point(test_first.position)),"hull_rotation":abs(angle_difference(test_first.bodyAngle,local.bodyAngle)),"shell_or_impact_seen":test_seen_shell,"mine_used":test_mine,"paused_tick_unchanged":test_pause_tick==test_resume_tick and test_first_resume_tick-test_pause_tick<=2,"resumed_ticks":int(frame.tick)-test_resume_tick,"cursor_error_pixels":error,"terrain_count":terrain.size(),"explored_tiles":mask.count(0)+mask.count(174),"renderer":RenderingServer.get_current_rendering_method(),"headless":(DisplayServer.get_name()=="headless")}
+	result.merge({"reload_bar_emptied":test_reload_empty,"reload_bar_partial":test_reload_partial,"reload_bar_ready_again":test_reload_ready,"reload_bar_max_error":test_reload_bar_error})
 	var file=FileAccess.open(test_output,FileAccess.WRITE);file.store_string(JSON.stringify(result,"  "));file.close();leave()
 
 func leave():

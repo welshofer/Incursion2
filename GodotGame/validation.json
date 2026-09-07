@@ -32,5 +32,9 @@
   "original_project_files_verified_unchanged": 1182,
   "window_fix_integration_tests": 3,
   "release_build": "passed",
-  "performance_report": "../Benchmarks/Results/PlayableValidation.md"
+  "performance_report": "../Benchmarks/Results/PlayableValidation.md",
+  "reload_bar_emptied": true,
+  "reload_bar_max_error": 0.000444444444444525,
+  "reload_bar_partial": true,
+  "reload_bar_ready_again": true
 }
