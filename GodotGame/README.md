@@ -49,7 +49,10 @@ are bundled under `licenses/`.
 - `effects.gd`: bounded reusable GPU particle and positional audio pools. Ability
   smoke uses continuous GPU emitters; radar and artillery have terrain rings.
 - `hud.gd`: health followed by cannon readiness, ability/mine counts, scores, timer,
-  tactical map and persistent local settings. F3 toggles rendering/input diagnostics.
+  tactical map and persistent local settings. Floating health bars follow visible
+  tanks; your cannon readiness sits directly below your health. Both tracks have
+  the same width, share a left edge and fill left to right, with a constant screen
+  size across camera zooms. F3 toggles rendering/input diagnostics.
 
 The bridge limits input messages and keeps at most one snapshot send in flight.
 Disconnecting or leaving stops the session and child; a child that loses its native

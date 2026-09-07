@@ -9,6 +9,9 @@ var equipment: Label
 var map: TextureRect
 var menu: Control
 var diagnostics: Label
+var tank_layer: Control
+var tank_indicators: Dictionary={}
+const TANK_BAR_WIDTH=76.0
 var mouse_aim=true
 var show_map=true
 var reduced=false
@@ -31,6 +34,8 @@ func _ready():
 		reduced=settings.get_value("game","reduced",false);volume=settings.get_value("game","volume",0.7)
 	root=Control.new();root.mouse_default_cursor_shape=Control.CURSOR_CROSS;root.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(root)
 	get_viewport().size_changed.connect(resize);resize()
+	tank_layer=Control.new();tank_layer.mouse_filter=Control.MOUSE_FILTER_IGNORE;root.add_child(tank_layer)
+	tank_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	diagnostics=label("",12);root.add_child(diagnostics);diagnostics.position=Vector2(20,110);diagnostics.hide();diagnostics.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var top=panel();root.add_child(top);top.position=Vector2(20,20)
 	score=label("INCURSION 2   /   RIVER VALLEY\nConnecting to your match…",18);top.add_child(score)
@@ -40,7 +45,7 @@ func _ready():
 	tank_status=label("Preparing tank…",17);v.add_child(tank_status)
 	health=ProgressBar.new();style_bar(health,Color(0.32,0.75,0.64));health.show_percentage=false;health.custom_minimum_size.y=12;v.add_child(health)
 	gun_status=label("CANNON READY",13);gun_status.modulate=Color(0.95,0.74,0.34);v.add_child(gun_status)
-	ready_bar=ProgressBar.new();style_bar(ready_bar,Color(0.94,0.72,0.30));ready_bar.show_percentage=false;ready_bar.custom_minimum_size.y=7;v.add_child(ready_bar)
+	ready_bar=ProgressBar.new();style_bar(ready_bar,Color(0.94,0.72,0.30));ready_bar.show_percentage=false;ready_bar.custom_minimum_size.y=12;v.add_child(ready_bar)
 	equipment=label("E  ABILITY     M  MINES",12);v.add_child(equipment)
 	v.add_child(label("W S  DRIVE · A D  TURN · MOUSE / ← →  AIM\nCLICK / SPACE  FIRE · SCROLL  ZOOM · ESC  MENU",10))
 	map=TextureRect.new();root.add_child(map);map.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -100,6 +105,43 @@ func update_frame(snapshot: Dictionary, player: int, terrain: Array, fog: Packed
 	else:map.texture.update(image)
 
 func style_bar(bar: ProgressBar, color: Color):
+	bar.fill_mode=ProgressBar.FILL_BEGIN_TO_END
+	bar.layout_direction=Control.LAYOUT_DIRECTION_LTR
+	bar.size_flags_horizontal=Control.SIZE_FILL
+	bar.step=0.001
+	bar.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var background=StyleBoxFlat.new();background.bg_color=Color(0.13,0.18,0.20);background.set_corner_radius_all(4)
 	var fill=StyleBoxFlat.new();fill.bg_color=color;fill.set_corner_radius_all(4)
 	bar.add_theme_stylebox_override("background",background);bar.add_theme_stylebox_override("fill",fill)
+
+func update_tank_indicator(tank: Dictionary, player: int, reload_progress: float):
+	var id=int(tank.id)
+	if not tank_indicators.has(id):
+		var stack=VBoxContainer.new();stack.custom_minimum_size.x=TANK_BAR_WIDTH
+		stack.mouse_filter=Control.MOUSE_FILTER_IGNORE;stack.add_theme_constant_override("separation",3)
+		tank_layer.add_child(stack)
+		var title=label("",11);title.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		title.add_theme_color_override("font_outline_color",Color.BLACK);title.add_theme_constant_override("outline_size",4)
+		stack.add_child(title)
+		var bars=[]
+		for color in [Color(0.32,0.85,0.65),Color(0.98,0.76,0.30)]:
+			var bar=ProgressBar.new();style_bar(bar,color);bar.show_percentage=false
+			bar.custom_minimum_size=Vector2(TANK_BAR_WIDTH,6);bar.max_value=1
+			stack.add_child(bar);bars.append(bar)
+		tank_indicators[id]={"stack":stack,"title":title,"health":bars[0],"ready":bars[1]}
+	var indicator=tank_indicators[id]
+	indicator.title.text="%s  %d"%["YOU" if int(tank.playerIndex)==player else "P%d"%int(tank.playerIndex),tank.health]
+	indicator.health.value=clampf(float(tank.health)/maxf(1,tank.maxHealth),0,1)
+	indicator.ready.visible=int(tank.playerIndex)==player
+	indicator.ready.value=clampf(reload_progress,0,1)
+
+func position_tank_indicators(models: Dictionary, camera: Camera3D):
+	for id in tank_indicators:
+		var indicator=tank_indicators[id].stack
+		if not models.has(id) or not models[id].node.visible:
+			indicator.hide();continue
+		var world_position=models[id].node.global_position+Vector3(0,1.45,0)
+		var screen_position=camera.unproject_position(world_position)/root.scale
+		indicator.visible=not camera.is_position_behind(world_position) and Rect2(Vector2.ZERO,root.size).has_point(screen_position)
+		# Screen-space controls stay horizontal and legible at every camera zoom.
+		indicator.position=(screen_position-Vector2(indicator.size.x/2,indicator.size.y)).round()

@@ -18,7 +18,6 @@ var span=36.0
 var tanks: Dictionary={}
 var objects: Dictionary={}
 var impacts: Dictionary={}
-var health_labels: Dictionary={}
 var fx: Node3D
 var hud: CanvasLayer
 var reticle: Node3D
@@ -154,6 +153,7 @@ func _process(delta):
 			var o=objects[key]
 			if o.has("from"):o.node.position=o.from.lerp(o.to,fraction)
 	update_camera(delta)
+	hud.position_tank_indicators(tanks,camera)
 	sync_pointer_after_window_change()
 	var aim=aim_point(pointer)
 	hud.diagnostics.text="RENDER UPDATES %d/s · TICK %d · %d×%d · WIDTH %.0f\nPOINTER %.0f, %.0f · WORLD %.2f, %.2f"%[Engine.get_frames_per_second(),frame.tick,get_viewport().size.x,get_viewport().size.y,span,pointer.x,pointer.y,aim.x,-aim.z]
@@ -247,14 +247,13 @@ func consume(message: Dictionary):
 			var node=assets.make_tank(int(state.playerIndex),state.tankClass);add_child(node);node.position=point(state.position)
 			node.get_node("hull").rotation.y=state.bodyAngle;node.get_node("turret").rotation.y=state.turretAngle
 			tanks[id]={"node":node,"state":state,"left":0.0,"right":0.0}
-			var tag=Label3D.new();tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED;tag.position.y=1.35;tag.pixel_size=0.006;tag.font_size=24;tag.no_depth_test=true;node.add_child(tag);health_labels[id]=tag
 		var model=tanks[id]
 		if not first and focused and state.reloadTicksRemaining>model.state.reloadTicksRemaining:
 			var a=state.turretAngle;fx.shot(point(state.position,0.72)+Vector3(-sin(a),0,-cos(a))*1.3)
 		model.from_position=model.node.position;model.from_angle=model.node.get_node("hull").rotation.y
 		model.from_turret=model.node.get_node("turret").rotation.y;model.state=state
 		model.node.visible=state.health>0 and state.respawnTicksRemaining<=0
-		health_labels[id].text="%s  %d"%["YOU" if int(state.playerIndex)==player else "P%d"%int(state.playerIndex),state.health]
+		hud.update_tank_indicator(state,player,frame.reloadProgressByPlayerIndex.get(str(state.playerIndex),0))
 	if first:update_camera(0)
 	var active_objects={}
 	for shell in frame.projectiles:
