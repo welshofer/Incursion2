@@ -1178,10 +1178,13 @@ final class TankArenaSimulation {
             if let hit = firstShellContact(from: start, to: end, owner: projectile.ownerPlayerIndex) {
                 projectile.position = hit.position
                 projectile.distanceTravelled = travelled + (hit.position - start).length
+                let material: TankArenaImpactMaterial
                 switch hit.kind {
                 case .terrain:
+                    material = .masonry
                     applyProjectileDamageToWalls(at: hit.position, projectileDamage: projectile.damage)
                 case .tank(let playerIndex):
+                    material = .armor
                     if var target = tanksByPlayerIndex[playerIndex], target.invulnerabilityTicksRemaining <= 0 {
                         let baseDamage = TankArenaCombat.damageWithFalloff(
                             baseDamage: projectile.damage, distance: projectile.distanceTravelled ?? 0,
@@ -1197,9 +1200,10 @@ final class TankArenaSimulation {
                         tanksByPlayerIndex[playerIndex] = target
                     }
                 case .pillbox(let index):
+                    material = .masonry
                     applyPillboxDamage(projectile: projectile, index: index)
                 }
-                spawnImpact(at: hit.position, type: projectile.impactType)
+                spawnImpact(at: hit.position, type: projectile.impactType, material: material)
                 continue
             }
             projectile.position = end
@@ -1224,12 +1228,13 @@ final class TankArenaSimulation {
         }
     }
 
-    private func spawnImpact(at position: TankArenaVector2, type: TankArenaImpactType) {
+    private func spawnImpact(at position: TankArenaVector2, type: TankArenaImpactType, material: TankArenaImpactMaterial? = nil) {
         let impact = TankArenaImpactState(
             id: nextImpactID,
             type: type,
             position: position,
-            lifeTicksRemaining: secondsToTicks(0.36)
+            lifeTicksRemaining: secondsToTicks(0.36),
+            material: material
         )
         nextImpactID += 1
         impacts.append(impact)

@@ -483,9 +483,7 @@ func consume(message: Dictionary):
 	for impact in frame.impacts:
 		var id=int(impact.id);current_impacts[id]=true
 		if focused and not paused and not first and not impacts.has(id):
-			var armor_hit=false
-			for event in frame.damageEvents:
-				if point(event.targetPosition).distance_to(point(impact.position))<0.8:armor_hit=true;break
+			var armor_hit=impact.get("material","")=="armor"
 			fx.blast(point(impact.position,0.4),impact.type in ["explosion","artillery","mineDetonation","nuke"],armor_hit)
 	impacts=current_impacts
 	hud.update_frame(frame,player,terrain,mask)

@@ -47,8 +47,12 @@ func _ready():
 func blast(at: Vector3, big: bool=true, armor_hit: bool=false):
  var index=cursor%16;var pair=bursts[index];cursor+=1
  var ball=fireballs[index];ball.position=at+Vector3(0,0.35 if big else 0.05,0);ball.scale=Vector3.ONE*(1.0 if big else 0.3);ball.show();ball.stop();ball.frame=0;ball.play()
- for p in pair:
-  p.position=at;p.amount_ratio=0.35 if reduced else (1.0 if big else 0.45);p.restart();p.emitting=true
+ # The existing bounded pair is sparks then dust: steel favors sparks,
+ # masonry favors dust, while large explosions retain their full mix.
+ for i in pair.size():
+  var p=pair[i]
+  var amount=1.0 if big else ((0.85 if i==0 else 0.15) if armor_hit else (0.25 if i==0 else 0.65))
+  p.position=at;p.amount_ratio=amount*(0.35 if reduced else 1.0);p.restart();p.emitting=true
  sound(at,"explosion" if big else ("impact-steel" if armor_hit else "impact-stone"))
 
 func shot(at: Vector3, tank_class: String="medium"):
