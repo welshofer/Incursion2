@@ -354,7 +354,7 @@ enum TankArenaBotAI {
 
     // MARK: - Navigation
 
-    private static func navigateToward(
+    static func navigateToward(
         botTank: TankArenaTankState,
         target: TankArenaVector2,
         memory: inout TankArenaBotMemory,
@@ -365,6 +365,7 @@ enum TankArenaBotAI {
         rng: inout UInt64
     ) -> TankArenaInputState {
         let needsRecompute = memory.currentPath == nil
+            || (memory.currentPath?.hullRadius ?? 0) < TankArenaCollision.hullRadius(for: botTank.tankClass)
             || (tick - memory.pathRecomputeTick) > pathRecomputeInterval
 
         if needsRecompute {
@@ -381,6 +382,12 @@ enum TankArenaBotAI {
 
             while memory.pathWaypointIndex < path.waypoints.count
                 && (path.waypoints[memory.pathWaypointIndex] - botTank.position).lengthSquared < 1.5 {
+                let nextIndex = memory.pathWaypointIndex + 1
+                let destination = nextIndex < path.waypoints.count ? path.waypoints[nextIndex] : target
+                guard TankArenaPathfinder.hasHullClearance(
+                    from: botTank.position, to: destination, radius: path.hullRadius,
+                    terrain: terrain, width: arenaWidth, height: arenaHeight
+                ) else { break }
                 memory.pathWaypointIndex += 1
             }
 

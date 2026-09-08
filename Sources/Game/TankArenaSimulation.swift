@@ -51,7 +51,16 @@ final class TankArenaSimulation {
     private var killRewardMineCarryCap: Int { config.killRewards.mineCarryCap }
 
     private var currentBotUpdateIndex = 0
-    private var pathCache: [Int: [Int: TankArenaPath]] = [:]
+    private struct PathCacheKey: Hashable {
+        var fromX: Double
+        var fromY: Double
+        var toX: Double
+        var toY: Double
+        var hullRadius: Double
+        var terrainRevision: UInt64
+    }
+    private var pathCache: [PathCacheKey: TankArenaPath] = [:]
+    private var terrainRevision: UInt64 = 0
 
     var currentTick: Int { tickValue }
     var hasTerrainChangesThisTick: Bool { !terrainChangesByTileIndexThisTick.isEmpty }
@@ -76,7 +85,15 @@ final class TankArenaSimulation {
     private var pickups: [TankArenaPickupState] = []
     private var mines: [TankArenaMineState] = []
     private var pickupSpawnPoints: [TankArenaVector2] = []
-    private var terrain: [TankArenaTileType] = []
+    private var terrain: [TankArenaTileType] = [] {
+        didSet {
+            terrainRevision &+= 1
+            pathCache.removeAll(keepingCapacity: true)
+            for playerIndex in Array(botMemories.keys) {
+                botMemories[playerIndex]?.currentPath = nil
+            }
+        }
+    }
     private var destructibleWallHealthByTileIndex: [Int: Int] = [:]
     private var terrainChangesByTileIndexThisTick: [Int: TankArenaTileType] = [:]
 
@@ -639,7 +656,7 @@ final class TankArenaSimulation {
                         self.canObserve(from: from, to: to, playerIndex: playerIndex)
                     },
                     findPath: { [self] from, to in
-                        self.cachedFindPath(from: from, to: to)
+                        self.cachedFindPath(from: from, to: to, tankClass: botTank.tankClass)
                     },
                     rng: &randomState
                 )
@@ -670,26 +687,19 @@ final class TankArenaSimulation {
         }
     }
 
-    private func cachedFindPath(from: TankArenaVector2, to: TankArenaVector2) -> TankArenaPath? {
-        let startCol = Int(floor(from.x))
-        let startRow = Int(floor(from.y))
-        let endCol = Int(floor(to.x))
-        let endRow = Int(floor(to.y))
-        let startIdx = tileIndex(col: startCol, row: startRow)
-        let endIdx = tileIndex(col: endCol, row: endRow)
-
-        if let cached = pathCache[startIdx]?[endIdx], (tickValue - cached.computedAtTick) < 30 {
+    func cachedFindPath(from: TankArenaVector2, to: TankArenaVector2, tankClass: TankClass) -> TankArenaPath? {
+        let radius = max(tankCollisionRadiusTiles, TankArenaCollision.hullRadius(for: tankClass))
+        let key = PathCacheKey(fromX: from.x, fromY: from.y, toX: to.x, toY: to.y,
+                               hullRadius: radius, terrainRevision: terrainRevision)
+        if let cached = pathCache[key], (tickValue - cached.computedAtTick) < 30 {
             return cached
         }
-
         if let path = TankArenaPathfinder.findPath(
             from: from, to: to,
             terrain: terrain, width: arenaWidth, height: arenaHeight,
-            currentTick: tickValue
+            currentTick: tickValue, hullRadius: radius
         ) {
-            var startMap = pathCache[startIdx] ?? [:]
-            startMap[endIdx] = path
-            pathCache[startIdx] = startMap
+            pathCache[key] = path
             return path
         }
         return nil
