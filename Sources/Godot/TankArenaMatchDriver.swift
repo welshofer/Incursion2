@@ -21,6 +21,7 @@ final class TankArenaMatchDriver {
     private var accumulator = 0.0
     private var lastTime: Double?
     private var finished = false
+    private var finishing = false
     var benchmarking = false
     var ready = false
     var focused = true
@@ -89,7 +90,7 @@ final class TankArenaMatchDriver {
     func advance(at time: Double) {
         let elapsed = lastTime.map { min(0.25, max(0, time - $0)) } ?? 0
         lastTime = time
-        guard ready, !finished, !(isSolo && (!focused || paused)) else { accumulator = 0; return }
+        guard ready, !finished, !finishing, !(isSolo && (!focused || paused)) else { accumulator = 0; return }
         accumulator += elapsed
         let interval = 1.0 / 30
         while accumulator + 0.00000001 >= interval {
@@ -100,19 +101,50 @@ final class TankArenaMatchDriver {
                 simulation.setInput(for: localPlayerIndex, input: command)
                 simulation.advanceTick()
                 if mapSelection.isTraining { training.observe(simulation.snapshot(forPlayerIndex: localPlayerIndex), player: localPlayerIndex) }
-                receive(benchmarking ? benchmarkSnapshot(simulation.snapshot()) : simulation.playerSnapshot(forPlayerIndex: localPlayerIndex))
-                if simulation.hasTerrainChangesThisTick || simulation.currentTick.isMultiple(of: 2) {
-                    broadcast(full: simulation.hasTerrainChangesThisTick || simulation.currentTick.isMultiple(of: 30))
-                }
+                handleAuthoritativeSnapshot(
+                    benchmarking ? benchmarkSnapshot(simulation.snapshot()) : simulation.playerSnapshot(forPlayerIndex: localPlayerIndex),
+                    terrainChanged: simulation.hasTerrainChangesThisTick,
+                    sendTerminal: { [self] completion in
+                        guard let network, network.isHost else { completion(); return }
+                        var snapshots: [String: TankArenaSnapshot] = [:]
+                        for id in network.allGamePlayerIDs where id != network.localGamePlayerID {
+                            guard let index = network.playerIndexByGamePlayerID[id],
+                                  !network.disconnectedPlayerIndices.contains(index) else { continue }
+                            snapshots[id] = simulation.playerSnapshot(forPlayerIndex: index)
+                        }
+                        network.sendTerminalResults(snapshots, completed: completion)
+                    }, sendLive: { [self] full in broadcast(full: full) })
             } else if let network, let latest {
                 inputTick = max(inputTick + 1, latest.tick + 2)
                 network.sendInput(.init(playerIndex: localPlayerIndex, input: command, tick: inputTick))
             }
-            if finished { break }
+            if finished || finishing { break }
+        }
+    }
+
+    /// Terminal publication is independent of ordinary snapshot cadence and precedes teardown.
+    func handleAuthoritativeSnapshot(_ snapshot: TankArenaSnapshot, terrainChanged: Bool,
+                                     sendTerminal: (@escaping () -> Void) -> Void,
+                                     sendLive: (Bool) -> Void) {
+        guard !finished, !finishing else { return }
+        if snapshot.winnerPlayerIndex != nil {
+            finishing = true
+            latest = snapshot; onSnapshot?(snapshot)
+            sendTerminal { [weak self] in
+                guard let self, finishing else { return }
+                finishing = false
+                receive(snapshot)
+            }
+        } else {
+            receive(snapshot)
+            if terrainChanged || snapshot.tick.isMultiple(of: 2) {
+                sendLive(terrainChanged || snapshot.tick.isMultiple(of: 30))
+            }
         }
     }
 
     func stop() {
+        finishing = false
         loop?.cancel(); loop = nil; ready = false; clearInput()
         network?.onInputReceived = nil; network?.onFullSnapshotReceived = nil
         network?.onDynamicSnapshotReceived = nil; network?.onMatchPlayerDisconnected = nil

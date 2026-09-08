@@ -11,6 +11,12 @@ enum TankArenaMessageType: UInt8, Sendable {
     case lobbyReady = 5
     case startMatch = 6
     case playerEvent = 7
+    case terminalResult = 8
+    case terminalAcknowledgment = 9
+}
+
+struct TankArenaTerminalAcknowledgment: Codable, Sendable {
+    let tick: Int
 }
 
 // MARK: - Input Message (Client → Host)

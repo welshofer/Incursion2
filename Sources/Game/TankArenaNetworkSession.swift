@@ -9,6 +9,7 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
     }
 
     private let match: GKMatch
+    private let terminalDelivery = TankArenaTerminalDelivery()
     let controlDelivery = TankArenaControlDelivery()
     private(set) var transportNotice: String?
     private(set) var controlSendFailed = false
@@ -173,7 +174,31 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
         sendToAll(data, mode: .reliable)
     }
 
+    /// Capture every recipient's restricted full result before starting any sends.
+    func sendTerminalResults(_ snapshots: [String: TankArenaSnapshot], completed: @escaping () -> Void) {
+        guard isHost, let activeMatchID, let tick = snapshots.values.first?.tick else {
+            completed(); return
+        }
+        let packets = snapshots.mapValues { snapshot in
+            sanitizeFullSnapshot(snapshot).flatMap {
+                TankArenaMessageSerializer.encode($0, type: .terminalResult, matchID: activeMatchID)
+            }
+        }
+        terminalDelivery.begin(tick: tick, peers: Set(snapshots.keys), send: { [weak self] id in
+            guard let self, let player = remotePlayer(forGamePlayerID: id),
+                  let packet = packets[id] ?? nil else { throw CocoaError(.fileNoSuchFile) }
+            try match.send(packet, to: [player], dataMode: .reliable)
+        }, completion: { [weak self] missing in
+            if !missing.isEmpty {
+                self?.transportNotice = "Some players did not confirm the final result. Check the connection before a rematch."
+            }
+            completed()
+        })
+    }
+
     private func prepareForMatch(seed: UInt64) {
+        terminalDelivery.reset()
+        controlDelivery.cancel(key: "terminal-ack")
         activeMatchID = seed
         lastHandledInputTickByPlayerIndex.removeAll()
         lastHandledDynamicSnapshotTickByPlayerIndex.removeAll()
@@ -222,6 +247,7 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
     }
 
     func disconnect() {
+        terminalDelivery.reset()
         controlDelivery.cancel()
         match.disconnect()
     }
@@ -307,7 +333,7 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
     private func handleReceived(data: Data, fromGamePlayerID gamePlayerID: String) {
         guard isConnectedPlayer(gamePlayerID) else { return }
         guard let decoded = TankArenaMessageSerializer.decode(data: data) else { return }
-        if [.input, .dynamicState, .fullSnapshot, .playerEvent].contains(decoded.type) {
+        if [.input, .dynamicState, .fullSnapshot, .playerEvent, .terminalResult, .terminalAcknowledgment].contains(decoded.type) {
             guard let activeMatchID, decoded.matchID == activeMatchID else { return }
         }
         guard isConnectedPlayer(gamePlayerID) else { return }
@@ -318,6 +344,33 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
         let senderIsHost = isHostMessage(gamePlayerID)
 
         switch decoded.type {
+        case .terminalAcknowledgment:
+            guard isHost, !senderIsHost,
+                  let acknowledgment = TankArenaMessageSerializer.decodePayload(
+                    TankArenaTerminalAcknowledgment.self, from: decoded.payload) else { return }
+            terminalDelivery.acknowledge(tick: acknowledgment.tick, peer: gamePlayerID)
+
+        case .terminalResult:
+            guard !isHost, senderIsHost,
+                  let raw = TankArenaMessageSerializer.decodePayload(TankArenaSnapshot.self, from: decoded.payload),
+                  let snapshot = sanitizeFullSnapshot(raw), snapshot.winnerPlayerIndex != nil,
+                  snapshot.tick >= lastHandledSnapshotTick, snapshot.tick <= 1_000_000,
+                  let acknowledgment = TankArenaMessageSerializer.encode(
+                    TankArenaTerminalAcknowledgment(tick: snapshot.tick), type: .terminalAcknowledgment,
+                    matchID: decoded.matchID) else { return }
+            terminalDelivery.receive(tick: snapshot.tick, acknowledge: { [self] in
+                controlDelivery.submit(key: "terminal-ack", send: { [weak self] in
+                    guard let self, let host = remotePlayer(forGamePlayerID: gamePlayerID) else {
+                        throw CocoaError(.fileNoSuchFile)
+                    }
+                    try match.send(acknowledgment, to: [host], dataMode: .reliable)
+                })
+            }, apply: { [self] in
+                lastHandledSnapshotTick = snapshot.tick
+                latestReceivedFullSnapshot = snapshot
+                onFullSnapshotReceived?(snapshot)
+            })
+
         case .input:
             guard isHost else { return }
             guard shouldAcceptMessage(

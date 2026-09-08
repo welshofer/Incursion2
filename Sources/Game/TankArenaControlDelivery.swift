@@ -30,6 +30,8 @@ final class TankArenaControlDelivery {
         }
     }
 
+    func cancel(key: String) { tasks.removeValue(forKey: key)?.cancel(); pending.removeValue(forKey: key) }
+
     func cancel() { for task in tasks.values { task.cancel() }; tasks.removeAll(); pending.removeAll() }
 
     private func attempt(_ key: String) {
