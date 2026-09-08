@@ -115,9 +115,10 @@ func authored_tank(player: int, tank_class: String) -> Node3D:
 	block(turret,Vector3(0.065,0.025,0.018),Vector3(-0.105,0.906,0.10),STEEL,3,0.004)
 	block(turret,Vector3(0.10,0.065,0.12),Vector3(0.17,0.86,-0.12),STEEL)
 	block(turret,Vector3(0.075,0.026,0.009),Vector3(0.17,0.872,-0.184),Color(0.22,0.43,0.40),-1,0.002)
+	var recoil=Node3D.new();recoil.name="recoil";turret.add_child(recoil)
 	for spec in [[0.105,0.24,-0.39],[0.056,0.87,-0.85],[0.085,0.16,-1.27],[0.071,0.055,-0.78]]:
-		var barrel=round_part(turret,spec[0],spec[1],Vector3(0,0.72,spec[2]),STEEL);barrel.rotation.x=PI/2
-	var bore=round_part(turret,0.055,0.008,Vector3(0,0.72,-1.353),RUBBER,-1);bore.rotation.x=PI/2
+		var barrel=round_part(recoil,spec[0],spec[1],Vector3(0,0.72,spec[2]),STEEL);barrel.rotation.x=PI/2
+	var bore=round_part(recoil,0.055,0.008,Vector3(0,0.72,-1.353),RUBBER,-1);bore.rotation.x=PI/2
 	block(turret,Vector3(0.012,0.42,0.012),Vector3(0.22,1.04,0.22),STEEL,-1,0.002)
 	return root
 

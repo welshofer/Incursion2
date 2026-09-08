@@ -24,6 +24,7 @@ var artillery_aim=false
 var artillery_preview: Node3D
 var requested_target=null
 var suppress_fire=false
+var shot_continuity=false
 var reticle_material=StandardMaterial3D.new()
 var frame_logic=preload("res://frame_logic.gd")
 var terrain: Array=[]
@@ -175,6 +176,7 @@ func update_connection_status(time: float):
 func set_host_stalled(value: bool, generation: int=0):
 	input_generation=generation
 	remote_host_stalled=value
+	reset_recoil()
 	fire_pressed=false;ability_pressed=false;mine_pressed=false;requested_target=null
 	artillery_aim=false;suppress_fire=true
 	hud.set_host_stalled(value)
@@ -192,7 +194,27 @@ func set_activity(value: bool):
 	fire_pressed=false;ability_pressed=false;mine_pressed=false
 	send_activity()
 
-func send_activity():send({"type":"activity","focused":focused,"paused":paused})
+func send_activity():
+	if paused or not focused:reset_recoil()
+	send({"type":"activity","focused":focused,"paused":paused})
+
+func reset_recoil():
+	shot_continuity=false
+	for model in tanks.values():
+		model.recoil_age=1.0;model.recoil.position.z=0.0
+
+func recoil_shot_started(model: Dictionary, state: Dictionary, previous_tick: int, tick: int, elapsed: float) -> bool:
+	# Snapshots arrive at 15 Hz from a 30 Hz authority. Missing snapshots,
+	# focus recovery and long host gaps establish a baseline, never a new shot.
+	return shot_continuity and focused and not paused and not remote_host_stalled and tick>previous_tick and tick-previous_tick<=2 and elapsed<=0.2 and frame_logic.shot_started(model,state,previous_tick)
+
+func advance_recoil(model: Dictionary, delta: float):
+	model.recoil_age=minf(1.0,model.recoil_age+delta)
+	var age=float(model.recoil_age)
+	var stroke=0.13 if model.state.tankClass=="light" else (0.25 if model.state.tankClass=="heavy" else 0.19)
+	# Fast hydraulic compression followed by a critically damped return.
+	var phase=maxf(0.0,age-0.045)*14.0
+	model.recoil.position.z=stroke*(age/0.045 if age<0.045 else (1.0+phase)*exp(-phase)) if age<0.65 else 0.0
 
 func _process(delta):
 	if test_stray!=null:
@@ -220,6 +242,7 @@ func _process(delta):
 		var fraction=clampf((now()-received_at)/(1.0/15.0),0,1)
 		for id in tanks:
 			var model=tanks[id]
+			advance_recoil(model,delta)
 			if not model.node.visible:continue
 			var state=model.state
 			model.node.position=model.from_position.lerp(point(state.position),fraction)
@@ -357,6 +380,7 @@ func confirm_artillery():
 func consume(message: Dictionary):
 	var first=frame.is_empty();player=int(message.localPlayer);solo=message.solo
 	var previous=frame
+	var snapshot_elapsed=now()-received_at
 	frame=message.snapshot;received_at=now()
 	cannon_range=float(message.get("cannonRangeTiles",22))
 	artillery_range=float(message.get("artilleryRangeTiles",8));artillery_radius=float(message.get("artilleryRadiusTiles",3))
@@ -381,9 +405,10 @@ func consume(message: Dictionary):
 			node.get_node("hull").rotation.y=state.bodyAngle;node.get_node("turret").rotation.y=state.turretAngle
 			var hull=node.get_node("hull");var turret=node.get_node("turret");var shoes=[]
 			for j in 52:shoes.append(hull.get_node("shoe_%d"%j))
-			tanks[id]={"node":node,"hull":hull,"turret":turret,"shoes":shoes,"state":state,"left":0.0,"right":0.0,"last_seen_tick":-2}
+			tanks[id]={"node":node,"hull":hull,"turret":turret,"shoes":shoes,"state":state,"left":0.0,"right":0.0,"last_seen_tick":-2,"recoil":turret.get_node("recoil"),"recoil_age":1.0}
 		var model=tanks[id]
-		if not first and focused and not paused and frame_logic.shot_started(model,state,int(previous.get("tick",-1))):
+		if not first and recoil_shot_started(model,state,int(previous.get("tick",-1)),int(frame.tick),snapshot_elapsed):
+			model.recoil_age=0.0
 			var a=state.turretAngle;fx.shot(point(state.position,0.72)+Vector3(-sin(a),0,-cos(a))*1.3,state.tankClass)
 		if int(state.playerIndex)==player and model.last_seen_tick==int(previous.get("tick",-1)) and int(model.state.reloadTicksRemaining)>0 and int(state.reloadTicksRemaining)==0 and state.health>0 and not first and focused and not paused:fx.reload_ready()
 		model.from_position=model.node.position;model.from_angle=model.hull.rotation.y
@@ -392,6 +417,7 @@ func consume(message: Dictionary):
 		model.node.get_node("protection").visible=state.invulnerabilityTicksRemaining>0
 		# JSON numbers decode as floats; Swift's dictionary keys are integer strings.
 		hud.update_tank_indicator(state,player,frame.reloadProgressByPlayerIndex.get(str(int(state.playerIndex)),0))
+	shot_continuity=focused and not paused and not remote_host_stalled
 	if first:update_camera(0)
 	var active_objects={}
 	for shell in frame.projectiles:
