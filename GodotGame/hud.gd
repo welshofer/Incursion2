@@ -13,6 +13,10 @@ var equipment: Label
 var map: TextureRect
 var connection_status: Label
 var host_leave_button: Button
+var settings_path="user://settings.cfg"
+var settings_save_error: Error=OK
+var settings_notice: HBoxContainer
+var retry_settings_button: Button
 var map_base: Image
 var map_terrain: Array=[]
 var map_fog=PackedByteArray()
@@ -56,7 +60,7 @@ func panel() -> PanelContainer:
 
 func _ready():
 	var settings=ConfigFile.new()
-	if settings.load("user://settings.cfg")==OK:
+	if settings.load(settings_path)==OK:
 		mouse_aim=settings.get_value("game","mouse",true);show_map=settings.get_value("game","map",true)
 		reduced=settings.get_value("game","reduced",false);volume=settings.get_value("game","volume",0.7)
 		engine_volume=settings.get_value("game","engine_volume",0.35)
@@ -124,6 +128,10 @@ func _ready():
 	resize()
 	var resume=Button.new();resume.text="RESUME";stack.add_child(resume);resume.pressed.connect(toggle_pause)
 	var leave=Button.new();leave.text="LEAVE MATCH";stack.add_child(leave);leave.pressed.connect(func(): leave_requested.emit())
+	settings_notice=HBoxContainer.new();root.add_child(settings_notice);settings_notice.position=Vector2(20,156)
+	var save_message=label("Settings changes are active, but couldn't be saved.",12);save_message.modulate=Color(1,0.78,0.35);settings_notice.add_child(save_message)
+	retry_settings_button=Button.new();retry_settings_button.text="RETRY SAVE";settings_notice.add_child(retry_settings_button)
+	retry_settings_button.pressed.connect(save_settings);settings_notice.hide()
 
 func resize():
 	var scale_factor=max(1.0,DisplayServer.screen_get_scale())*ui_scale
@@ -137,11 +145,15 @@ func toggle_pause():
 	menu.visible=not menu.visible;pause_changed.emit(menu.visible)
 	save_settings()
 
-func save_settings():
+func save_settings() -> Error:
 	var settings=ConfigFile.new();settings.set_value("game","mouse",mouse_aim);settings.set_value("game","map",show_map)
 	settings.set_value("game","reduced",reduced);settings.set_value("game","volume",volume)
 	settings.set_value("game","engine_volume",engine_volume);settings.set_value("game","hud_scale",ui_scale);bindings.save(settings)
-	if settings.save("user://settings.cfg")!=OK:connection_status.text="Settings could not be saved. Check available disk space."
+	settings_save_error=settings.save(settings_path)
+	# This notification belongs to settings, independently of connection/host state.
+	settings_notice.visible=settings_save_error!=OK
+	settings_notice.tooltip_text=error_string(settings_save_error) if settings_save_error!=OK else ""
+	return settings_save_error
 
 func update_frame(snapshot: Dictionary, player: int, terrain: Array, fog: PackedByteArray):
 	var seconds=max(0,int(snapshot.matchTimerSeconds));var standings=""
