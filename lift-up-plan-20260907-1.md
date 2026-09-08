@@ -2535,33 +2535,33 @@ Initial wave: REL-1 (network/driver), STAB-4 (pathfinding/simulation), ATTR-1 (c
 
 | ID | Item | Status | Evidence / commit |
 |---|---|---|---|
-| PERF-1 | Measure a normal long match at real display sizes | implemented; local matrix verified; external measurement partial | b970e41 + 86a340f; all four 600-second samples passed at exact 1080p/6K sizes; [results](Benchmarks/Results/BurnDownLongMatch-20260908.md) |
-| PERF-2 | Reuse common snapshot work across recipients | implemented; reviewed | dac3d89; 86 worker tests, recipient baseline preserved; CPU observation only |
-| PERF-3 | Reuse visibility across unchanged simulation ticks | implemented; reviewed | 12e3830; cached/reference visibility equivalence, 98 combined native tests |
-| PERF-4 | Keep lobby key art out of repeated image construction | implemented; reviewed; visually inspected | c7ad22e; cached resource; actual lobby resize and rules/class updates retain artwork crop |
+| PERF-1 | Measure a normal long match at real display sizes | shipped; local matrix verified; external measurement partial | b970e41 + 86a340f; all four 600-second samples passed at exact 1080p/6K sizes; [results](Benchmarks/Results/BurnDownLongMatch-20260908.md) |
+| PERF-2 | Reuse common snapshot work across recipients | shipped; reviewed | dac3d89; 86 worker tests, recipient baseline preserved; CPU observation only |
+| PERF-3 | Reuse visibility across unchanged simulation ticks | shipped; reviewed | 12e3830; cached/reference visibility equivalence, 98 combined native tests |
+| PERF-4 | Keep lobby key art out of repeated image construction | shipped; reviewed; visually inspected | c7ad22e; cached resource; actual lobby resize and rules/class updates retain artwork crop |
 | FUNC-1 | Complete the first signed two-Mac friends match | blocked externally | User: second Mac/account not ready; finish available work |
-| FUNC-2 | Let the host choose longer battle rules | implemented; reviewed | 88441b1; exact 10/720 and 50/1800 rules; readiness, wire, HUD and 630-second simulation checks |
-| FUNC-3 | Teach bots to contest pillboxes and hold ground | implemented; reviewed | 97ada09; real capture, hold, departure, wounded retreat and fog memory checks; root focused reconciliation |
-| FUNC-4 | Add class-ability practice to training | implemented; reviewed; automated flow verified | 48dcc3f; real class effects/cooldown and artillery practice; 119 combined native tests |
-| STAB-1 | Project artillery onto the ground under the cursor | implemented; reviewed; visually inspected | 3de0dda; 324 camera cases / 648 range probes plus live Metal ground preview centered under cursor |
-| STAB-2 | Make release version numbers follow build settings | implemented; reviewed | 88e6b18; version fixture tests and actual Debug bundle values |
-| STAB-3 | Classify visible armor impacts without private damage events | implemented; reviewed | 70f6232; public visibility-filtered material tag; real shot privacy tests and distinct effect/audio routing |
-| STAB-4 | Make bot paths respect the tank's hull clearance | implemented; reviewed | 09d5557; all classes navigate two tight bends |
-| REL-1 | Deliver the final match result reliably on every tick | implemented; reviewed | 5c789fc; parity, delivery/ACK failure, duplicate and deadline coverage |
-| REL-2 | Detect a stalled remote host independently of the renderer | implemented; reviewed | 49bfd6c; advancing host tick watchdog, input generation reset; Godot stall checks |
-| REL-3 | Reject stale matchmaking results after cancel and retry | implemented; reviewed | 1c112ee; stale success/failure callbacks rejected by attempt identity |
-| REL-4 | Include all active native code in release freshness checks | implemented; reviewed | 5bd4727 + 4b5b6c7; active native / import / UID changes reject stale apps |
-| REL-5 | Keep failed settings saves visible until resolved | implemented; reviewed | 99ada06; persistent save error and retry; Godot real write-failure checks |
-| SEC-1 | Bound peer traffic before decompression and actor queuing | implemented; reviewed | 8d4e55f; bounded ingress before decompression/actor queue; 103 combined native tests |
-| USE-1 | Show the player's remapped controls in the lobby | implemented; reviewed | 580d6a2; saved effective bindings and config digest; 104 worker native tests and Godot control checks |
-| USE-2 | Show weapons as unavailable while the tank is destroyed | implemented; reviewed | eae01e6; actual HUD death/respawn/first-live controls; native and Godot regression checks |
-| USE-3 | Give training directions a visible compass reference | implemented; reviewed; visually inspected | 83fb74b; actual Camera3D compass projection, public six-tile training lane; live training screenshot inspected |
-| USE-4 | Distinguish local test builds from Game Center friends builds | implemented; reviewed | 0ffb287; actual entitlement/channel capability; five Python package tests |
-| ATTR-1 | Build coherent cliff faces from contiguous rock terrain | implemented; reviewed; visually inspected | 9cdd1f3 + 24f1d50; cliff/runtime checks, Metal renders at spans 48 and 26 |
-| ATTR-2 | Give cannon fire visible recoil and recovery | implemented; reviewed; visually inspected | 7e05603; all three class recoil tests, Metal rest/recoil/settled renders |
-| ATTR-3 | Replace block barricades with readable cover assets | implemented; reviewed; visually inspected | 4f92b60; chunked beveled concrete cover; Metal normal/close renders |
-| ATTR-4 | Give tank armor authored surface detail | implemented; reviewed; visually inspected | 87e39cf; one 1254 px atlas; topology/team/recoil checks and Metal spans 36/18/6 |
-| ATTR-5 | Show the actual 3D tanks in class selection | implemented; reviewed; visually inspected | 025ddd3 + bdf6dff; cached actual 3D class renders, regeneration manifest and package/cache tests |
+| FUNC-2 | Let the host choose longer battle rules | shipped; reviewed | 88441b1; exact 10/720 and 50/1800 rules; readiness, wire, HUD and 630-second simulation checks |
+| FUNC-3 | Teach bots to contest pillboxes and hold ground | shipped; reviewed | 97ada09; real capture, hold, departure, wounded retreat and fog memory checks; root focused reconciliation |
+| FUNC-4 | Add class-ability practice to training | shipped; reviewed; automated flow verified | 48dcc3f; real class effects/cooldown and artillery practice; 119 combined native tests |
+| STAB-1 | Project artillery onto the ground under the cursor | shipped; reviewed; visually inspected | 3de0dda; 324 camera cases / 648 range probes plus live Metal ground preview centered under cursor |
+| STAB-2 | Make release version numbers follow build settings | shipped; reviewed | 88e6b18; version fixture tests and actual Debug bundle values |
+| STAB-3 | Classify visible armor impacts without private damage events | shipped; reviewed | 70f6232; public visibility-filtered material tag; real shot privacy tests and distinct effect/audio routing |
+| STAB-4 | Make bot paths respect the tank's hull clearance | shipped; reviewed | 09d5557; all classes navigate two tight bends |
+| REL-1 | Deliver the final match result reliably on every tick | shipped; reviewed | 5c789fc; parity, delivery/ACK failure, duplicate and deadline coverage |
+| REL-2 | Detect a stalled remote host independently of the renderer | shipped; reviewed | 49bfd6c; advancing host tick watchdog, input generation reset; Godot stall checks |
+| REL-3 | Reject stale matchmaking results after cancel and retry | shipped; reviewed | 1c112ee; stale success/failure callbacks rejected by attempt identity |
+| REL-4 | Include all active native code in release freshness checks | shipped; reviewed | 5bd4727 + 4b5b6c7; active native / import / UID changes reject stale apps |
+| REL-5 | Keep failed settings saves visible until resolved | shipped; reviewed | 99ada06; persistent save error and retry; Godot real write-failure checks |
+| SEC-1 | Bound peer traffic before decompression and actor queuing | shipped; reviewed | 8d4e55f; bounded ingress before decompression/actor queue; 103 combined native tests |
+| USE-1 | Show the player's remapped controls in the lobby | shipped; reviewed | 580d6a2; saved effective bindings and config digest; 104 worker native tests and Godot control checks |
+| USE-2 | Show weapons as unavailable while the tank is destroyed | shipped; reviewed | eae01e6; actual HUD death/respawn/first-live controls; native and Godot regression checks |
+| USE-3 | Give training directions a visible compass reference | shipped; reviewed; visually inspected | 83fb74b; actual Camera3D compass projection, public six-tile training lane; live training screenshot inspected |
+| USE-4 | Distinguish local test builds from Game Center friends builds | shipped; reviewed | 0ffb287; actual entitlement/channel capability; five Python package tests |
+| ATTR-1 | Build coherent cliff faces from contiguous rock terrain | shipped; reviewed; visually inspected | 9cdd1f3 + 24f1d50; cliff/runtime checks, Metal renders at spans 48 and 26 |
+| ATTR-2 | Give cannon fire visible recoil and recovery | shipped; reviewed; visually inspected | 7e05603; all three class recoil tests, Metal rest/recoil/settled renders |
+| ATTR-3 | Replace block barricades with readable cover assets | shipped; reviewed; visually inspected | 4f92b60; chunked beveled concrete cover; Metal normal/close renders |
+| ATTR-4 | Give tank armor authored surface detail | shipped; reviewed; visually inspected | 87e39cf; one 1254 px atlas; topology/team/recoil checks and Metal spans 36/18/6 |
+| ATTR-5 | Show the actual 3D tanks in class selection | shipped; reviewed; visually inspected | 025ddd3 + bdf6dff; cached actual 3D class renders, regeneration manifest and package/cache tests |
 
 External acceptance dependencies: a second Mac/account, signed TestFlight installation, mainstream-Mac/energy/display-presentation measurements remain unverified. The user confirmed the second Mac/account is not ready and instructed us to finish available work. No blocked dependency is treated as passed.
 
@@ -2654,3 +2654,9 @@ All four long-match samples completed: normal and sustained effects at 1920 × 1
 Independent exact-patch review approved GPU reconciliation `86a340f`, including three regression fixtures and the corrected method. Both remote build/test runs for that commit passed (`34203232588`, 4m36s; `34203239726`, 5m29s), plus the security check. Final evidence-only changes receive the same review gate before merge. Root re-read the source changes and verified the post-change proof recorded for every item. Totals: **119 native tests, 15 Godot suites, five package fixtures and three GPU-analysis fixtures passed**. Build, package freshness, version and deep/strict signing checks passed; no linter is configured.
 
 Publication target: private [PR #1](https://github.com/welshofer/Incursion2/pull/1), `codex/burndown/20260907` into `codex/incursion-2`. The PR remains draft until the completed report is reviewed and final remote checks are green. No backend or App Store deployment, TestFlight upload or notarization was performed. The local solo package is available at `Distribution/builds/burndown-20260908/Incursion2.app` and `Incursion2.zip`; it intentionally disables Game Center.
+
+### Published outcome — 2026-09-08
+
+Private [PR #1](https://github.com/welshofer/Incursion2/pull/1) was **merged** into `codex/incursion-2` at **2026-09-08 08:39:25 UTC**, merge commit `f604222fa7535e02da985026d9fdd5ea89e3daff`. The merge tree exactly matches reviewed/tested head `1e05c84cbcc78d645d726dc225cef27b734e6f7b` (empty tree diff). Final pre-merge branch CI `34205144203` passed in 4m51s; PR CI `34205149394` passed in 4m21s; the security check passed. The exact final evidence range `86a340f..1e05c84` received independent approval after its statistics were matched against all four raw captures. Root re-read the published evidence and updated the main local checkout by fast-forward.
+
+**Shipped: 25 completed items plus PERF-1's implementation and local measurements, with its external validation still partial. Blocked: FUNC-1's signed two-Mac acceptance.** There are no uncommitted product changes or unresolved review requests. The local solo Release package and four completed benchmark runs are linked above. This final follow-up records publication only; it changes no runtime content, tests, assets or package fingerprints. No external deployment, TestFlight/App Store upload or notarization was performed. Incursion 1 remains unchanged.
