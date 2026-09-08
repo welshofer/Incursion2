@@ -73,8 +73,9 @@ def summarize(directory):
         'method': 'Union of Godot Active GPU intervals per frame, excluding trace boundary frames.',
         'thermal_intervals': thermal,
         'presented_handler_rows': len(presented),
-        'limitations': 'Instrumented GPU phase is separate from clean frame-cadence sampling. '
-                       'GPU active time does not measure power or display presentation.'
+        'limitations': 'GPU evidence covers only the trace interval. Consult the run tracing '
+                       'policy for overlap with frame-cadence sampling. GPU active time does '
+                       'not measure power or display presentation.'
     }
     (directory / 'metal-summary.json').write_text(json.dumps(result, indent=2) + '\n')
     return result
