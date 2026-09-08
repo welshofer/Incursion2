@@ -2535,32 +2535,32 @@ Initial wave: REL-1 (network/driver), STAB-4 (pathfinding/simulation), ATTR-1 (c
 
 | ID | Item | Status | Evidence / commit |
 |---|---|---|---|
-| PERF-1 | Measure a normal long match at real display sizes | pending | — |
+| PERF-1 | Measure a normal long match at real display sizes | harness implemented; long runs pending | b970e41; configurable normal fog/AI and effects workloads; short smoke checks only |
 | PERF-2 | Reuse common snapshot work across recipients | implemented; reviewed | dac3d89; 86 worker tests, recipient baseline preserved; CPU observation only |
-| PERF-3 | Reuse visibility across unchanged simulation ticks | pending | — |
-| PERF-4 | Keep lobby key art out of repeated image construction | implemented; review / visual pending | c7ad22e; shared decoded key art; native build passed |
+| PERF-3 | Reuse visibility across unchanged simulation ticks | implemented; reviewed | 12e3830; cached/reference visibility equivalence, 98 combined native tests |
+| PERF-4 | Keep lobby key art out of repeated image construction | implemented; reviewed; visual pending | c7ad22e; shared decoded key art; repeated state changes keep same resource |
 | FUNC-1 | Complete the first signed two-Mac friends match | blocked externally | User: second Mac/account not ready; finish available work |
-| FUNC-2 | Let the host choose longer battle rules | pending | — |
-| FUNC-3 | Teach bots to contest pillboxes and hold ground | pending | — |
+| FUNC-2 | Let the host choose longer battle rules | in progress | isolated func-2 worktree |
+| FUNC-3 | Teach bots to contest pillboxes and hold ground | reconciliation in progress | worker exhausted three cycles; root traced double pivot near patrol arrival radius; no test weakened |
 | FUNC-4 | Add class-ability practice to training | pending | — |
-| STAB-1 | Project artillery onto the ground under the cursor | pending | — |
+| STAB-1 | Project artillery onto the ground under the cursor | implemented; reviewed; manual cursor check pending | 3de0dda; 324 camera cases / 648 range probes, ground projection |
 | STAB-2 | Make release version numbers follow build settings | implemented; reviewed | 88e6b18; version fixture tests and actual Debug bundle values |
 | STAB-3 | Classify visible armor impacts without private damage events | pending | — |
 | STAB-4 | Make bot paths respect the tank's hull clearance | implemented; reviewed | 09d5557; all classes navigate two tight bends |
 | REL-1 | Deliver the final match result reliably on every tick | implemented; reviewed | 5c789fc; parity, delivery/ACK failure, duplicate and deadline coverage |
-| REL-2 | Detect a stalled remote host independently of the renderer | pending | — |
-| REL-3 | Reject stale matchmaking results after cancel and retry | implemented; review pending | 1c112ee; 85 native tests, including two cancellation/replacement tests |
+| REL-2 | Detect a stalled remote host independently of the renderer | implemented; reviewed | 49bfd6c; advancing host tick watchdog, input generation reset; Godot stall checks |
+| REL-3 | Reject stale matchmaking results after cancel and retry | implemented; reviewed | 1c112ee; stale success/failure callbacks rejected by attempt identity |
 | REL-4 | Include all active native code in release freshness checks | implemented; reviewed | 5bd4727 + 4b5b6c7; active native / import / UID changes reject stale apps |
-| REL-5 | Keep failed settings saves visible until resolved | pending | — |
-| SEC-1 | Bound peer traffic before decompression and actor queuing | pending | — |
-| USE-1 | Show the player's remapped controls in the lobby | pending | — |
+| REL-5 | Keep failed settings saves visible until resolved | implemented; reviewed | 99ada06; persistent save error and retry; Godot real write-failure checks |
+| SEC-1 | Bound peer traffic before decompression and actor queuing | implemented; reviewed | 8d4e55f; bounded ingress before decompression/actor queue; 103 combined native tests |
+| USE-1 | Show the player's remapped controls in the lobby | implemented; reviewed | 580d6a2; saved effective bindings and config digest; 104 worker native tests and Godot control checks |
 | USE-2 | Show weapons as unavailable while the tank is destroyed | pending | — |
 | USE-3 | Give training directions a visible compass reference | pending | — |
-| USE-4 | Distinguish local test builds from Game Center friends builds | pending | — |
+| USE-4 | Distinguish local test builds from Game Center friends builds | implemented; reviewed | 0ffb287; actual entitlement/channel capability; five Python package tests |
 | ATTR-1 | Build coherent cliff faces from contiguous rock terrain | implemented; reviewed; visually inspected | 9cdd1f3 + 24f1d50; cliff/runtime checks, Metal renders at spans 48 and 26 |
-| ATTR-2 | Give cannon fire visible recoil and recovery | pending | — |
-| ATTR-3 | Replace block barricades with readable cover assets | pending | — |
-| ATTR-4 | Give tank armor authored surface detail | pending | — |
+| ATTR-2 | Give cannon fire visible recoil and recovery | implemented; reviewed; visually inspected | 7e05603; all three class recoil tests, Metal rest/recoil/settled renders |
+| ATTR-3 | Replace block barricades with readable cover assets | implemented; reviewed; visually inspected | 4f92b60; chunked beveled concrete cover; Metal normal/close renders |
+| ATTR-4 | Give tank armor authored surface detail | in progress | isolated attr-4 worktree; generated 1254 px armor atlas, final material integration pending |
 | ATTR-5 | Show the actual 3D tanks in class selection | pending | — |
 
 External acceptance dependencies: a second Mac/account, signed TestFlight installation, mainstream-Mac/energy/display-presentation measurements remain unverified. The user confirmed the second Mac/account is not ready and instructed us to finish available work. No blocked dependency is treated as passed.
@@ -2582,3 +2582,19 @@ REL-4 root implementation `5bd4727` adds shared `Scripts/content_manifest.py`, c
 PERF-2 integrated `dac3d89`; independent review approved. Worker full suite: **86 tests, 0 failures**, Godot runtime green. Four recipients across eight ticks retain baseline encoded-view SHA256 `14fa70d2a2976f598d291d18493dc7d21c93c0810bf4957f49d0cc98d3e1d82c`. 8,000 render views build shared state once and invoke zero diagnostic hashes. Single Debug process-CPU samples: 1.640956 s before, 1.605836 s after. This small single-sample difference is not an established speedup. Allocations were not measured. Root re-read `TankArenaSimulation.swift:200–291` and mutation-boundary invalidations.
 
 PERF-4 `c7ad22e` and REL-3 `1c112ee` were implemented inline while independent workers handled host stalls and cover art. Native combined run for these inline changes: **85 tests, 0 failures**, `Benchmarks/.verification/burndown-rel-3-tests.log`; Godot runtime and cliff checks passed. Their review is in progress. A REL-1 retry test intermittently failed under concurrent build load because it assumed a scheduled retry ran within 10 ms; the pending correction waits for the retry callback with a bounded timeout while keeping retry-count and cancellation assertions.
+
+### Waves 2–4 — host recovery, input, rendering and privacy
+
+Fixed-range independent reviews requested `gpt-5.6-sol` and approved all deltas through `580d6a2`; implementer requests were `gpt-6-astra`, with exact runtime model identity inherited/unknown where not inspectable. Root re-read post-change source for every integrated item. Wave 2 combined native build/test: **92 tests, 0 failures** (`burndown-wave-2-tests.log`). Wave 3: **98 tests, 0 failures** (`burndown-wave-3-tests.log`). Wave 4, through SEC-1: **103 tests, 0 failures**, 36.829 seconds (`burndown-wave-4-tests.log`, xcresult `Test-Incursion2-2026.09.08_00-14-25--0700.xcresult`). ATTR-2 and USE-1 await the next combined-tree run. No lint is configured.
+
+The prior REL-1 retry test race was corrected in `7bf06ec`: it now waits for the actual retry callback with a one-second bound, retaining delivery-count and cancellation assertions. No delivery timeout was relaxed. Godot runtime, cliff, cover, host-stall, artillery-projection and settings-save suites passed on their respective integrated trees. Python distribution fixtures: five passed. Final all-suite verification remains required after pending integrations.
+
+Post-change proof: `TankArenaMatchDriver.updateRemoteHostState` tracks only progressing authoritative snapshots; `GodotMatchBridge` carries the input generation and separate host status. `TankArenaLobbyState` consumes only its current matchmaking attempt. `TankArenaBuildCapability` verifies the executable's actual Game Center entitlement as well as distribution metadata. `hud.save_settings` preserves a dedicated retry notice independently of connection status. `TankArenaIngress` rejects malformed or excessive peer traffic before decompression or main-actor queuing, caps pending count/bytes, and invalidates stale match generations. Stress tests submit 40,000 malformed packets with zero queued decode and 10,000 concurrent packets with eight streaming reservations plus room for control ACKs.
+
+PERF-3 inputs cover alive positions, terrain revision and smoke/radar geometry; ghost ages still update each tick. Cached and reference snapshots match. A single small Debug fixture measured stationary visibility work at 0 vs 240 recomputations, CPU 0.001284 vs 0.083068 seconds; moving work remained 240 vs 240 and 0.081512 vs 0.081817 seconds. These are fixture observations, not whole-game speedup claims.
+
+STAB-1 uses an explicit ground plane for artillery, preserving cannon height. Godot checks used the real Camera3D projection for 324 configurations and 648 range probes. Manual Metal cursor alignment remains pending. ATTR-3 Metal renders at normal and close zoom showed continuous, beveled concrete cover within its original footprint. ATTR-2 actual Metal rest/recoil frames showed barrel travel; rest and settled frames have identical image digests. Source: `battlefield.recoil_shot_started` and `advance_recoil`, separate baked `turret/recoil` hierarchy. Pause, visibility gaps and host stalls reset continuity.
+
+USE-1 post-change proof: `TankArenaControlPreferences.load` validates the exported config SHA256 and effective key titles. `TankArenaLobbyView` refreshes on appearance, phase and app activation. `input_bindings.publish_presentation` derives titles from the actual input bindings; atomic config/sidecar writes propagate failure into REL-5's persistent retry notice. Remap, saved reload, activation, reset, stale export and retry tests passed. Root and independent reviewer inspected these paths.
+
+PERF-1 is not yet a measured long-match result. The harness keeps normal fog and AI, records viewport/span and workload identity, and explicitly distinguishes render submission cadence from display presentation. Unsupported GPU timer values, energy and verified presentation remain unavailable rather than zero. A second Mac/account is still not ready per the user's latest reply; FUNC-1 remains blocked externally without repeated requests.
