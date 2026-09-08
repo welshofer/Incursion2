@@ -129,9 +129,11 @@ func _ready():
 	var resume=Button.new();resume.text="RESUME";stack.add_child(resume);resume.pressed.connect(toggle_pause)
 	var leave=Button.new();leave.text="LEAVE MATCH";stack.add_child(leave);leave.pressed.connect(func(): leave_requested.emit())
 	settings_notice=HBoxContainer.new();root.add_child(settings_notice);settings_notice.position=Vector2(20,156)
-	var save_message=label("Settings changes are active, but couldn't be saved.",12);save_message.modulate=Color(1,0.78,0.35);settings_notice.add_child(save_message)
+	var save_message=label("Settings or lobby hints could not be saved. Retry to keep them in sync.",12);save_message.modulate=Color(1,0.78,0.35);settings_notice.add_child(save_message)
 	retry_settings_button=Button.new();retry_settings_button.text="RETRY SAVE";settings_notice.add_child(retry_settings_button)
-	retry_settings_button.pressed.connect(save_settings);settings_notice.hide()
+	retry_settings_button.pressed.connect(save_settings)
+	settings_save_error=bindings.publish_presentation(settings_path,mouse_aim)
+	settings_notice.visible=settings_save_error!=OK
 
 func resize():
 	var scale_factor=max(1.0,DisplayServer.screen_get_scale())*ui_scale
@@ -149,7 +151,12 @@ func save_settings() -> Error:
 	var settings=ConfigFile.new();settings.set_value("game","mouse",mouse_aim);settings.set_value("game","map",show_map)
 	settings.set_value("game","reduced",reduced);settings.set_value("game","volume",volume)
 	settings.set_value("game","engine_volume",engine_volume);settings.set_value("game","hud_scale",ui_scale);bindings.save(settings)
-	settings_save_error=settings.save(settings_path)
+	# Write beside the destination and replace only after a complete successful write.
+	var temporary=settings_path+".tmp"
+	settings_save_error=settings.save(temporary)
+	if settings_save_error==OK:settings_save_error=DirAccess.rename_absolute(temporary,settings_path)
+	if settings_save_error!=OK:DirAccess.remove_absolute(temporary)
+	if settings_save_error==OK:settings_save_error=bindings.publish_presentation(settings_path,mouse_aim)
 	# This notification belongs to settings, independently of connection/host state.
 	settings_notice.visible=settings_save_error!=OK
 	settings_notice.tooltip_text=error_string(settings_save_error) if settings_save_error!=OK else ""
@@ -267,7 +274,8 @@ func _input(event):
 	if event.ctrl_pressed or event.meta_pressed or event.alt_pressed:binding_status.text="Use a single key without Command, Control or Option.";return
 	var problem=bindings.rebind(waiting_binding,event.physical_keycode)
 	if not problem.is_empty():binding_status.text=problem;return
-	waiting_binding="";binding_status.text="Control saved.";update_hints();save_settings()
+	waiting_binding="";update_hints()
+	binding_status.text="Control saved." if save_settings()==OK else "Control active for this match. Retry saving below."
 
 func update_training(progress):
 	training_active=progress is Dictionary

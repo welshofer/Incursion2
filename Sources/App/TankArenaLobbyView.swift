@@ -3,6 +3,8 @@ import SwiftUI
 struct TankArenaLobbyView: View {
     @Bindable var lobby: TankArenaLobbyState
     let gameCenterManager: GameCenterManager
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var controls = TankArenaControlPreferences.load()
 
     // Authentication/readiness updates and window resizes reuse one decoded resource.
     private static let keyArt: NSImage? = Bundle.main.url(
@@ -29,13 +31,16 @@ struct TankArenaLobbyView: View {
                     content
                     Spacer(minLength: 20)
                     HStack {
-                        Text("W S  DRIVE    A D  TURN    MOUSE  AIM + FIRE    E  ABILITY    M  MINE")
+                        Text(controls.footer)
                         Spacer()
                         Text("NATIVE MAC ARCADE")
                     }.font(ArenaStyle.label(10)).tracking(0.8).foregroundStyle(.white.opacity(0.65))
                 }.padding(36)
             }
         }.foregroundStyle(ArenaStyle.cream)
+        .onAppear { controls = TankArenaControlPreferences.load() }
+        .onChange(of: lobby.phase) { controls = TankArenaControlPreferences.load() }
+        .onChange(of: scenePhase) { if scenePhase == .active { controls = TankArenaControlPreferences.load() } }
     }
 
     @ViewBuilder private var content: some View {
@@ -118,7 +123,7 @@ struct TankArenaLobbyView: View {
                 Text(String(format: "%.1f SEC RELOAD", TankArenaV1Config.arcade.classTuning[tankClass]?.reloadSeconds ?? 0))
                     .font(ArenaStyle.label(9)).foregroundStyle(.white.opacity(0.55))
                 HStack(spacing: 4) {
-                    Text("E").padding(.horizontal, 4).background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 2))
+                    Text(controls.abilityKey).padding(.horizontal, 4).background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 2))
                     Text(tankClass.abilityName)
                 }.font(ArenaStyle.label(9)).tracking(1).foregroundStyle(ArenaStyle.gold.opacity(0.8)).padding(.top, 5)
             }

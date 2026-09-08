@@ -4,9 +4,10 @@ func check(value: bool, message: String):
 	if not value:failures.append(message);printerr(message)
 func _initialize():call_deferred("run")
 func run():
-	var hud=preload("res://hud.gd").new();root.add_child(hud)
+	var hud=preload("res://hud.gd").new()
 	var game=preload("res://battlefield.gd").new();game.hud=hud
 	var path=OS.get_cache_dir().path_join("incursion-settings-test-%d"%Time.get_ticks_usec())
+	hud.settings_path=path+".cfg";root.add_child(hud)
 	var blocker=FileAccess.open(path,FileAccess.WRITE);blocker.store_string("A file cannot contain a settings file.");blocker.close()
 	hud.settings_path=path.path_join("settings.cfg")
 	hud.volume=0.23;hud.bindings.rebind("ability",KEY_R)
@@ -27,6 +28,7 @@ func run():
 	check(is_equal_approx(persisted.get_value("game","volume",-1),0.23),"Retry lost current volume")
 	check(persisted.get_value("bindings","ability",-1)==KEY_R,"Retry lost remapped control")
 	DirAccess.remove_absolute(path);DirAccess.remove_absolute(hud.settings_path)
+	DirAccess.remove_absolute(hud.settings_path+".controls.json")
 	game.camera.free();game.audio_listener.free();game.free();hud.free()
 	print(JSON.stringify({"settings_save_checks_passed":failures.is_empty(),"failures":failures}))
 	quit(0 if failures.is_empty() else 1)
