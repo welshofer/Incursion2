@@ -126,6 +126,25 @@ final class TankArenaSimulation {
     private let maxInputSkewTicks = 24
     private var visibleTileIndicesByPlayerCache: [Int: [Int]] = [:]
 
+    private struct VisibilityCircle: Equatable {
+        let position: TankArenaVector2
+        let radius: Double
+    }
+
+    private struct VisibilityInputs: Equatable {
+        let position: TankArenaVector2?
+        let terrainRevision: UInt64
+        let smoke: [VisibilityCircle]
+        let radar: [VisibilityCircle]
+    }
+
+    private var visibilityInputsByPlayer: [Int: VisibilityInputs] = [:]
+    private(set) var visibilityRevision: Int = 0
+    private(set) var visibilityRecomputationCount: Int = 0
+    private(set) var visibilityReuseCount: Int = 0
+    // Internal opt-out provides a full-recomputation oracle for regression tests.
+    var reusesVisibilityResults = true
+
     init(
         config: TankArenaV1Config = .v1,
         humanPlayerCount: Int = 1,
@@ -427,13 +446,38 @@ final class TankArenaSimulation {
 
     private func cachedVisibleTileIndicesByPlayer() -> [Int: [Int]] {
         if visibleTileIndicesByPlayerCache.isEmpty {
-            visibleTileIndicesByPlayerCache = visibleTileIndicesByPlayer()
+            refreshVisibleTileCache()
         }
         return visibleTileIndicesByPlayerCache
     }
 
     private func refreshVisibleTileCache() {
-        visibleTileIndicesByPlayerCache = visibleTileIndicesByPlayer()
+        // Lifetimes do not affect visibility until an effect disappears. Preserve
+        // exact positions: movement within one tile can change a circle or smoke ray.
+        let smoke = smokeClouds.map { VisibilityCircle(position: $0.position, radius: $0.radiusTiles) }
+        var changed = false
+        for playerIndex in 1 ... config.rules.maxPlayers {
+            let tank = tanksByPlayerIndex[playerIndex]
+            let inputs = VisibilityInputs(
+                position: tank?.isAlive == true ? tank?.position : nil,
+                terrainRevision: terrainRevision,
+                smoke: smoke,
+                radar: radarPings.filter { $0.ownerPlayerIndex == playerIndex }
+                    .map { VisibilityCircle(position: $0.position, radius: $0.radiusTiles) })
+            if reusesVisibilityResults, visibilityInputsByPlayer[playerIndex] == inputs {
+                visibilityReuseCount += 1
+                continue
+            }
+            changed = changed || visibilityInputsByPlayer[playerIndex] != inputs
+            visibilityInputsByPlayer[playerIndex] = inputs
+            if let tank, tank.isAlive {
+                visibleTileIndicesByPlayerCache[playerIndex] = visibleTileIndices(for: tank).sorted()
+                visibilityRecomputationCount += 1
+            } else {
+                visibleTileIndicesByPlayerCache[playerIndex] = []
+            }
+        }
+        if changed { visibilityRevision &+= 1 }
     }
 
     private func terrainChangesThisTick() -> [TankArenaTileChange] {
@@ -1491,19 +1535,6 @@ final class TankArenaSimulation {
     }
 
     // MARK: - Vision
-
-    private func visibleTileIndicesByPlayer() -> [Int: [Int]] {
-        var result: [Int: [Int]] = [:]
-        for playerIndex in 1 ... config.rules.maxPlayers {
-            guard let tank = tanksByPlayerIndex[playerIndex], tank.isAlive else {
-                result[playerIndex] = []
-                continue
-            }
-            let visible = visibleTileIndices(for: tank)
-            result[playerIndex] = visible.sorted()
-        }
-        return result
-    }
 
     private func visibleTileIndices(for tank: TankArenaTankState) -> Set<Int> {
         var visible: Set<Int> = []
