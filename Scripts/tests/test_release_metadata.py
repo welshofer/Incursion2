@@ -5,10 +5,19 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from release_metadata import validate_versions
+from release_metadata import apply_distribution_metadata, validate_versions
 
 
 class ReleaseVersionTests(unittest.TestCase):
+    def test_packaging_replaces_stale_capability_with_explicit_channel_capability(self):
+        old = {"CFBundleVersion": "2", "IncursionGameCenterEnabled": True}
+        for channel in ["local", "direct", "testflight"]:
+            restored = plistlib.loads(plistlib.dumps(apply_distribution_metadata(old, channel)))
+            self.assertEqual(restored["IncursionGameCenterEnabled"], channel == "testflight")
+            self.assertEqual(restored["IncursionDistributionChannel"], channel)
+            self.assertEqual(restored["CFBundleVersion"], "2")
+        self.assertTrue(old["IncursionGameCenterEnabled"])
+
     def test_increment_rejects_old_app_and_accepts_rebuilt_app(self):
         with tempfile.TemporaryDirectory() as directory:
             app = Path(directory) / "Incursion2.app"

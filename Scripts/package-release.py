@@ -7,7 +7,7 @@ Credentials remain in Keychain; this tool accepts names and profile paths only.
 """
 import argparse,json,plistlib,shutil,subprocess,tempfile
 from pathlib import Path
-from release_metadata import project_versions, validate_versions
+from release_metadata import apply_distribution_metadata, project_versions, validate_versions
 from content_manifest import validate_content
 p=argparse.ArgumentParser();p.add_argument('--channel',choices=['local','direct','testflight'],default='local');p.add_argument('--identity');p.add_argument('--installer-identity');p.add_argument('--profile',type=Path);p.add_argument('--notary-profile');p.add_argument('--app',type=Path);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
 root=Path(__file__).resolve().parents[1];out=a.output.resolve()
@@ -34,7 +34,7 @@ map_copy=out/'maps';shutil.copytree(resources/'GodotGame/maps',map_copy)
 shutil.copytree(resources/'GodotGame/licenses',resources/'GodotLicenses',dirs_exist_ok=True)
 shutil.rmtree(resources/'GodotGame');(resources/'GodotGame').mkdir();shutil.copytree(map_copy,resources/'GodotGame/maps')
 shutil.copy2(root/'Benchmarks/.tools/macos_template.app/Contents/MacOS/godot_macos_release.universal',helper/'Contents/MacOS/Godot')
-info_path=app/'Contents/Info.plist';info=plistlib.loads(info_path.read_bytes());info['IncursionDistributionChannel']=a.channel;info_path.write_bytes(plistlib.dumps(info))
+info_path=app/'Contents/Info.plist';info=apply_distribution_metadata(plistlib.loads(info_path.read_bytes()),a.channel);info_path.write_bytes(plistlib.dumps(info))
 identity=a.identity or '-';options=['--force','--sign',identity]
 if a.channel!='local':options+=['--timestamp','--options','runtime']
 helper_entitlements=root/'Distribution/Helper.entitlements' if a.channel=='testflight' else root/'Distribution/Runtime.entitlements'

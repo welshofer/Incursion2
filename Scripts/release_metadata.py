@@ -4,6 +4,13 @@ import plistlib
 import subprocess
 
 
+def apply_distribution_metadata(info, channel):
+    if channel not in {"local", "direct", "testflight"}:
+        raise ValueError("Unknown distribution channel")
+    return dict(info, IncursionDistributionChannel=channel,
+                IncursionGameCenterEnabled=channel == "testflight")
+
+
 def project_versions(root, configuration="Release"):
     result = subprocess.run(
         ["xcodebuild", "-project", str(root / "Incursion2.xcodeproj"),

@@ -223,7 +223,10 @@ struct TankArenaLobbyView: View {
             }
         case .unavailable:
             VStack(alignment: .trailing, spacing: 5) {
-                Text(gameCenterManager.supportsMultiplayer ? "Game Center is unavailable. Solo play is ready." : "Solo edition · Use the TestFlight friends build for Game Center.").font(.caption)
+                Text(gameCenterManager.supportsMultiplayer ? "Game Center is unavailable. Solo play is ready." : gameCenterManager.buildCapability.label).font(.caption)
+                if !gameCenterManager.supportsMultiplayer {
+                    Text(gameCenterManager.buildCapability.detail).font(.caption).frame(maxWidth: 300, alignment: .trailing)
+                }
                 if gameCenterManager.supportsMultiplayer { Button("TRY GAME CENTER AGAIN") { gameCenterManager.authenticate() }.buttonStyle(.plain) }
             }
         case .unknown:

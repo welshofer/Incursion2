@@ -30,7 +30,8 @@ final class GameCenterManager {
 
     private(set) var authState: AuthState = .unknown
 
-    var supportsMultiplayer: Bool { Bundle.main.object(forInfoDictionaryKey: "IncursionDistributionChannel") as? String != "direct" }
+    let buildCapability = TankArenaBuildCapability.current
+    var supportsMultiplayer: Bool { buildCapability.supportsMultiplayer }
 
     var isAuthenticated: Bool {
         if case .authenticated = authState { return true }
@@ -41,7 +42,9 @@ final class GameCenterManager {
         isAuthenticated ? GKLocalPlayer.local : nil
     }
 
-    private init() {}
+    private init() {
+        if !supportsMultiplayer { authState = .unavailable }
+    }
 
     func authenticate() {
         guard supportsMultiplayer else { authState = .unavailable; return }
