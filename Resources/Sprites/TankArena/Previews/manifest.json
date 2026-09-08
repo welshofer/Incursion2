@@ -1,0 +1,50 @@
+{
+	"background": "transparent",
+	"camera_span": 2.09999990463257,
+	"inputs": {
+		"assets/armor-surface-atlas-v1.png": "78509b05efd14f59d937f74802a0d6de52ce18853b461f0fa29e4e406415a364",
+		"assets/models/heavy.scn": "1817f49e765f311bfec26d4c5acd7950d2d9adbb5513ccb8ddb5c16d6b5fa799",
+		"assets/models/light.scn": "eb3ab98f6432d052bae313d3e7d48514dbbb216d55d8366c431de3103e28d342",
+		"assets/models/medium.scn": "fdbe290a6a02addbf2445273ffd4a6db6bec31c39426fe81ed3862c9743ec476",
+		"battlefield_models.gd": "fb722e757bbe5458ca2eca146e2b473f44edf8067e9ce3cd7dcd7b525d96c37f",
+		"scene_assets.gd": "84c7d668798ff573e81f862da68b749d1a676f24d3073e05f7c0b6fe3889e920",
+		"terrain.gdshader": "975d49147f21b6a8b496067d3d3e182edd5c26c1c98bd19bf274f7a79b3d21cc",
+		"tools/author_tank_previews.gd": "2eb1ee99ddccb0d93ab58cc5db26003ada2ed6d84e9de6ed86dbe3c7f0640c78"
+	},
+	"portraits": {
+		"heavy": {
+			"occupied_pixels": [
+				77,
+				24,
+				320,
+				248
+			],
+			"sha256": "c06684a549b571402faa3dcb452c948d487ffa528767829791c03f31de138ba0"
+		},
+		"light": {
+			"occupied_pixels": [
+				115,
+				40,
+				243,
+				215
+			],
+			"sha256": "8222296d1d92cbdc246d7340dbd5b03ce51b8bd406d52afeac50f8d21b0c96d4"
+		},
+		"medium": {
+			"occupied_pixels": [
+				102,
+				39,
+				269,
+				222
+			],
+			"sha256": "5211f020ff5d90aee760eae343a6e3dfa5cd496f05b4baf6df28cefbae521876"
+		}
+	},
+	"renderer": "forward_plus",
+	"size": [
+		512,
+		312
+	],
+	"team": 1,
+	"version": 1
+}
