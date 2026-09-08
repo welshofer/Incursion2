@@ -8,6 +8,7 @@ Credentials remain in Keychain; this tool accepts names and profile paths only.
 import argparse,json,plistlib,shutil,subprocess,tempfile
 from pathlib import Path
 from release_metadata import project_versions, validate_versions
+from content_manifest import validate_content
 p=argparse.ArgumentParser();p.add_argument('--channel',choices=['local','direct','testflight'],default='local');p.add_argument('--identity');p.add_argument('--installer-identity');p.add_argument('--profile',type=Path);p.add_argument('--notary-profile');p.add_argument('--app',type=Path);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
 root=Path(__file__).resolve().parents[1];out=a.output.resolve()
 if out.exists():raise SystemExit('Choose a new output directory; existing builds are preserved.')
@@ -20,12 +21,9 @@ source=(a.app or root/'DerivedData/Build/Products/Release/Incursion2.app').resol
 if not source.exists():raise SystemExit('Build Release first with Scripts/build-godot-app.sh.')
 try:
     release_versions=validate_versions(source,project_versions(root))
+    validate_content(root,source)
 except ValueError as error:
     raise SystemExit(str(error)) from error
-with tempfile.TemporaryDirectory(prefix='incursion-manifest-') as td:
-    current=Path(td)/'manifest.json';run('python3',root/'Scripts/build-content-manifest.py',current)
-    if json.loads(current.read_text())!=json.loads((source/'Contents/Resources/content-manifest.json').read_text()):
-        raise SystemExit('Release build content is stale. Rebuild before packaging.')
 out.mkdir(parents=True);app=out/'Incursion2.app';shutil.copytree(source,app)
 resources=app/'Contents/Resources';helper=resources/'GodotRuntime/Godot.app'
 run(root/'Benchmarks/.tools/Godot.app/Contents/MacOS/Godot','--headless','--path',root/'GodotGame','--export-pack','macOS Runtime',out/'battlefield.pck')
