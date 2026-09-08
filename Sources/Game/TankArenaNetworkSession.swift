@@ -8,6 +8,7 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
         case client
     }
 
+    nonisolated private let ingress = TankArenaIngress()
     private let match: GKMatch
     private let terminalDelivery = TankArenaTerminalDelivery()
     let controlDelivery = TankArenaControlDelivery()
@@ -140,6 +141,14 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
 
     private func refreshRole() {
         role = hostGamePlayerID == localGamePlayerID ? .host : .client
+        refreshIngressPolicy()
+    }
+
+    private func refreshIngressPolicy() {
+        ingress.update(.init(
+            peers: Set(playerIndexByGamePlayerID.keys.filter {
+                $0 != localGamePlayerID && isConnectedPlayer($0)
+            }), hostID: hostGamePlayerID, isHost: isHost, matchID: activeMatchID))
     }
 
     // MARK: - Send Methods
@@ -200,6 +209,7 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
         terminalDelivery.reset()
         controlDelivery.cancel(key: "terminal-ack")
         activeMatchID = seed
+        refreshIngressPolicy()
         lastHandledInputTickByPlayerIndex.removeAll()
         lastHandledDynamicSnapshotTickByPlayerIndex.removeAll()
         lastHandledFullSnapshotTickByPlayerIndex.removeAll()
@@ -249,6 +259,7 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
     func disconnect() {
         terminalDelivery.reset()
         controlDelivery.cancel()
+        ingress.update(.init())
         match.disconnect()
     }
 
@@ -288,8 +299,12 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
 
     nonisolated func match(_ match: GKMatch, didReceive data: Data, fromRemotePlayer player: GKPlayer) {
         let gamePlayerID = player.gamePlayerID
-        Task { @MainActor in
-            self.handleReceived(data: data, fromGamePlayerID: gamePlayerID)
+        ingress.enqueue(data: data, from: gamePlayerID) { ticket in
+            Task { @MainActor in
+                defer { self.ingress.finish(ticket) }
+                guard self.ingress.isCurrent(ticket) else { return }
+                self.handleReceived(data: data, fromGamePlayerID: gamePlayerID)
+            }
         }
     }
 
@@ -300,6 +315,7 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
             let previousRole = self.role
             self.assignPlayers()
 
+            defer { self.refreshIngressPolicy() }
             switch state {
             case .disconnected:
                 let playerIndex = previousIndex
@@ -332,6 +348,10 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
 
     private func handleReceived(data: Data, fromGamePlayerID gamePlayerID: String) {
         guard isConnectedPlayer(gamePlayerID) else { return }
+        guard let header = TankArenaMessageSerializer.inspect(data: data),
+              TankArenaIngress.Policy(peers: [gamePlayerID], hostID: hostGamePlayerID,
+                  isHost: isHost, matchID: activeMatchID).allows(header, from: gamePlayerID)
+        else { return }
         guard let decoded = TankArenaMessageSerializer.decode(data: data) else { return }
         if [.input, .dynamicState, .fullSnapshot, .playerEvent, .terminalResult, .terminalAcknowledgment].contains(decoded.type) {
             guard let activeMatchID, decoded.matchID == activeMatchID else { return }

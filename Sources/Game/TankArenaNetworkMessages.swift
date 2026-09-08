@@ -99,7 +99,12 @@ enum TankArenaMessageSerializer {
         return result
     }
 
-    static func decode(data: Data) -> (type: TankArenaMessageType, matchID: UInt64, payload: Data)? {
+    struct Header: Sendable {
+        let type: TankArenaMessageType
+        let matchID: UInt64
+    }
+
+    static func inspect(data: Data) -> Header? {
         guard data.count <= maxSerializedMessageBytes else { return nil }
         guard data.count >= 10 else { return nil }
         guard data.first == protocolVersion else { return nil }
@@ -112,6 +117,12 @@ enum TankArenaMessageSerializer {
         let compressedPayload = data.dropFirst(10)
         guard compressedPayload.count <= maxCompressedPayloadBytes else { return nil }
         
+        return Header(type: messageType, matchID: matchID)
+    }
+
+    static func decode(data: Data) -> (type: TankArenaMessageType, matchID: UInt64, payload: Data)? {
+        guard let header = inspect(data: data) else { return nil }
+        let compressedPayload = data.dropFirst(10)
         var finalData = Data()
         do {
             // The filter emits bounded chunks; never materialize an unbounded expanded payload.
@@ -125,7 +136,7 @@ enum TankArenaMessageSerializer {
             try filter.write(compressedPayload)
             try filter.finalize()
         } catch { return nil }
-        return (messageType, matchID, finalData)
+        return (header.type, header.matchID, finalData)
     }
 
     static func decodePayload<T: Decodable>(_ type: T.Type, from payload: Data) -> T? {
