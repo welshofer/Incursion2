@@ -33,6 +33,29 @@ final class TankArenaLobbyState {
     private(set) var lobbyPlayers: [TankArenaLobbyPlayer] = []
     private(set) var networkSession: TankArenaNetworkSession?
     @ObservationIgnored private var matchmaker: TankArenaMatchmaker?
+    @ObservationIgnored private(set) var matchmakingAttempt: UUID?
+
+    @discardableResult
+    func beginMatchmakingAttempt() -> UUID {
+        invalidateMatchmakingAttempt()
+        let attempt = UUID()
+        matchmakingAttempt = attempt
+        errorMessage = nil
+        phase = .matchmaking
+        return attempt
+    }
+
+    private func invalidateMatchmakingAttempt() {
+        matchmakingAttempt = nil
+        matchmaker?.dismiss()
+        GKMatchmaker.shared().cancel()
+    }
+
+    private func consumeMatchmakingAttempt(_ attempt: UUID) -> Bool {
+        guard phase == .matchmaking, matchmakingAttempt == attempt else { return false }
+        matchmakingAttempt = nil
+        return true
+    }
 
     func registerInvitations() {
         guard matchmaker == nil else { return }
@@ -48,12 +71,12 @@ final class TankArenaLobbyState {
             return
         }
         registerInvitations()
-        errorMessage = nil
-        phase = .matchmaking
-        matchmaker?.invite()
+        let attempt = beginMatchmakingAttempt()
+        matchmaker?.invite(attempt: attempt)
     }
 
-    func connect(_ match: GKMatch) {
+    func connect(_ match: GKMatch, attempt: UUID) {
+        guard consumeMatchmakingAttempt(attempt) else { match.disconnect(); return }
         networkSession?.disconnect()
         let session = TankArenaNetworkSession(match: match)
         networkSession = session
@@ -67,15 +90,17 @@ final class TankArenaLobbyState {
         if session.isHost { broadcastLobbyUpdate() } else { sendLobbyReady() }
     }
 
-    func matchmakingFailed(_ message: String?) {
+    func matchmakingFailed(_ message: String?, attempt: UUID) {
+        guard consumeMatchmakingAttempt(attempt) else { return }
         phase = .idle
         errorMessage = message
     }
 
     func acceptInvitation(_ invite: GKInvite) {
         leaveMatch()
-        phase = .matchmaking
-        matchmaker?.accept(invite)
+        registerInvitations()
+        let attempt = beginMatchmakingAttempt()
+        matchmaker?.accept(invite, attempt: attempt)
     }
 
 
@@ -161,6 +186,7 @@ final class TankArenaLobbyState {
     // MARK: - Solo Match
 
     func startSoloMatch() {
+        invalidateMatchmakingAttempt()
         matchMap = selectedMap
         matchRandomSeed = UInt64.random(in: 0 ... UInt64.max)
         matchHumanPlayerIndices = [1]
@@ -194,8 +220,7 @@ final class TankArenaLobbyState {
             return
         }
 
-        phase = .matchmaking
-        errorMessage = nil
+        let attempt = beginMatchmakingAttempt()
 
         let request = GKMatchRequest()
         request.minPlayers = 2
@@ -211,18 +236,15 @@ final class TankArenaLobbyState {
                 }
             }
             let match = transfer.value
-            guard phase == .matchmaking else { match.disconnect(); return }
-            connect(match)
+            connect(match, attempt: attempt)
         } catch {
-            phase = .idle
-            errorMessage = "Matchmaking failed: \(error.localizedDescription)"
+            matchmakingFailed("Matchmaking failed: \(error.localizedDescription)", attempt: attempt)
         }
     }
 
     func cancelMatchmaking() {
         if phase == .starting { leaveMatch(); return }
-        matchmaker?.dismiss()
-        GKMatchmaker.shared().cancel()
+        invalidateMatchmakingAttempt()
         phase = .idle
         errorMessage = nil
     }
@@ -293,6 +315,7 @@ final class TankArenaLobbyState {
     }
 
     func leaveMatch() {
+        invalidateMatchmakingAttempt()
         clearMatchResults()
         networkSession?.disconnect()
         networkSession = nil
@@ -303,6 +326,7 @@ final class TankArenaLobbyState {
     }
 
     func returnToLobby() {
+        invalidateMatchmakingAttempt()
         clearMatchResults()
         networkSession?.disconnect()
         phase = .idle
