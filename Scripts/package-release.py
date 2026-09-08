@@ -7,6 +7,7 @@ Credentials remain in Keychain; this tool accepts names and profile paths only.
 """
 import argparse,json,plistlib,shutil,subprocess,tempfile
 from pathlib import Path
+from release_metadata import project_versions, validate_versions
 p=argparse.ArgumentParser();p.add_argument('--channel',choices=['local','direct','testflight'],default='local');p.add_argument('--identity');p.add_argument('--installer-identity');p.add_argument('--profile',type=Path);p.add_argument('--notary-profile');p.add_argument('--app',type=Path);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
 root=Path(__file__).resolve().parents[1];out=a.output.resolve()
 if out.exists():raise SystemExit('Choose a new output directory; existing builds are preserved.')
@@ -17,6 +18,10 @@ def run(*args,**kwargs):return subprocess.run([str(x) for x in args],check=True,
 run(root/'Scripts/install-godot-templates.sh')
 source=(a.app or root/'DerivedData/Build/Products/Release/Incursion2.app').resolve()
 if not source.exists():raise SystemExit('Build Release first with Scripts/build-godot-app.sh.')
+try:
+    release_versions=validate_versions(source,project_versions(root))
+except ValueError as error:
+    raise SystemExit(str(error)) from error
 with tempfile.TemporaryDirectory(prefix='incursion-manifest-') as td:
     current=Path(td)/'manifest.json';run('python3',root/'Scripts/build-content-manifest.py',current)
     if json.loads(current.read_text())!=json.loads((source/'Contents/Resources/content-manifest.json').read_text()):
@@ -63,5 +68,5 @@ if a.channel=='direct':
 if a.channel=='testflight':
     run('productbuild','--component',app,'/Applications','--sign',a.installer_identity,out/'Incursion2.pkg')
 else:run('ditto','-c','-k','--keepParent',app,out/'Incursion2.zip')
-(out/'receipt.json').write_text(json.dumps({'channel':a.channel,'identity':identity,'godot':'4.7.2 release template','notarized':a.channel=='direct','game_center':a.channel=='testflight','content_manifest':json.loads((resources/'content-manifest.json').read_text())},indent=2)+'\n')
+(out/'receipt.json').write_text(json.dumps({'channel':a.channel,'identity':identity,'godot':'4.7.2 release template','notarized':a.channel=='direct','game_center':a.channel=='testflight','versions':validate_versions(app,release_versions),'content_manifest':json.loads((resources/'content-manifest.json').read_text())},indent=2)+'\n')
 print(app)
