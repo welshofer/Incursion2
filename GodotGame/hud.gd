@@ -6,6 +6,8 @@ var match_rules: Dictionary={}
 var training_guide: Label
 var restart_button: Button
 var training_active=false
+var training_lane_active=false
+var direction_cues: Control
 var health: ProgressBar
 var ready_bar: ProgressBar
 var tank_status: Label
@@ -97,6 +99,8 @@ func _ready():
 	map=TextureRect.new();root.add_child(map);map.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	map.offset_left=-180;map.offset_top=-180;map.offset_right=-20;map.offset_bottom=-20
 	map.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;map.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;map.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	direction_cues=preload("res://direction_cues.gd").new();root.add_child(direction_cues)
+	direction_cues.mouse_filter=Control.MOUSE_FILTER_IGNORE;direction_cues.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu=Control.new();root.add_child(menu);menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);menu.hide()
 	var shade=ColorRect.new();shade.color=Color(0,0,0,0.7);menu.add_child(shade);shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center=CenterContainer.new();menu.add_child(center);center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -284,10 +288,11 @@ func _input(event):
 
 func update_training(progress):
 	training_active=progress is Dictionary
+	training_lane_active=training_active and not "blind" in progress.get("completed",[])
 	restart_button.visible=training_active
 	if not training_active:training_guide.text="";return
 	var done=progress.get("completed",[])
-	var lessons={"drive":"Drive away from the start using your drive keys.","aim":"Move the mouse to turn the turret.","reload":"Fire once and watch the lower bar refill.","mine":"Drop a mine with "+bindings.title("mine")+".","capture":"Destroy the nearby pillbox to capture it.","blind":"Fire east along the road into fog: a target waits 18 tiles from the start."}
+	var lessons={"drive":"Drive away from the start using your drive keys.","aim":"Move the mouse to turn the turret.","reload":"Fire once and watch the lower bar refill.","mine":"Drop a mine with "+bindings.title("mine")+".","capture":"Destroy the nearby pillbox to capture it.","blind":"Return to the gold firing-lane marker and fire along its arrow into fog."}
 	var lines=PackedStringArray()
 	for key in lessons:
 		if not key in done:lines.append(lessons[key]);break
@@ -299,3 +304,7 @@ func update_training(progress):
 func set_host_stalled(stalled: bool):
 	connection_status.text="Waiting for host… Reconnecting automatically." if stalled else ""
 	host_leave_button.visible=stalled
+
+func update_direction_cues(camera: Camera3D, focus: Vector3):
+	direction_cues.visible=not menu.visible
+	direction_cues.update_camera(camera,focus,root.scale,training_lane_active)

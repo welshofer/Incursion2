@@ -267,6 +267,7 @@ func _process(delta):
 	for object in objects.values():
 		if object.has("pickup_tag"):object.pickup_tag.visible=object.node.position.distance_to(target)<6
 	hud.position_tank_indicators(tanks,camera)
+	hud.update_direction_cues(camera,target)
 	sync_pointer_after_window_change()
 	var aim=aim_point(pointer)
 	hud.diagnostics.text="RENDER UPDATES %d/s · TICK %d · %d×%d · WIDTH %.0f\nPOINTER %.0f, %.0f · WORLD %.2f, %.2f"%[Engine.get_frames_per_second(),frame.tick,get_viewport().size.x,get_viewport().size.y,span,pointer.x,pointer.y,aim.x,-aim.z]
