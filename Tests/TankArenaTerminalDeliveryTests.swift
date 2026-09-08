@@ -26,14 +26,16 @@ final class TankArenaTerminalDeliveryTests: XCTestCase {
 
     @MainActor
     func testInitialSendErrorRetriesAndWaitsForEveryPeer() async throws {
-        let delivery = TankArenaTerminalDelivery(retryDelay: .milliseconds(1), acknowledgmentDelay: .milliseconds(30))
+        let delivery = TankArenaTerminalDelivery(retryDelay: .milliseconds(1), acknowledgmentDelay: .seconds(2))
+        let retried = expectation(description: "Initial send error was retried")
         var sends: [String: Int] = [:]
         var result: Set<String>?
         delivery.begin(tick: 61, peers: ["a", "b"], send: { peer in
             sends[peer, default: 0] += 1
             if peer == "a", sends[peer] == 1 { throw CocoaError(.fileWriteUnknown) }
+            if peer == "a", sends[peer] == 2 { retried.fulfill() }
         }, completion: { result = $0 })
-        try await Task.sleep(for: .milliseconds(10))
+        await fulfillment(of: [retried], timeout: 1)
         XCTAssertEqual(sends["a"], 2)
         delivery.acknowledge(tick: 60, peer: "a")
         delivery.acknowledge(tick: 61, peer: "unknown")
