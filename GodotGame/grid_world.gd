@@ -24,10 +24,16 @@ static func load_map(owner, parent: Node3D, map_name: String) -> bool:
 					var node=MeshInstance3D.new();node.mesh=tool.commit()
 					node.material_override=owner.material({"color":[0.055,0.3,0.3,1] if wet else [1,1,1,1],"surface_kind":4 if wet else 0,"ground_texture":not wet,"metallic":0.35 if wet else 0})
 					node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;parent.add_child(node)
+	var cliffs=preload("res://cliff_geometry.gd").new()
+	cliffs.name="cliffs";parent.add_child(cliffs)
+	cliffs.configure(owner,cliffs.classify(data.terrain))
 	for i in 4096:
 		var node: Node3D
 		match data.terrain[i]:
-			"rock":node=owner.models.rock(i)
+			"rock":
+				if cliffs.cells.has(i):
+					node=Node3D.new();cliffs.register(i,node)
+				else:node=owner.models.rock(i)
 			"wall":node=owner.models.masonry(i)
 			"forest":node=owner.models.tree(i)
 			"barricade":
