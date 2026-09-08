@@ -27,7 +27,7 @@ def build_manifest(root: Path):
     content += runtime_files(root / "Resources")
     content += [path for path in runtime_files(root / "GodotGame")
                 if "tests" not in path.relative_to(root / "GodotGame").parts
-                and path.suffix in {".gd", ".gdshader", ".tscn", ".scn", ".tres", ".png", ".wav", ".json"}
+                and path.suffix in {".gd", ".gdshader", ".tscn", ".scn", ".tres", ".png", ".wav", ".json", ".import", ".uid"}
                 and path.name != "validation.json"]
     metadata = ["project.yml", "Incursion2.xcodeproj/project.pbxproj", "Incursion2.entitlements",
                 "GodotGame/project.godot", "GodotGame/export_presets.cfg",

@@ -16,6 +16,7 @@ class ContentFreshnessTests(unittest.TestCase):
                      "Sources/Renderer/TankArenaFogModel.swift", "Sources/App/Lobby.swift",
                      "Resources/Portrait.png", "project.yml", "Incursion2.xcodeproj/project.pbxproj",
                      "Incursion2.entitlements", "GodotGame/project.godot", "GodotGame/export_presets.cfg",
+                     "GodotGame/texture.png.import", "GodotGame/battlefield.gd.uid",
                      "Scripts/bundle-godot.sh", "Scripts/install-godot.sh",
                      "Scripts/build-content-manifest.py", "Scripts/content_manifest.py"]
             for name in files:
@@ -28,7 +29,8 @@ class ContentFreshnessTests(unittest.TestCase):
             original = build_manifest(root)
             manifest.write_text(json.dumps(original))
             for name in ["Sources/App/Lobby.swift", "Sources/Renderer/TankArenaFogModel.swift",
-                         "project.yml", "Resources/Portrait.png"]:
+                         "project.yml", "Resources/Portrait.png", "GodotGame/texture.png.import",
+                         "GodotGame/battlefield.gd.uid"]:
                 with self.subTest(name=name):
                     path = root / name
                     path.write_text("changed")
