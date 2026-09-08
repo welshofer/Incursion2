@@ -80,7 +80,7 @@ final class TankArenaLobbyState {
         networkSession?.disconnect()
         let session = TankArenaNetworkSession(match: match)
         networkSession = session
-        session.expectedCompatibility = .current(map: selectedMap)
+        session.expectedCompatibility = .current(map: selectedMap, battleLength: selectedBattleLength)
         compatibilityIssue = nil; compatiblePlayers.removeAll()
         lobbyPlayers = []
         isReady = false
@@ -106,6 +106,8 @@ final class TankArenaLobbyState {
 
     // Local player preferences
     var selectedClass: TankClass = .medium
+    private(set) var selectedBattleLength: TankArenaBattleLength = .short
+    private(set) var matchBattleLength: TankArenaBattleLength = .short
     private(set) var selectedMap: TankArenaMapSelection = .riverValley
     private(set) var matchMap: TankArenaMapSelection = .riverValley
     private(set) var compatibilityIssue: String?
@@ -188,6 +190,7 @@ final class TankArenaLobbyState {
     func startSoloMatch() {
         invalidateMatchmakingAttempt()
         matchMap = selectedMap
+        matchBattleLength = selectedBattleLength
         matchRandomSeed = UInt64.random(in: 0 ... UInt64.max)
         matchHumanPlayerIndices = [1]
         matchClassSelections = [1: selectedClass]
@@ -205,10 +208,21 @@ final class TankArenaLobbyState {
 
     func selectMap(_ map: TankArenaMapSelection) {
         guard !map.isTraining, networkSession == nil || isHost else { return }
-        selectedMap = map; isReady = false; compatibilityIssue = nil
+        selectedMap = map
+        resetReadinessForRulesChange()
+    }
+
+    func selectBattleLength(_ battleLength: TankArenaBattleLength) {
+        guard networkSession == nil || isHost, selectedBattleLength != battleLength else { return }
+        selectedBattleLength = battleLength
+        resetReadinessForRulesChange()
+    }
+
+    private func resetReadinessForRulesChange() {
+        isReady = false; compatibilityIssue = nil
         compatiblePlayers.removeAll()
         for index in lobbyPlayers.indices { lobbyPlayers[index].isReady = false }
-        networkSession?.expectedCompatibility = .current(map: map)
+        networkSession?.expectedCompatibility = .current(map: selectedMap, battleLength: selectedBattleLength)
         if isHost { broadcastLobbyUpdate() }
     }
 
@@ -297,6 +311,7 @@ final class TankArenaLobbyState {
         }
 
         matchMap = selectedMap
+        matchBattleLength = selectedBattleLength
         matchRandomSeed = seed
         matchHumanPlayerIndices = humanIndices
         matchClassSelections = classSelections
@@ -308,7 +323,7 @@ final class TankArenaLobbyState {
             humanPlayerIndices: Array(humanIndices).sorted(),
             classSelections: classSelections,
             playerIndexByGamePlayerID: session.playerIndexByGamePlayerID,
-            compatibility: .current(map: selectedMap)
+            compatibility: .current(map: selectedMap, battleLength: selectedBattleLength)
         )
         phase = .starting
         session.sendStartMatch(startMessage) { [weak self] in self?.phase = .inMatch }
@@ -381,7 +396,7 @@ final class TankArenaLobbyState {
         guard let session = networkSession else { return }
         let message = TankArenaLobbyUpdateMessage(
             players: lobbyPlayers,
-            hostGamePlayerID: session.localGamePlayerID, compatibility: .current(map: selectedMap)
+            hostGamePlayerID: session.localGamePlayerID, compatibility: .current(map: selectedMap, battleLength: selectedBattleLength)
         )
         session.sendLobbyUpdate(message)
     }
@@ -391,7 +406,7 @@ final class TankArenaLobbyState {
         let message = TankArenaLobbyReadyMessage(
             gamePlayerID: session.localGamePlayerID,
             isReady: isReady,
-            selectedClass: selectedClass, compatibility: .current(map: selectedMap)
+            selectedClass: selectedClass, compatibility: .current(map: selectedMap, battleLength: selectedBattleLength)
         )
         session.sendLobbyReady(message)
     }
@@ -463,20 +478,26 @@ final class TankArenaLobbyState {
                 return
             }
             let map = message.compatibility?.map ?? .riverValley
-            let changedMap = self.selectedMap != map
+            let battleLength = message.compatibility?.battleLength ?? .short
+            let changedRules = self.selectedMap != map || self.selectedBattleLength != battleLength
             self.selectedMap = map
-            session.expectedCompatibility = .current(map: map)
+            self.selectedBattleLength = battleLength
+            session.expectedCompatibility = .current(map: map, battleLength: battleLength)
             self.compatibilityIssue = session.expectedCompatibility.accepts(message.compatibility) ? nil : "Different game content. Install the same Incursion 2 build on every Mac before deploying."
             self.lobbyPlayers = sanitized
             self.isReady = sanitized.first { $0.gamePlayerID == session.localGamePlayerID }?.isReady ?? false
-            if changedMap { self.isReady = false; self.sendLobbyReady() }
+            if changedRules {
+                self.isReady = false
+                for index in self.lobbyPlayers.indices { self.lobbyPlayers[index].isReady = false }
+                self.sendLobbyReady()
+            }
         }
 
         session.onLobbyReadyReceived = { [weak self, weak session] message in
             guard let self, let session else { return }
             guard let playerIndex = session.playerIndexByGamePlayerID[message.gamePlayerID],
                   Self.isValidPlayerIndex(playerIndex) else { return }
-            let compatible = TankArenaCompatibility.current(map: self.selectedMap).accepts(message.compatibility)
+            let compatible = TankArenaCompatibility.current(map: self.selectedMap, battleLength: self.selectedBattleLength).accepts(message.compatibility)
             if compatible { self.compatiblePlayers.insert(message.gamePlayerID) }
             else { self.compatiblePlayers.remove(message.gamePlayerID) }
             let hostGamePlayerID = self.hostGamePlayerID(for: session)
@@ -547,6 +568,7 @@ final class TankArenaLobbyState {
 
             self.clearMatchResults()
             self.matchMap = message.compatibility?.map ?? .riverValley
+            self.matchBattleLength = message.compatibility?.battleLength ?? .short
             self.matchRandomSeed = message.randomSeed
             self.matchHumanPlayerIndices = normalizedHumanIndices
             self.matchClassSelections = normalizedClassSelections

@@ -71,10 +71,11 @@ struct TankArenaLobbyView: View {
                 .font(.system(size: 16)).lineSpacing(5).foregroundStyle(ArenaStyle.cream.opacity(0.85))
             HStack(spacing: 20) {
                 Label("64 × 64 BATTLEFIELDS", systemImage: "map")
-                Text("10 KILLS TO WIN")
-                Text("12 MIN ROUNDS")
+                Text("\(lobby.selectedBattleLength.killTarget) KILLS TO WIN")
+                Text("\(lobby.selectedBattleLength.timeLimitSeconds / 60) MIN ROUNDS")
             }.font(ArenaStyle.label(10)).tracking(1).padding(.vertical, 8)
             mapSelector
+            battleLengthSelector
             classSelector
             HStack(spacing: 12) {
                 Button { lobby.startSoloMatch() } label: {
@@ -95,6 +96,12 @@ struct TankArenaLobbyView: View {
             }.pickerStyle(.segmented).frame(width: 550).disabled(lobby.networkSession != nil && !lobby.isHost)
             Text(lobby.selectedMap.detail).font(.caption).foregroundStyle(.secondary).frame(width: 550, alignment: .leading)
         }
+    }
+
+    private var battleLengthSelector: some View {
+        Picker("Battle length", selection: Binding(get: { lobby.selectedBattleLength }, set: { lobby.selectBattleLength($0) })) {
+            ForEach(TankArenaBattleLength.allCases, id: \.self) { Text($0.title).tag($0) }
+        }.pickerStyle(.segmented).frame(width: 550).disabled(lobby.networkSession != nil && !lobby.isHost)
     }
 
     private var classSelector: some View {
@@ -150,6 +157,7 @@ struct TankArenaLobbyView: View {
                 }
             }
             mapSelector
+            battleLengthSelector
             classSelector
             HStack {
                 Button(lobby.isReady ? "UNREADY" : "I'M READY") { lobby.toggleReady() }

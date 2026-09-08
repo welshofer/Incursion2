@@ -29,6 +29,9 @@ struct TankArenaInputMessage: Codable, Sendable {
 
 // MARK: - Lobby Messages
 
+// Compatibility carries the selected battle length and exact match rules in each
+// lobby update, ready acknowledgment and start packet. Readiness is rules-specific.
+
 struct TankArenaLobbyPlayer: Codable, Equatable, Sendable {
     var gamePlayerID: String
     var displayName: String

@@ -385,6 +385,7 @@ func consume(message: Dictionary):
 	cannon_range=float(message.get("cannonRangeTiles",22))
 	artillery_range=float(message.get("artilleryRangeTiles",8));artillery_radius=float(message.get("artilleryRadiusTiles",3))
 	hud.pickup_guide=message.get("pickupGuide",{})
+	hud.match_rules=message.get("matchRules",{})
 	hud.map_name=str(message.get("map","river_valley")).replace("_"," ").to_upper()
 	hud.update_training(message.get("training"))
 	if test_resume_sent and test_first_resume_tick<0:test_first_resume_tick=int(frame.tick)

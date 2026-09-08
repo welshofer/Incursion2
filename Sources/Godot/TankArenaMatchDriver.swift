@@ -15,6 +15,7 @@ final class TankArenaMatchDriver {
     var onClientInputSent: ((TankArenaInputMessage) -> Void)?
     static let hostStallTimeout = 3.0
     let mapSelection: TankArenaMapSelection
+    let matchRules: TankArenaMatchRules
     private(set) var training = TankArenaTrainingProgress()
     var onSnapshot: ((TankArenaSnapshot) -> Void)?
     var onMatchEnded: ((TankArenaSnapshot) -> Void)?
@@ -37,9 +38,12 @@ final class TankArenaMatchDriver {
 
     init(mode: TankArenaSceneMode, localPlayerIndex: Int, classSelections: [Int: TankClass]?,
          humanPlayerIndices: Set<Int>?, randomSeed: UInt64, map: TankArenaMapSelection = .riverValley,
+         battleLength: TankArenaBattleLength = .short,
          clock: @escaping () -> Double = { CACurrentMediaTime() }) throws {
         self.clock = clock
         mapSelection = map
+        let config = map.config(battleLength: battleLength)
+        matchRules = config.rules
         self.localPlayerIndex = localPlayerIndex
         switch mode {
         case .solo: network = nil; isSolo = true; isRemoteClient = false
@@ -48,7 +52,7 @@ final class TankArenaMatchDriver {
         }
         if !isRemoteClient {
             let humans: Set<Int> = map.isTraining ? [1, 2, 3, 4] : (humanPlayerIndices ?? [1])
-            simulation = try TankArenaSimulation(config: map.config,
+            simulation = try TankArenaSimulation(config: config,
                 humanPlayerCount: humans.count, arenaWidthTiles: 64, arenaHeightTiles: 64,
                 randomSeed: randomSeed, humanPlayerIndices: humans,
                 classSelections: classSelections, battlefield: try map.makeMap(), trainingMode: map.isTraining)

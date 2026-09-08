@@ -32,9 +32,12 @@ final class IncursionAppDelegate: NSObject, NSApplicationDelegate {
                 (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any]
             }
             let normalBenchmark = ["normal", "normal-effects"].contains(config?["workload"] as? String ?? "legacy-stress")
+            guard let battleLength = TankArenaBattleLength(rawValue: config?["battleLength"] as? String ?? "short") else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
             let bridge = try GodotMatchBridge(mode: .solo, localPlayerIndex: 1,
                 classSelections: [1: .medium, 2: .light, 3: .heavy, 4: .medium], humanPlayerIndices: normalBenchmark ? [1] : [1, 2, 3, 4],
-                randomSeed: 9, map: .canyonPass, onMatchEnded: { _ in })
+                randomSeed: 9, map: .canyonPass, battleLength: battleLength, onMatchEnded: { _ in })
             benchmarkBridge = bridge; bridge.onLeave = { NSApp.terminate(nil) }
             try bridge.start(benchmarkOutput: args[index + 1], normalBenchmark: normalBenchmark)
         } catch {

@@ -2,6 +2,7 @@ extends CanvasLayer
 var root: Control
 var score: Label
 var map_name="RIVER VALLEY"
+var match_rules: Dictionary={}
 var training_guide: Label
 var restart_button: Button
 var training_active=false
@@ -165,7 +166,7 @@ func save_settings() -> Error:
 func update_frame(snapshot: Dictionary, player: int, terrain: Array, fog: PackedByteArray):
 	var seconds=max(0,int(snapshot.matchTimerSeconds));var standings=""
 	for s in snapshot.scores: standings+="   %s %d" % ["YOU" if int(s.playerIndex)==player else "P%d"%int(s.playerIndex),s.kills]
-	score.text="INCURSION 2  /  %s        %02d:%02d\nFIRST TO 10 %s" % [map_name,seconds/60,seconds%60,standings]
+	score.text="INCURSION 2  /  %s        %02d:%02d\nFIRST TO %d %s" % [map_name,seconds/60,seconds%60,int(match_rules.get("killTarget",10)),standings]
 	if training_active:score.text="TRAINING RANGE  /  NO TIME LIMIT\n"+training_guide.text.split("\n")[0]
 	for tank in snapshot.tanks:
 		if int(tank.playerIndex)!=player:continue

@@ -19,6 +19,7 @@ struct GodotFrame: Encodable {
     let version = 1
     var map: TankArenaMapSelection = .riverValley
     var training: TankArenaTrainingProgress? = nil
+    var matchRules: TankArenaMatchRules = TankArenaMapSelection.riverValley.config.rules
     var localPlayer: Int
     var solo: Bool
     var snapshot: TankArenaSnapshot
@@ -79,9 +80,10 @@ final class GodotMatchBridge {
 
     init(mode: TankArenaSceneMode, localPlayerIndex: Int, classSelections: [Int: TankClass]?,
          humanPlayerIndices: Set<Int>?, randomSeed: UInt64, map: TankArenaMapSelection = .riverValley,
+         battleLength: TankArenaBattleLength = .short,
          onMatchEnded: @escaping (TankArenaSnapshot) -> Void) throws {
         driver = try TankArenaMatchDriver(mode: mode, localPlayerIndex: localPlayerIndex,
-            classSelections: classSelections, humanPlayerIndices: humanPlayerIndices, randomSeed: randomSeed, map: map)
+            classSelections: classSelections, humanPlayerIndices: humanPlayerIndices, randomSeed: randomSeed, map: map, battleLength: battleLength)
         driver.onRemoteHostStalled = { [weak self] stalled in
             guard let self else { return }
             status = stalled ? "Waiting for host…" : "Battlefield active"
@@ -302,7 +304,7 @@ final class GodotMatchBridge {
         var mask = Data(count: terrain.count)
         for i in terrain.indices { mask[i] = fog.visibleTileIndices.contains(i) ? 0 : (fog.discoveredTileIndices.contains(i) ? 174 : 255) }
         snapshot.terrain = [] // Static/remembered terrain is sent only when it changes.
-        let frame = GodotFrame(map: driver.mapSelection, training: driver.mapSelection.isTraining ? driver.training : nil, localPlayer: driver.localPlayerIndex, solo: driver.isSolo, snapshot: snapshot,
+        let frame = GodotFrame(map: driver.mapSelection, training: driver.mapSelection.isTraining ? driver.training : nil, matchRules: driver.matchRules, localPlayer: driver.localPlayerIndex, solo: driver.isSolo, snapshot: snapshot,
             terrain: forcePending || terrain != sentTerrain ? terrain : nil, fog: forcePending || mask != sentMask ? mask : nil,
             pillboxMemory: fog.rememberedPillboxes.values.sorted { $0.id < $1.id })
         guard var data = try? JSONEncoder().encode(frame) else { return }
