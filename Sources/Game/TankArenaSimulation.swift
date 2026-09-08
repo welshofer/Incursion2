@@ -65,6 +65,15 @@ final class TankArenaSimulation {
     var currentTick: Int { tickValue }
     var hasTerrainChangesThisTick: Bool { !terrainChangesByTileIndexThisTick.isEmpty }
 
+    // Value-semantic storage is shared until each recipient applies its own restrictions.
+    // Every public operation that changes current state invalidates this cache, even
+    // when the tick does not change (restore/admin operations).
+    private var commonSnapshotCache: TankArenaSnapshot?
+    #if DEBUG
+    private(set) var commonSnapshotBuildCount = 0
+    private(set) var diagnosticChecksumBuildCount = 0
+    #endif
+
     private var tickValue = 0
     private var winnerPlayerIndex: Int?
 
@@ -189,8 +198,20 @@ final class TankArenaSimulation {
     }
 
     func snapshot(forPlayerIndex playerIndex: Int = 1) -> TankArenaSnapshot {
-        let checksum = computeStateChecksum()
-        let ghosts = buildGhostPositions(forPlayerIndex: playerIndex)
+        var view = commonSnapshot()
+        view.stateChecksum = computeStateChecksum()
+        view.randomState = randomState
+        view.mines = view.mines.filter { $0.ownerPlayerIndex == playerIndex }
+        view.lastKnownEnemyPositions = buildGhostPositions(forPlayerIndex: playerIndex)
+        return view
+    }
+
+    private func commonSnapshot() -> TankArenaSnapshot {
+        if let commonSnapshotCache { return commonSnapshotCache }
+        #if DEBUG
+        commonSnapshotBuildCount += 1
+        #endif
+        let sortedTanks = tanksByPlayerIndex.values.sorted { $0.playerIndex < $1.playerIndex }
         var reloadProgress: [Int: Double] = [:]
         for (playerIndex, tank) in tanksByPlayerIndex {
             guard let tuning = config.classTuning[tank.tankClass] else { continue }
@@ -202,38 +223,42 @@ final class TankArenaSimulation {
             }
         }
 
-        return TankArenaSnapshot(
+        let common = TankArenaSnapshot(
             tick: tickValue,
             elapsedSeconds: Double(tickValue) / Double(ticksPerSecond),
             matchTimerSeconds: max(0, Double(config.rules.timeLimitSeconds) - (Double(tickValue) / Double(ticksPerSecond))),
-            stateChecksum: checksum,
-            randomState: randomState,
+            stateChecksum: 0,
+            randomState: 0,
             arenaSize: arenaSize,
             terrain: terrain,
             visibleTileIndicesByPlayer: cachedVisibleTileIndicesByPlayer(),
             players: players,
-            tanks: tanksByPlayerIndex.values.sorted { $0.playerIndex < $1.playerIndex },
+            tanks: sortedTanks,
             projectiles: projectiles.sorted { $0.id < $1.id },
             impacts: impacts.sorted { $0.id < $1.id },
             pickups: pickups.sorted { $0.id < $1.id },
-            mines: minesForPlayer(playerIndex),
+            mines: mines.sorted { $0.id < $1.id },
             winnerPlayerIndex: winnerPlayerIndex,
-            lastKnownEnemyPositions: ghosts,
+            lastKnownEnemyPositions: [],
             damageEvents: damageEventsThisTick,
             smokeClouds: smokeClouds,
             radarPings: radarPings,
             artilleryStrikes: artilleryStrikes,
             pillboxes: pillboxes.sorted { $0.id < $1.id },
             reloadProgressByPlayerIndex: reloadProgress,
-            scores: tanksByPlayerIndex.values.sorted { $0.playerIndex < $1.playerIndex }.map {
+            scores: sortedTanks.map {
                 TankArenaScore(playerIndex: $0.playerIndex, kills: $0.kills, deaths: $0.deaths)
             }
         )
+        commonSnapshotCache = common
+        return common
     }
 
     /// Only this view is sent to players. The full snapshot remains available for simulation diagnostics.
     func playerSnapshot(forPlayerIndex playerIndex: Int) -> TankArenaSnapshot {
-        var view = snapshot(forPlayerIndex: playerIndex)
+        var view = commonSnapshot()
+        view.mines = view.mines.filter { $0.ownerPlayerIndex == playerIndex }
+        view.lastKnownEnemyPositions = buildGhostPositions(forPlayerIndex: playerIndex)
         let visible = Set(view.visibleTileIndicesByPlayer[playerIndex] ?? [])
         func sees(_ point: TankArenaVector2) -> Bool {
             guard let cell = tileCoordinate(for: point) else { return false }
@@ -289,7 +314,7 @@ final class TankArenaSimulation {
               listener.respawnTicksRemaining == 0 else { return [] }
         let radius = 12.0
         var sectors: [Int: TankArenaEngineSound] = [:]
-        for tank in tanksByPlayerIndex.values.sorted(by: { $0.playerIndex < $1.playerIndex })
+        for tank in commonSnapshot().tanks
             where tank.playerIndex != playerIndex && tank.health > 0 && tank.respawnTicksRemaining == 0 {
             let offset = tank.position - listener.position
             guard offset.length < radius else { continue }
@@ -306,6 +331,7 @@ final class TankArenaSimulation {
     }
 
     func convertPlayerToBot(_ playerIndex: Int) {
+        commonSnapshotCache = nil
         players[playerIndex] = .bot
         if var tank = tanksByPlayerIndex[playerIndex] {
             tank.playerKind = .bot
@@ -380,6 +406,7 @@ final class TankArenaSimulation {
     func advanceTick() {
         guard winnerPlayerIndex == nil else { return }
 
+        commonSnapshotCache = nil
         tickValue += 1
         damageEventsThisTick.removeAll(keepingCapacity: true)
         terrainChangesByTileIndexThisTick.removeAll(keepingCapacity: true)
@@ -413,12 +440,6 @@ final class TankArenaSimulation {
         terrainChangesByTileIndexThisTick
             .map { TankArenaTileChange(tileIndex: $0.key, tileType: $0.value) }
             .sorted { $0.tileIndex < $1.tileIndex }
-    }
-
-    private func minesForPlayer(_ playerIndex: Int) -> [TankArenaMineState] {
-        mines
-            .filter { $0.ownerPlayerIndex == playerIndex }
-            .sorted { $0.id < $1.id }
     }
 
     // MARK: - Initialization
@@ -1799,6 +1820,9 @@ final class TankArenaSimulation {
     // MARK: - State Management & Rollback
 
     func computeStateChecksum() -> Int {
+        #if DEBUG
+        diagnosticChecksumBuildCount += 1
+        #endif
         var hasher = TankArenaStateHasher()
         hasher.combine(tickValue)
         hasher.combine(randomState)
@@ -1833,6 +1857,7 @@ final class TankArenaSimulation {
     }
 
     func restoreState(from snapshot: TankArenaSnapshot) {
+        commonSnapshotCache = nil
         self.tickValue = snapshot.tick
         self.winnerPlayerIndex = snapshot.winnerPlayerIndex
         self.terrain = snapshot.terrain
