@@ -12,6 +12,7 @@ var gun_status: Label
 var equipment: Label
 var map: TextureRect
 var connection_status: Label
+var host_leave_button: Button
 var map_base: Image
 var map_terrain: Array=[]
 var map_fog=PackedByteArray()
@@ -66,6 +67,8 @@ func _ready():
 	tank_layer=Control.new();tank_layer.mouse_filter=Control.MOUSE_FILTER_IGNORE;root.add_child(tank_layer)
 	tank_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	connection_status=label("",15);root.add_child(connection_status);connection_status.position=Vector2(20,90)
+	host_leave_button=Button.new();host_leave_button.text="LEAVE MATCH";root.add_child(host_leave_button);host_leave_button.position=Vector2(20,120);host_leave_button.hide()
+	host_leave_button.pressed.connect(func():leave_requested.emit())
 	diagnostics=label("",12);root.add_child(diagnostics);diagnostics.position=Vector2(20,110);diagnostics.hide();diagnostics.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var top=panel();root.add_child(top);top.position=Vector2(20,20)
 	score=label("INCURSION 2   /   RIVER VALLEY\nConnecting to your match…",18);top.add_child(score)
@@ -267,3 +270,7 @@ func update_training(progress):
 	lines.append("%d / 6 completed · Targets never fire back."%done.size())
 	for key in lessons:lines.append(("✓ " if key in done else "○ ")+lessons[key])
 	training_guide.text="\n".join(lines)
+
+func set_host_stalled(stalled: bool):
+	connection_status.text="Waiting for host… Reconnecting automatically." if stalled else ""
+	host_leave_button.visible=stalled

@@ -9,6 +9,7 @@ struct GodotCommand: Decodable {
     var token: String?
     var version: Int?
     var input: TankArenaInputState?
+    var inputGeneration: Int?
     var focused: Bool?
     var paused: Bool?
 }
@@ -81,6 +82,11 @@ final class GodotMatchBridge {
          onMatchEnded: @escaping (TankArenaSnapshot) -> Void) throws {
         driver = try TankArenaMatchDriver(mode: mode, localPlayerIndex: localPlayerIndex,
             classSelections: classSelections, humanPlayerIndices: humanPlayerIndices, randomSeed: randomSeed, map: map)
+        driver.onRemoteHostStalled = { [weak self] stalled in
+            guard let self else { return }
+            status = stalled ? "Waiting for host…" : "Battlefield active"
+            sendHostStatus(stalled)
+        }
         driver.onMatchEnded = onMatchEnded
         driver.onSnapshot = { [weak self] snapshot in
             guard let self else { return }
@@ -221,6 +227,12 @@ final class GodotMatchBridge {
         }
     }
 
+    private func sendHostStatus(_ stalled: Bool) {
+        guard authenticated, !stopped, let connection else { return }
+        let message = "{\"type\":\"hostStatus\",\"stalled\":\(stalled),\"inputGeneration\":\(driver.inputGeneration)}\n"
+        connection.send(content: Data(message.utf8), completion: .idempotent)
+    }
+
     private func checkHeartbeat() {
         guard authenticated, !stopped, let connection else { return }
         let now = CACurrentMediaTime()
@@ -259,6 +271,7 @@ final class GodotMatchBridge {
             lastHeartbeat = CACurrentMediaTime(); heartbeatSent = lastHeartbeat
             driver.ready = true
             if let snapshot = driver.latest { fog.ingest(snapshot, playerIndex: driver.localPlayerIndex) }
+            sendHostStatus(driver.remoteHostStalled)
             sendSnapshot(force: true)
             return
         }
@@ -267,7 +280,7 @@ final class GodotMatchBridge {
         case "input":
             if let input = command.input, input.throttle.isFinite, input.hullTurn.isFinite,
                input.turretTurn.isFinite, input.aim.x.isFinite, input.aim.y.isFinite {
-                driver.setInput(input)
+                driver.setRendererInput(input, generation: command.inputGeneration)
             }
         case "activity":
             driver.focused = command.focused ?? true; driver.paused = command.paused ?? false

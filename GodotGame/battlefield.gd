@@ -14,6 +14,8 @@ var received_at=0.0
 var heartbeat_at=0.0
 var last_poll_at=0.0
 var connection_stale=false
+var remote_host_stalled=false
+var input_generation=0
 var inspecting=false
 var cannon_range=22.0
 var artillery_range=8.0
@@ -154,16 +156,28 @@ func network_poll():
 		var message=JSON.parse_string(buffer.slice(0,newline).get_string_from_utf8())
 		buffer=buffer.slice(newline+1)
 		if message is Dictionary and message.get("type")=="frame" and int(message.get("version",0))==1:consume(message)
+		elif message is Dictionary and message.get("type")=="hostStatus":set_host_stalled(bool(message.get("stalled",false)),int(message.get("inputGeneration",0)))
 		elif message is Dictionary and message.get("type")=="activate":restore_window()
 		elif message is Dictionary and message.get("type")=="ping":
 			heartbeat_at=time;send({"type":"pong"});heartbeat_pongs+=1
 		newline=buffer.find(10)
+	update_connection_status(time)
+	if hello_sent and time-heartbeat_at>12:leave()
+
+func update_connection_status(time: float):
 	connection_stale=hello_sent and time-heartbeat_at>4
 	if connection_stale:
 		fire_pressed=false;ability_pressed=false;mine_pressed=false
 		hud.connection_status.text="Waiting for match connection…"
+	elif remote_host_stalled:hud.connection_status.text="Waiting for host… Reconnecting automatically."
 	else:hud.connection_status.text=""
-	if hello_sent and time-heartbeat_at>12:leave()
+
+func set_host_stalled(value: bool, generation: int=0):
+	input_generation=generation
+	remote_host_stalled=value
+	fire_pressed=false;ability_pressed=false;mine_pressed=false;requested_target=null
+	artillery_aim=false;suppress_fire=true
+	hud.set_host_stalled(value)
 
 func set_activity(value: bool):
 	if benchmark!=null:value=true
@@ -278,6 +292,9 @@ func restore_window():
 	get_window().grab_focus()
 
 func send_input(aim: Vector3):
+	if remote_host_stalled:
+		fire_pressed=false;ability_pressed=false;mine_pressed=false;requested_target=null
+		return
 	var local={}
 	for t in frame.tanks:
 		if int(t.playerIndex)==player:local=t
@@ -293,7 +310,7 @@ func send_input(aim: Vector3):
 		var t=now()-test_start;throttle=1 if t<2.0 else 0;turn=1 if t>=2 and t<3 else 0
 		firing=t>3 and t<4
 		ability_pressed=t>3 and t<3.2;mine_pressed=t>3 and t<3.2
-	send({"type":"input","input":{"move":{"x":0,"y":0},"aim":{"x":direction.x,"y":direction.y},"throttle":throttle,"hullTurn":turn,"turretTurn":turret,"firing":firing,"abilityActivated":ability_pressed,"dropMine":mine_pressed,"abilityTarget":requested_target}})
+	send({"type":"input","inputGeneration":input_generation,"input":{"move":{"x":0,"y":0},"aim":{"x":direction.x,"y":direction.y},"throttle":throttle,"hullTurn":turn,"turretTurn":turret,"firing":firing,"abilityActivated":ability_pressed,"dropMine":mine_pressed,"abilityTarget":requested_target}})
 	fire_pressed=false;ability_pressed=false;mine_pressed=false;requested_target=null
 
 func _input(event):
@@ -303,6 +320,7 @@ func _input(event):
 		pointer_window_rect=Rect2i(get_window().position,get_window().size)
 
 func _unhandled_input(event):
+	if remote_host_stalled and not (event is InputEventKey and event.physical_keycode==KEY_ESCAPE):return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode==KEY_ESCAPE:
 			if artillery_aim:artillery_aim=false
