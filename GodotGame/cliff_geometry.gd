@@ -29,8 +29,14 @@ static func classify(terrain: Array) -> Dictionary:
 
 func configure(owner, cliff_cells: Dictionary):
 	cells=cliff_cells
-	top_material=owner.material({"color":[1.02,0.99,0.83,1],"surface_kind":2,"roughness":0.94})
-	side_material=owner.material({"color":[0.67,0.61,0.49,1],"surface_kind":2,"roughness":0.98})
+	top_material=stone_material(owner.fog_texture,true)
+	side_material=stone_material(owner.fog_texture,false)
+
+func stone_material(fog: Texture2D, top: bool) -> ShaderMaterial:
+	var material=ShaderMaterial.new();material.shader=preload("res://cliff.gdshader")
+	material.set_shader_parameter("fog_mask",fog)
+	material.set_shader_parameter("top_surface",top)
+	return material
 
 func register(index: int, proxy: Node3D):
 	proxies[index]=proxy
@@ -51,8 +57,8 @@ func summit(x: int, y: int) -> Vector3:
 		for dx in [-1,0]:
 			if has_cell(x+dx,y+dy):inward+=Vector2(dx+0.5,dy+0.5);count+=1
 	if count>=3:inward=Vector2.ZERO
-	inward=inward.normalized()*0.16
-	return Vector3(x+inward.x,1.65+0.22*sin(x*0.43+y*0.21)+0.12*cos(y*0.71-x*0.17),-y-inward.y)
+	inward=inward.normalized()*(0.12+0.12*(0.5+0.5*sin(x*1.73+y*0.97)))
+	return Vector3(x+inward.x,1.65+0.30*sin(x*0.43+y*0.21)+0.12*cos(y*0.71-x*0.17),-y-inward.y)
 
 static func triangle(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3):
 	tool.set_normal((c-a).cross(b-a).normalized())
