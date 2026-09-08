@@ -2536,31 +2536,49 @@ Initial wave: REL-1 (network/driver), STAB-4 (pathfinding/simulation), ATTR-1 (c
 | ID | Item | Status | Evidence / commit |
 |---|---|---|---|
 | PERF-1 | Measure a normal long match at real display sizes | pending | — |
-| PERF-2 | Reuse common snapshot work across recipients | pending | — |
+| PERF-2 | Reuse common snapshot work across recipients | implemented; reviewed | dac3d89; 86 worker tests, recipient baseline preserved; CPU observation only |
 | PERF-3 | Reuse visibility across unchanged simulation ticks | pending | — |
-| PERF-4 | Keep lobby key art out of repeated image construction | pending | — |
-| FUNC-1 | Complete the first signed two-Mac friends match | pending | — |
+| PERF-4 | Keep lobby key art out of repeated image construction | implemented; review / visual pending | c7ad22e; shared decoded key art; native build passed |
+| FUNC-1 | Complete the first signed two-Mac friends match | blocked externally | User: second Mac/account not ready; finish available work |
 | FUNC-2 | Let the host choose longer battle rules | pending | — |
 | FUNC-3 | Teach bots to contest pillboxes and hold ground | pending | — |
 | FUNC-4 | Add class-ability practice to training | pending | — |
 | STAB-1 | Project artillery onto the ground under the cursor | pending | — |
-| STAB-2 | Make release version numbers follow build settings | pending | — |
+| STAB-2 | Make release version numbers follow build settings | implemented; reviewed | 88e6b18; version fixture tests and actual Debug bundle values |
 | STAB-3 | Classify visible armor impacts without private damage events | pending | — |
-| STAB-4 | Make bot paths respect the tank's hull clearance | pending | — |
-| REL-1 | Deliver the final match result reliably on every tick | pending | — |
+| STAB-4 | Make bot paths respect the tank's hull clearance | implemented; reviewed | 09d5557; all classes navigate two tight bends |
+| REL-1 | Deliver the final match result reliably on every tick | implemented; reviewed | 5c789fc; parity, delivery/ACK failure, duplicate and deadline coverage |
 | REL-2 | Detect a stalled remote host independently of the renderer | pending | — |
-| REL-3 | Reject stale matchmaking results after cancel and retry | pending | — |
-| REL-4 | Include all active native code in release freshness checks | pending | — |
+| REL-3 | Reject stale matchmaking results after cancel and retry | implemented; review pending | 1c112ee; 85 native tests, including two cancellation/replacement tests |
+| REL-4 | Include all active native code in release freshness checks | implemented; reviewed | 5bd4727 + 4b5b6c7; active native / import / UID changes reject stale apps |
 | REL-5 | Keep failed settings saves visible until resolved | pending | — |
 | SEC-1 | Bound peer traffic before decompression and actor queuing | pending | — |
 | USE-1 | Show the player's remapped controls in the lobby | pending | — |
 | USE-2 | Show weapons as unavailable while the tank is destroyed | pending | — |
 | USE-3 | Give training directions a visible compass reference | pending | — |
 | USE-4 | Distinguish local test builds from Game Center friends builds | pending | — |
-| ATTR-1 | Build coherent cliff faces from contiguous rock terrain | pending | — |
+| ATTR-1 | Build coherent cliff faces from contiguous rock terrain | implemented; reviewed; visually inspected | 9cdd1f3 + 24f1d50; cliff/runtime checks, Metal renders at spans 48 and 26 |
 | ATTR-2 | Give cannon fire visible recoil and recovery | pending | — |
 | ATTR-3 | Replace block barricades with readable cover assets | pending | — |
 | ATTR-4 | Give tank armor authored surface detail | pending | — |
 | ATTR-5 | Show the actual 3D tanks in class selection | pending | — |
 
-External acceptance dependencies: a second Mac/account, signed TestFlight installation, mainstream-Mac/energy/display-presentation measurements remain unverified. An asynchronous readiness question is pending; no blocked dependency is treated as passed.
+External acceptance dependencies: a second Mac/account, signed TestFlight installation, mainstream-Mac/energy/display-presentation measurements remain unverified. The user confirmed the second Mac/account is not ready and instructed us to finish available work. No blocked dependency is treated as passed.
+
+### Wave 1 — delivery, navigation, cliffs and release metadata
+
+Integrated REL-1 first (`5c789fc`), then STAB-2 (`88e6b18`), ATTR-1 (`9cdd1f3`) and STAB-4 (`09d5557`). Worker model requests were `gpt-6-astra`; executor self-report was inherited/unknown where runtime identity was unavailable. Independent fixed-range reviews requested `gpt-5.6-sol` and approved REL-1/STAB-2 and ATTR-1/STAB-4 separately. Root re-read the driver terminal path, restricted peer sends, continuous swept-circle clearance, exact-endpoint/radius/revision cache, and cliff proxy/chunk lifecycle.
+
+Combined Xcode build/test: **83 tests, 0 failures**, `Benchmarks/.verification/burndown-wave-1-tests.log`, exit 0. Godot runtime: `{"failures":[],"runtime_checks_passed":true}`. Cliff checks: Canyon 502 cells / 16 chunks / 32 surfaces; Training 252 / 12 / 24, failures empty. Python release metadata: 2 tests, OK. Lint N/A (unconfigured). `git diff --check` passed.
+
+Visual gate initially rejected the shared stone atlas's bright speckle. ATTR-1 follow-up `24f1d50` uses a dedicated matte world-space cliff shader with low-frequency strata. Real Metal PNGs were rendered and inspected at identical span 48 and closer span 26. Continuous raised ridges and crossings are readable; this is a terrain geometry/material improvement, not a claim that all art now matches the reference. Local screenshots: `Benchmarks/.verification/worktrees/attr-1/Benchmarks/.verification/cliffs-before-material.png`, `cliffs-after.png`, `cliffs-after-close.png`. Initial relative-script-path render failed; corrected absolute-path render succeeded. Earlier headless screenshot attempts did not produce images and are not visual evidence.
+
+Final combined native rerun after cliff material integration: **83 tests, 0 failures**, `Benchmarks/.verification/burndown-wave-1-final-tests.log`, exit 0. Root inspected `GodotGame/cliff.gdshader:14–38`, `cliff_geometry.gd:30–61`; independent follow-up review approved. Source proof for STAB-4: `TankArenaPathfinding.swift:121` checks swept hull clearance on each A* edge; smoothing and waypoint advancement use the same rule; runtime clearance is the larger of class hull and physics radius. Source proof for REL-1: `TankArenaMatchDriver.swift:125–143` routes any winning tick through terminal delivery before completion; `TankArenaNetworkSession.swift:177–196` sends each player's restricted result separately.
+
+### Packaging and subsequent independent work
+
+REL-4 root implementation `5bd4727` adds shared `Scripts/content_manifest.py`, called by both the build manifest writer and packaging's pre-staging validator. The independent reviewer requested inclusion of Godot `.import` and `.uid` sidecars; `4b5b6c7` added them and stale-app mutations for each. Re-review approved. Four Python tests pass, covering native UI, fog code, resources, project settings, sidecars, missing manifest, version increments, and documentation/cache exclusions. Rules compatibility remains separately defined. Root re-read `content_manifest.py:23–48` and packaging's `validate_content(root, source)` call.
+
+PERF-2 integrated `dac3d89`; independent review approved. Worker full suite: **86 tests, 0 failures**, Godot runtime green. Four recipients across eight ticks retain baseline encoded-view SHA256 `14fa70d2a2976f598d291d18493dc7d21c93c0810bf4957f49d0cc98d3e1d82c`. 8,000 render views build shared state once and invoke zero diagnostic hashes. Single Debug process-CPU samples: 1.640956 s before, 1.605836 s after. This small single-sample difference is not an established speedup. Allocations were not measured. Root re-read `TankArenaSimulation.swift:200–291` and mutation-boundary invalidations.
+
+PERF-4 `c7ad22e` and REL-3 `1c112ee` were implemented inline while independent workers handled host stalls and cover art. Native combined run for these inline changes: **85 tests, 0 failures**, `Benchmarks/.verification/burndown-rel-3-tests.log`; Godot runtime and cliff checks passed. Their review is in progress. A REL-1 retry test intermittently failed under concurrent build load because it assumed a scheduled retry ran within 10 ms; the pending correction waits for the retry callback with a bounded timeout while keeping retry-count and cancellation assertions.
