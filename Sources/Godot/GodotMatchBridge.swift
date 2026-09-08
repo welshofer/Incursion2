@@ -95,9 +95,9 @@ final class GodotMatchBridge {
         }
     }
 
-    func start(headless: Bool = false, testOutput: String? = nil, benchmarkOutput: String? = nil) throws {
+    func start(headless: Bool = false, testOutput: String? = nil, benchmarkOutput: String? = nil, normalBenchmark: Bool = false) throws {
         self.benchmarkOutput = benchmarkOutput
-        if benchmarkOutput != nil { driver.prepareBenchmark() }
+        if benchmarkOutput != nil && !normalBenchmark { driver.prepareBenchmark() }
         guard listener == nil, !stopped else { return }
         terminationObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.stop() }
