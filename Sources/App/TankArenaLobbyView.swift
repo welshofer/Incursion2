@@ -4,11 +4,15 @@ struct TankArenaLobbyView: View {
     @Bindable var lobby: TankArenaLobbyState
     let gameCenterManager: GameCenterManager
 
+    // Authentication/readiness updates and window resizes reuse one decoded resource.
+    private static let keyArt: NSImage? = Bundle.main.url(
+        forResource: "keyart", withExtension: "png", subdirectory: "TankArena/Revival"
+    ).flatMap { NSImage(contentsOf: $0) }
+
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                if let url = Bundle.main.url(forResource: "keyart", withExtension: "png", subdirectory: "TankArena/Revival"),
-                   let image = NSImage(contentsOf: url) {
+                if let image = Self.keyArt {
                     Image(nsImage: image).resizable().scaledToFill()
                         .frame(width: geometry.size.width, height: geometry.size.height).clipped()
                 }
