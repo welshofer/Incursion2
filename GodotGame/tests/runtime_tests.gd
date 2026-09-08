@@ -48,6 +48,8 @@ func run():
 	check(hud.restart_button.visible,"Training restart unavailable")
 	check(hud.training_guide.text.contains("Drive away"),"First training lesson missing")
 	hud.update_training({"completed":["drive","aim","reload","mine","capture","blind"]})
+	check(not hud.training_guide.text.begins_with("TRAINING COMPLETE"),"Core actions alone must not finish ability training")
+	hud.update_training({"completed":["drive","aim","reload","mine","capture","blind","radar","abilityCooldown"]})
 	check(hud.training_guide.text.begins_with("TRAINING COMPLETE"),"Training completion missing")
 	hud.free()
 	for map_name in ["canyon_pass","training_ground"]:

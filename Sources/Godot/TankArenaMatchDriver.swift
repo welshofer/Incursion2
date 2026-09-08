@@ -96,6 +96,13 @@ final class TankArenaMatchDriver {
         setInput(next, at: clock())
     }
 
+    func observeTrainingLesson(_ action: String, generation: Int?) {
+        guard mapSelection.isTraining, ready, focused, !paused,
+              (generation ?? 0) == inputGeneration,
+              let tank = latest?.tanks.first(where: { $0.playerIndex == localPlayerIndex }) else { return }
+        training.observeLessonAction(action, tank: tank)
+    }
+
     func clearInput() { input = .idle }
 
     private func updateRemoteHostState(at time: Double) {

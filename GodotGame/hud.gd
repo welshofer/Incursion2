@@ -286,18 +286,31 @@ func _input(event):
 	waiting_binding="";update_hints()
 	binding_status.text="Control saved." if save_settings()==OK else "Control active for this match. Retry saving below."
 
-func update_training(progress):
+func update_training(progress,tank_class: String="medium"):
 	training_active=progress is Dictionary
 	training_lane_active=training_active and not "blind" in progress.get("completed",[])
 	restart_button.visible=training_active
 	if not training_active:training_guide.text="";return
 	var done=progress.get("completed",[])
 	var lessons={"drive":"Drive away from the start using your drive keys.","aim":"Move the mouse to turn the turret.","reload":"Fire once and watch the lower bar refill.","mine":"Drop a mine with "+bindings.title("mine")+".","capture":"Destroy the nearby pillbox to capture it.","blind":"Return to the gold firing-lane marker and fire along its arrow into fog."}
+	var ability_key=bindings.title("ability")
+	match tank_class:
+		"light":lessons["smoke"]="Press %s to release smoke around your tank. Watch the cloud obscure sight, then fade."%ability_key
+		"medium":lessons["radar"]="Drive east a few tiles from the gold marker, then press %s. Watch radar reveal the stationary target within 15 tiles."%ability_key
+		"heavy":
+			lessons["artilleryPreview"]="Point at open ground nearby and press %s to preview artillery. The gold circle shows the blast area."%ability_key
+			lessons["artilleryCancel"]="Cancel the preview with Escape or right-click. No shot or cooldown is spent."
+			lessons["artilleryConfirm"]="Press %s again, aim at open ground 4–8 tiles away, then click to confirm. Watch the delayed blast; stay outside the circle."%ability_key
+			lessons["artillery"]="Launch a valid artillery strike and watch the marked blast area."
+	lessons["abilityCooldown"]="Watch your ability countdown reach READY before using it again."
 	var lines=PackedStringArray()
 	for key in lessons:
 		if not key in done:lines.append(lessons[key]);break
 	if lines.is_empty():lines.append("TRAINING COMPLETE · Explore, practice, or restart from this menu.")
-	lines.append("%d / 6 completed · Targets never fire back."%done.size())
+	var completed_count=0
+	for key in lessons:
+		if key in done:completed_count+=1
+	lines.append("%d / %d completed · Targets never fire back."%[completed_count,lessons.size()])
 	for key in lessons:lines.append(("✓ " if key in done else "○ ")+lessons[key])
 	training_guide.text="\n".join(lines)
 

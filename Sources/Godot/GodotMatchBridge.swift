@@ -12,6 +12,7 @@ struct GodotCommand: Decodable {
     var inputGeneration: Int?
     var focused: Bool?
     var paused: Bool?
+    var lessonAction: String?
 }
 
 struct GodotFrame: Encodable {
@@ -284,6 +285,8 @@ final class GodotMatchBridge {
                input.turretTurn.isFinite, input.aim.x.isFinite, input.aim.y.isFinite {
                 driver.setRendererInput(input, generation: command.inputGeneration)
             }
+        case "trainingLesson":
+            if let action = command.lessonAction { driver.observeTrainingLesson(action, generation: command.inputGeneration) }
         case "activity":
             driver.focused = command.focused ?? true; driver.paused = command.paused ?? false
             driver.clearInput()

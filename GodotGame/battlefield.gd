@@ -21,6 +21,7 @@ var cannon_range=22.0
 var artillery_range=8.0
 var artillery_radius=3.0
 var artillery_aim=false
+var training_preview_reported=false
 var artillery_preview: Node3D
 var requested_target=null
 var suppress_fire=false
@@ -347,7 +348,7 @@ func _unhandled_input(event):
 	if remote_host_stalled and not (event is InputEventKey and event.physical_keycode==KEY_ESCAPE):return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode==KEY_ESCAPE:
-			if artillery_aim:artillery_aim=false
+			if artillery_aim:cancel_artillery()
 			else:hud.toggle_pause()
 		elif event.physical_keycode==KEY_F3:hud.diagnostics.visible=not hud.diagnostics.visible
 		elif hud.bindings.event_is(event,"inspect") and not paused:
@@ -356,7 +357,9 @@ func _unhandled_input(event):
 		elif hud.bindings.event_is(event,"ability") and not paused and not inspecting:
 			for state in frame.get("tanks",[]):
 				if int(state.playerIndex)==player and frame_logic.is_alive(state) and state.abilityCooldownTicksRemaining<=0:
-					if state.tankClass=="heavy":artillery_aim=not artillery_aim
+					if state.tankClass=="heavy":
+						if artillery_aim:cancel_artillery()
+						else:artillery_aim=true;training_preview_reported=false
 					else:ability_pressed=true
 		elif hud.bindings.event_is(event,"mine") and not paused and not inspecting:mine_pressed=true
 		elif hud.bindings.event_is(event,"fire") and not paused and not inspecting:
@@ -366,9 +369,16 @@ func _unhandled_input(event):
 		if event.button_index==MOUSE_BUTTON_LEFT and not inspecting:
 			if artillery_aim:confirm_artillery()
 			else:fire_pressed=true
-		elif event.button_index==MOUSE_BUTTON_RIGHT:artillery_aim=false
+		elif event.button_index==MOUSE_BUTTON_RIGHT:cancel_artillery()
 		elif event.button_index==MOUSE_BUTTON_WHEEL_UP:span=max(18,span-2)
 		elif event.button_index==MOUSE_BUTTON_WHEEL_DOWN:span=min(64,span+2)
+
+func report_training_lesson(action: String):
+	if hud.training_active:send({"type":"trainingLesson","lessonAction":action,"inputGeneration":input_generation})
+
+func cancel_artillery():
+	if artillery_aim and training_preview_reported:report_training_lesson("artilleryCancel")
+	artillery_aim=false;training_preview_reported=false
 
 func confirm_artillery():
 	if not pointer_valid:return
@@ -388,7 +398,10 @@ func consume(message: Dictionary):
 	hud.pickup_guide=message.get("pickupGuide",{})
 	hud.match_rules=message.get("matchRules",{})
 	hud.map_name=str(message.get("map","river_valley")).replace("_"," ").to_upper()
-	hud.update_training(message.get("training"))
+	var training_class="medium"
+	for state in frame.tanks:
+		if int(state.playerIndex)==player:training_class=state.tankClass
+	hud.update_training(message.get("training"),training_class)
 	if test_resume_sent and test_first_resume_tick<0:test_first_resume_tick=int(frame.tick)
 	var old_terrain=terrain;var old_mask=mask
 	if message.has("terrain"):terrain=message.terrain
@@ -570,6 +583,8 @@ func update_targeting(aim: Vector3):
 		artillery_preview.visible=artillery_aim and not paused
 		artillery_preview.position=ground_aim+Vector3(0,0.04,0);artillery_preview.scale=Vector3.ONE*artillery_radius/3.0
 		if artillery_aim:
+			if not training_preview_reported and pointer_valid and not paused:
+				report_training_lesson("artilleryPreview");training_preview_reported=true
 			distance=ground_aim.distance_to(point(state.position))
 			text="ARTILLERY · CLICK TO CONFIRM · ESC CANCEL" if distance<=artillery_range else "ARTILLERY · OUT OF RANGE (%.0f TILES)"%artillery_range
 			color=Color(1,0.78,0.3) if distance<=artillery_range else Color(1,0.38,0.25)
