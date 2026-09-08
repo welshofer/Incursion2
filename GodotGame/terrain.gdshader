@@ -4,6 +4,8 @@ uniform float metal = 0.0;
 uniform float rough = 0.8;
 uniform int surface_kind = -1;
 uniform bool ground_surface = false;
+uniform int armor_variant = 0;
+uniform sampler2D armor_atlas : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D surface_atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D terrain_mask : filter_linear, repeat_disable;
 uniform sampler2D terrain_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -73,6 +75,25 @@ void fragment() {
                    +surface(object_position.xy*1.3,surface_kind)*weights.z;
         albedo*=detail*(surface_kind==3 ? 2.8 : 1.6);
         roughness=clamp(rough+dot(detail,vec3(0.333))*0.2,0.25,1.0);
+    } else if (surface_kind==5) {
+        // Authored, part-local UVs survive batching and turret/recoil transforms.
+        // Keep a texel guard inside each 627px quadrant and use mipmaps at match zoom.
+        vec2 quadrant=vec2(float(armor_variant%2),float(armor_variant/2))*0.5;
+        vec3 detail=texture(armor_atlas,quadrant+vec2(0.006)+clamp(UV,vec2(0.0),vec2(1.0))*0.488).rgb;
+        float tone=sqrt(max(dot(detail,vec3(0.2126,0.7152,0.0722)),0.0));
+        if (armor_variant==2) {
+            albedo*=mix(0.78,1.12,smoothstep(0.04,0.28,tone));
+            roughness=clamp(0.97-tone*0.12,0.91,0.97);
+        } else if (armor_variant==1) {
+            albedo*=mix(0.72,1.12,smoothstep(0.08,0.48,tone));
+            roughness=clamp(0.82-tone*0.25,0.68,0.82);
+        } else {
+            // Broad paint stays team-colored; only sparse authored chips lose saturation.
+            albedo*=mix(0.66,1.08,smoothstep(0.12,0.62,tone));
+            float wear=smoothstep(0.62,0.84,tone)*0.07;
+            albedo=mix(albedo,vec3(0.42),wear);
+            roughness=clamp(0.88-tone*0.18,0.76,0.88);
+        }
     } else if (surface_kind==4) {
         vec2 flow=world_position.xz*1.5+vec2(TIME*0.045,TIME*0.09);
         float ripples=noise(flow)*0.65+noise(flow*3.1+vec2(0.0,TIME*0.1))*0.35;

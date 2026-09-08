@@ -1,0 +1,31 @@
+Tool: built-in image_gen.imagegen, not CLI fallback.
+Generated: 2026-09-08.
+Original: /Users/welshofer/.codex/generated_images/01a077f1-d74c-7f82-90b2-3e9a424d0bd1/exec-b72d3c14-d5d2-4f19-a6db-a1168923606a.png
+Staged: Benchmarks/.verification/armor-surface-atlas-v1.png
+Intent: ATTR-4 runtime armor material atlas, inspired by the current key art.
+Prompt:
+Use case: stylized-concept. Asset type: production PBR albedo texture atlas for a premium isometric tank game. Generate a square 2048 by 2048 image divided exactly into four equal square quadrants, with no gaps, frames, labels, text or logos. Every quadrant is a flat straight-on texture scan, no perspective, no tank illustration, no lighting baked in, no cast shadows, no glossy highlights. Top-left: neutral medium-light gray painted armored steel, large irregular rectangular plate panels, restrained dark panel seams and tiny recessed fasteners, sparse edge chips exposing dark steel, broad readable clean painted areas, occasional worn off-white short stripe fragment. Top-right: dark gunmetal brushed steel, subtle machining and soft directional wear, restrained broad tonal variation, very few scratches. Bottom-left: near-black heavy rubber, wide fine molded grooves, soft dusty edges and realistic restrained surface grain. Bottom-right: another compatible neutral gray painted armored steel plate pattern, asymmetrical angled panel joins, very restrained chipped edges and slight dusty abrasion. Style: tactile miniature military armor from a richly detailed cinematic RTS splash screen, convincing steel and rubber separation, sharp useful plate structure that remains readable at small gameplay zoom. Colors stay mostly grayscale so team paint can tint them; no colored camouflage, no rust blanket. Surface details must be crisp but low contrast, absolutely no speckled glitter, random high-frequency noise, grunge overload or dramatic directional lighting. Fill every quadrant edge-to-edge; tileable-looking edges. This is the texture data itself, not a presentation board.
+
+Runtime preparation and budget (ATTR-4):
+- The returned original is 1254 x 1254, despite the 2048 x 2048 request. It is
+  copied unchanged; no generated-image resizing or pixel editing was performed.
+- SHA-256: 78509b05efd14f59d937f74802a0d6de52ce18853b461f0fa29e4e406415a364
+- Quadrants (627 x 627): 0 painted plate/stripe wear; 1 gunmetal; 2 rubber;
+  3 alternate angled painted plates. Hull and turret use opposite paint variants.
+- One shared albedo atlas, GPU compression with mipmaps, anisotropic filtering,
+  and an inset sample guard. No additional normal/roughness texture was added.
+  Localized roughness comes from authored luminance with matte material-specific
+  bounds; no procedural sparkle or high-frequency normal modulation is used.
+- Source PNG: 2,760,867 bytes. Imported S3TC texture including mipmaps/header:
+  1,053,036 bytes on the validation Mac. This is the incremental texture budget.
+- UVs are assigned per component before existing static batching. Class geometry,
+  palette colors, ivory identification accents, and the independent turret/recoil
+  nodes are retained. All three tank scene resources were rebaked.
+- Visual inspection: actual Metal 4.0 / Godot Forward+ on Apple M5 Max, using the
+  battlefield's sun, fill and ambient lighting. All three classes and four teams
+  were compared at normal span 36 and close span 18; a heavy tank was examined
+  at detail span 6. Team hues and silhouette differences remain clear. Panel
+  seams/chips resolve at close range while normal zoom avoids speckled glitter.
+- Reproduce via GodotGame/tests/armor_capture.gd. First user argument is an output
+  tag; optional second argument is a directory of baseline light/medium/heavy.scn
+  files. Output directory: Benchmarks/.verification/attr-4 (create it first).

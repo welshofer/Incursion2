@@ -6,6 +6,7 @@ var props: Dictionary = {}
 var original_terrain: Array = []
 var materials: Dictionary = {}
 var terrain_shader = preload("res://terrain.gdshader")
+var armor_atlas=preload("res://assets/armor-surface-atlas-v1.png")
 var surface_atlas=preload("res://assets/battlefield-materials-v1.png")
 var vegetation_mask: ImageTexture
 var terrain_mask: ImageTexture
@@ -29,6 +30,9 @@ func material(spec: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("paint",color)
 	m.set_shader_parameter("surface_kind",kind)
 	m.set_shader_parameter("surface_atlas",surface_atlas)
+	if kind==5:
+		m.set_shader_parameter("armor_atlas",armor_atlas)
+		m.set_shader_parameter("armor_variant",int(spec.get("armor_variant",0)))
 	m.set_shader_parameter("vegetation_mask",vegetation_mask)
 	m.set_shader_parameter("terrain_mask",terrain_mask)
 	m.set_shader_parameter("terrain_albedo",terrain_albedo)
