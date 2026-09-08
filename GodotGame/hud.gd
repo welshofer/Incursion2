@@ -170,17 +170,21 @@ func update_frame(snapshot: Dictionary, player: int, terrain: Array, fog: Packed
 	if training_active:score.text="TRAINING RANGE  /  NO TIME LIMIT\n"+training_guide.text.split("\n")[0]
 	for tank in snapshot.tanks:
 		if int(tank.playerIndex)!=player:continue
+		var alive=preload("res://frame_logic.gd").is_alive(tank)
 		var names={"light":"SCOUT","medium":"VANGUARD","heavy":"JUGGERNAUT"}
 		tank_status.text="%s     %d / %d" % [names[tank.tankClass],tank.health,tank.maxHealth]
 		if tank.respawnTicksRemaining>0:tank_status.text="BACK IN %ds"%int(ceil(tank.respawnTicksRemaining/30.0))
+		if not alive and tank.respawnTicksRemaining<=0:tank_status.text="TANK DESTROYED"
 		health.max_value=tank.maxHealth;health.value=tank.health
 		gun_status.text="● CANNON READY" if tank.reloadTicksRemaining<=0 else "RELOADING    %.1fs"%(tank.reloadTicksRemaining/30.0)
-		ready_bar.max_value=1;ready_bar.value=snapshot.reloadProgressByPlayerIndex.get(str(player),1)
+		ready_bar.max_value=1;ready_bar.value=snapshot.reloadProgressByPlayerIndex.get(str(player),1) if alive else 0
+		if not alive:gun_status.text="CANNON UNAVAILABLE"
 		var buffs=[]
 		for effect in [["PROTECTED",tank.invulnerabilityTicksRemaining],["SPEED",tank.speedBoostTicksRemaining],["FIREPOWER",tank.attackBoostTicksRemaining]]:
 			if effect[1]>0:buffs.append("%s %.1fs"%[effect[0],effect[1]/30.0])
 		effects_status.text=" · ".join(buffs);effects_status.visible=not buffs.is_empty()
 		equipment.text="%s  %s %s     %s  MINES %d" % [bindings.title("ability"),{"light":"SMOKE","medium":"RADAR","heavy":"ARTILLERY"}[tank.tankClass],"READY" if tank.abilityCooldownTicksRemaining<=0 else "%ds"%int(ceil(tank.abilityCooldownTicksRemaining/30.0)),bindings.title("mine"),tank.minesRemaining]
+		if not alive:equipment.text="ABILITY UNAVAILABLE · MINES UNAVAILABLE"
 	map.visible=show_map
 	if not show_map or terrain.size()!=4096 or fog.size()!=4096:return
 	if map_base==null or map_terrain!=terrain or map_fog!=fog:
@@ -248,7 +252,7 @@ func update_tank_indicator(tank: Dictionary, player: int, reload_progress: float
 	indicator.title.text="%s  %d"%["YOU" if int(tank.playerIndex)==player else "P%d"%int(tank.playerIndex),tank.health]
 	indicator.health.value=clampf(float(tank.health)/maxf(1,tank.maxHealth),0,1)
 	indicator.ready.visible=int(tank.playerIndex)==player
-	indicator.ready.value=clampf(reload_progress,0,1)
+	indicator.ready.value=clampf(reload_progress,0,1) if preload("res://frame_logic.gd").is_alive(tank) else 0
 
 func position_tank_indicators(models: Dictionary, camera: Camera3D):
 	for id in tank_indicators:

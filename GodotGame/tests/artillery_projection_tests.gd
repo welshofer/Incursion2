@@ -39,7 +39,7 @@ func run():
 						var horizontal=Vector3(sin(azimuth),0,cos(azimuth))
 						for distance in [7.9,8.1]:
 							var tank_position=ground-horizontal*distance
-							var state={"playerIndex":1,"position":{"x":tank_position.x,"y":-tank_position.z},"turretAngle":0.0,"reloadTicksRemaining":0}
+							var state={"playerIndex":1,"health":100,"respawnTicksRemaining":0,"position":{"x":tank_position.x,"y":-tank_position.z},"turretAngle":0.0,"reloadTicksRemaining":0}
 							battlefield.frame={"tanks":[state]};battlefield.tanks={1:{"state":state}}
 							battlefield.artillery_aim=true;battlefield.ability_pressed=false;battlefield.requested_target=null
 							battlefield.update_targeting(battlefield.aim_point(battlefield.pointer))

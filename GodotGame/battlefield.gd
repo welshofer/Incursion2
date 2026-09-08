@@ -354,7 +354,7 @@ func _unhandled_input(event):
 		elif hud.bindings.event_is(event,"tactical_map"):hud.show_map=not hud.show_map
 		elif hud.bindings.event_is(event,"ability") and not paused and not inspecting:
 			for state in frame.get("tanks",[]):
-				if int(state.playerIndex)==player and state.abilityCooldownTicksRemaining<=0:
+				if int(state.playerIndex)==player and frame_logic.is_alive(state) and state.abilityCooldownTicksRemaining<=0:
 					if state.tankClass=="heavy":artillery_aim=not artillery_aim
 					else:ability_pressed=true
 		elif hud.bindings.event_is(event,"mine") and not paused and not inspecting:mine_pressed=true
@@ -373,7 +373,7 @@ func confirm_artillery():
 	if not pointer_valid:return
 	var ground=aim_point(pointer,0.0)
 	for state in frame.tanks:
-		if int(state.playerIndex)==player and point(state.position).distance_to(ground)<=artillery_range and ground.x>=0 and ground.x<64 and ground.z<=0 and ground.z> -64:
+		if int(state.playerIndex)==player and frame_logic.is_alive(state) and point(state.position).distance_to(ground)<=artillery_range and ground.x>=0 and ground.x<64 and ground.z<=0 and ground.z> -64:
 			requested_target={"x":ground.x,"y":-ground.z};ability_pressed=true;artillery_aim=false;suppress_fire=true;fire_pressed=false
 
 
@@ -555,6 +555,14 @@ func update_targeting(aim: Vector3):
 	for model in tanks.values():
 		var state=model.state
 		if int(state.playerIndex)!=player:continue
+		if not frame_logic.is_alive(state):
+			artillery_aim=false;fire_pressed=false;ability_pressed=false;mine_pressed=false;requested_target=null;suppress_fire=true
+			if reticle!=null:reticle.hide()
+			artillery_preview.hide()
+			hud.targeting_status.text="WEAPONS UNAVAILABLE · RESPAWNING" if state.get("respawnTicksRemaining",0)>0 else "WEAPONS UNAVAILABLE · TANK DESTROYED"
+			hud.targeting_status.modulate=Color(0.7,0.75,0.77)
+			return
+		if reticle!=null:reticle.visible=hud.mouse_aim and pointer_valid and not paused
 		var offset=aim-point(state.position);offset.y=0
 		var distance=offset.length()
 		var direction=Vector3(-sin(state.turretAngle),0,-cos(state.turretAngle))
