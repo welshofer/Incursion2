@@ -2,9 +2,12 @@ extends CanvasLayer
 var root: Control
 var score: Label
 var map_name="RIVER VALLEY"
+var match_rules: Dictionary={}
 var training_guide: Label
 var restart_button: Button
 var training_active=false
+var training_lane_active=false
+var direction_cues: Control
 var health: ProgressBar
 var ready_bar: ProgressBar
 var tank_status: Label
@@ -12,6 +15,11 @@ var gun_status: Label
 var equipment: Label
 var map: TextureRect
 var connection_status: Label
+var host_leave_button: Button
+var settings_path="user://settings.cfg"
+var settings_save_error: Error=OK
+var settings_notice: HBoxContainer
+var retry_settings_button: Button
 var map_base: Image
 var map_terrain: Array=[]
 var map_fog=PackedByteArray()
@@ -55,7 +63,7 @@ func panel() -> PanelContainer:
 
 func _ready():
 	var settings=ConfigFile.new()
-	if settings.load("user://settings.cfg")==OK:
+	if settings.load(settings_path)==OK:
 		mouse_aim=settings.get_value("game","mouse",true);show_map=settings.get_value("game","map",true)
 		reduced=settings.get_value("game","reduced",false);volume=settings.get_value("game","volume",0.7)
 		engine_volume=settings.get_value("game","engine_volume",0.35)
@@ -66,6 +74,8 @@ func _ready():
 	tank_layer=Control.new();tank_layer.mouse_filter=Control.MOUSE_FILTER_IGNORE;root.add_child(tank_layer)
 	tank_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	connection_status=label("",15);root.add_child(connection_status);connection_status.position=Vector2(20,90)
+	host_leave_button=Button.new();host_leave_button.text="LEAVE MATCH";root.add_child(host_leave_button);host_leave_button.position=Vector2(20,120);host_leave_button.hide()
+	host_leave_button.pressed.connect(func():leave_requested.emit())
 	diagnostics=label("",12);root.add_child(diagnostics);diagnostics.position=Vector2(20,110);diagnostics.hide();diagnostics.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var top=panel();root.add_child(top);top.position=Vector2(20,20)
 	score=label("INCURSION 2   /   RIVER VALLEY\nConnecting to your match…",18);top.add_child(score)
@@ -89,6 +99,8 @@ func _ready():
 	map=TextureRect.new();root.add_child(map);map.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	map.offset_left=-180;map.offset_top=-180;map.offset_right=-20;map.offset_bottom=-20
 	map.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;map.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST;map.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	direction_cues=preload("res://direction_cues.gd").new();root.add_child(direction_cues)
+	direction_cues.mouse_filter=Control.MOUSE_FILTER_IGNORE;direction_cues.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu=Control.new();root.add_child(menu);menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);menu.hide()
 	var shade=ColorRect.new();shade.color=Color(0,0,0,0.7);menu.add_child(shade);shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center=CenterContainer.new();menu.add_child(center);center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -121,6 +133,12 @@ func _ready():
 	resize()
 	var resume=Button.new();resume.text="RESUME";stack.add_child(resume);resume.pressed.connect(toggle_pause)
 	var leave=Button.new();leave.text="LEAVE MATCH";stack.add_child(leave);leave.pressed.connect(func(): leave_requested.emit())
+	settings_notice=HBoxContainer.new();root.add_child(settings_notice);settings_notice.position=Vector2(20,156)
+	var save_message=label("Settings or lobby hints could not be saved. Retry to keep them in sync.",12);save_message.modulate=Color(1,0.78,0.35);settings_notice.add_child(save_message)
+	retry_settings_button=Button.new();retry_settings_button.text="RETRY SAVE";settings_notice.add_child(retry_settings_button)
+	retry_settings_button.pressed.connect(save_settings)
+	settings_save_error=bindings.publish_presentation(settings_path,mouse_aim)
+	settings_notice.visible=settings_save_error!=OK
 
 func resize():
 	var scale_factor=max(1.0,DisplayServer.screen_get_scale())*ui_scale
@@ -134,30 +152,43 @@ func toggle_pause():
 	menu.visible=not menu.visible;pause_changed.emit(menu.visible)
 	save_settings()
 
-func save_settings():
+func save_settings() -> Error:
 	var settings=ConfigFile.new();settings.set_value("game","mouse",mouse_aim);settings.set_value("game","map",show_map)
 	settings.set_value("game","reduced",reduced);settings.set_value("game","volume",volume)
 	settings.set_value("game","engine_volume",engine_volume);settings.set_value("game","hud_scale",ui_scale);bindings.save(settings)
-	if settings.save("user://settings.cfg")!=OK:connection_status.text="Settings could not be saved. Check available disk space."
+	# Write beside the destination and replace only after a complete successful write.
+	var temporary=settings_path+".tmp"
+	settings_save_error=settings.save(temporary)
+	if settings_save_error==OK:settings_save_error=DirAccess.rename_absolute(temporary,settings_path)
+	if settings_save_error!=OK:DirAccess.remove_absolute(temporary)
+	if settings_save_error==OK:settings_save_error=bindings.publish_presentation(settings_path,mouse_aim)
+	# This notification belongs to settings, independently of connection/host state.
+	settings_notice.visible=settings_save_error!=OK
+	settings_notice.tooltip_text=error_string(settings_save_error) if settings_save_error!=OK else ""
+	return settings_save_error
 
 func update_frame(snapshot: Dictionary, player: int, terrain: Array, fog: PackedByteArray):
 	var seconds=max(0,int(snapshot.matchTimerSeconds));var standings=""
 	for s in snapshot.scores: standings+="   %s %d" % ["YOU" if int(s.playerIndex)==player else "P%d"%int(s.playerIndex),s.kills]
-	score.text="INCURSION 2  /  %s        %02d:%02d\nFIRST TO 10 %s" % [map_name,seconds/60,seconds%60,standings]
+	score.text="INCURSION 2  /  %s        %02d:%02d\nFIRST TO %d %s" % [map_name,seconds/60,seconds%60,int(match_rules.get("killTarget",10)),standings]
 	if training_active:score.text="TRAINING RANGE  /  NO TIME LIMIT\n"+training_guide.text.split("\n")[0]
 	for tank in snapshot.tanks:
 		if int(tank.playerIndex)!=player:continue
+		var alive=preload("res://frame_logic.gd").is_alive(tank)
 		var names={"light":"SCOUT","medium":"VANGUARD","heavy":"JUGGERNAUT"}
 		tank_status.text="%s     %d / %d" % [names[tank.tankClass],tank.health,tank.maxHealth]
 		if tank.respawnTicksRemaining>0:tank_status.text="BACK IN %ds"%int(ceil(tank.respawnTicksRemaining/30.0))
+		if not alive and tank.respawnTicksRemaining<=0:tank_status.text="TANK DESTROYED"
 		health.max_value=tank.maxHealth;health.value=tank.health
 		gun_status.text="● CANNON READY" if tank.reloadTicksRemaining<=0 else "RELOADING    %.1fs"%(tank.reloadTicksRemaining/30.0)
-		ready_bar.max_value=1;ready_bar.value=snapshot.reloadProgressByPlayerIndex.get(str(player),1)
+		ready_bar.max_value=1;ready_bar.value=snapshot.reloadProgressByPlayerIndex.get(str(player),1) if alive else 0
+		if not alive:gun_status.text="CANNON UNAVAILABLE"
 		var buffs=[]
 		for effect in [["PROTECTED",tank.invulnerabilityTicksRemaining],["SPEED",tank.speedBoostTicksRemaining],["FIREPOWER",tank.attackBoostTicksRemaining]]:
 			if effect[1]>0:buffs.append("%s %.1fs"%[effect[0],effect[1]/30.0])
 		effects_status.text=" · ".join(buffs);effects_status.visible=not buffs.is_empty()
 		equipment.text="%s  %s %s     %s  MINES %d" % [bindings.title("ability"),{"light":"SMOKE","medium":"RADAR","heavy":"ARTILLERY"}[tank.tankClass],"READY" if tank.abilityCooldownTicksRemaining<=0 else "%ds"%int(ceil(tank.abilityCooldownTicksRemaining/30.0)),bindings.title("mine"),tank.minesRemaining]
+		if not alive:equipment.text="ABILITY UNAVAILABLE · MINES UNAVAILABLE"
 	map.visible=show_map
 	if not show_map or terrain.size()!=4096 or fog.size()!=4096:return
 	if map_base==null or map_terrain!=terrain or map_fog!=fog:
@@ -225,7 +256,7 @@ func update_tank_indicator(tank: Dictionary, player: int, reload_progress: float
 	indicator.title.text="%s  %d"%["YOU" if int(tank.playerIndex)==player else "P%d"%int(tank.playerIndex),tank.health]
 	indicator.health.value=clampf(float(tank.health)/maxf(1,tank.maxHealth),0,1)
 	indicator.ready.visible=int(tank.playerIndex)==player
-	indicator.ready.value=clampf(reload_progress,0,1)
+	indicator.ready.value=clampf(reload_progress,0,1) if preload("res://frame_logic.gd").is_alive(tank) else 0
 
 func position_tank_indicators(models: Dictionary, camera: Camera3D):
 	for id in tank_indicators:
@@ -252,18 +283,41 @@ func _input(event):
 	if event.ctrl_pressed or event.meta_pressed or event.alt_pressed:binding_status.text="Use a single key without Command, Control or Option.";return
 	var problem=bindings.rebind(waiting_binding,event.physical_keycode)
 	if not problem.is_empty():binding_status.text=problem;return
-	waiting_binding="";binding_status.text="Control saved.";update_hints();save_settings()
+	waiting_binding="";update_hints()
+	binding_status.text="Control saved." if save_settings()==OK else "Control active for this match. Retry saving below."
 
-func update_training(progress):
+func update_training(progress,tank_class: String="medium"):
 	training_active=progress is Dictionary
+	training_lane_active=training_active and not "blind" in progress.get("completed",[])
 	restart_button.visible=training_active
 	if not training_active:training_guide.text="";return
 	var done=progress.get("completed",[])
-	var lessons={"drive":"Drive away from the start using your drive keys.","aim":"Move the mouse to turn the turret.","reload":"Fire once and watch the lower bar refill.","mine":"Drop a mine with "+bindings.title("mine")+".","capture":"Destroy the nearby pillbox to capture it.","blind":"Fire east along the road into fog: a target waits 18 tiles from the start."}
+	var lessons={"drive":"Drive away from the start using your drive keys.","aim":"Move the mouse to turn the turret.","reload":"Fire once and watch the lower bar refill.","mine":"Drop a mine with "+bindings.title("mine")+".","capture":"Destroy the nearby pillbox to capture it.","blind":"Return to the gold firing-lane marker and fire along its arrow into fog."}
+	var ability_key=bindings.title("ability")
+	match tank_class:
+		"light":lessons["smoke"]="Press %s to release smoke around your tank. Watch the cloud obscure sight, then fade."%ability_key
+		"medium":lessons["radar"]="Drive east a few tiles from the gold marker, then press %s. Watch radar reveal the stationary target within 15 tiles."%ability_key
+		"heavy":
+			lessons["artilleryPreview"]="Point at open ground nearby and press %s to preview artillery. The gold circle shows the blast area."%ability_key
+			lessons["artilleryCancel"]="Cancel the preview with Escape or right-click. No shot or cooldown is spent."
+			lessons["artilleryConfirm"]="Press %s again, aim at open ground 4–8 tiles away, then click to confirm. Watch the delayed blast; stay outside the circle."%ability_key
+			lessons["artillery"]="Launch a valid artillery strike and watch the marked blast area."
+	lessons["abilityCooldown"]="Watch your ability countdown reach READY before using it again."
 	var lines=PackedStringArray()
 	for key in lessons:
 		if not key in done:lines.append(lessons[key]);break
 	if lines.is_empty():lines.append("TRAINING COMPLETE · Explore, practice, or restart from this menu.")
-	lines.append("%d / 6 completed · Targets never fire back."%done.size())
+	var completed_count=0
+	for key in lessons:
+		if key in done:completed_count+=1
+	lines.append("%d / %d completed · Targets never fire back."%[completed_count,lessons.size()])
 	for key in lessons:lines.append(("✓ " if key in done else "○ ")+lessons[key])
 	training_guide.text="\n".join(lines)
+
+func set_host_stalled(stalled: bool):
+	connection_status.text="Waiting for host… Reconnecting automatically." if stalled else ""
+	host_leave_button.visible=stalled
+
+func update_direction_cues(camera: Camera3D, focus: Vector3):
+	direction_cues.visible=not menu.visible
+	direction_cues.update_camera(camera,focus,root.scale,training_lane_active)

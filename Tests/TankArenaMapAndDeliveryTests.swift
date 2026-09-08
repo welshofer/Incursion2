@@ -72,11 +72,15 @@ final class TankArenaMapAndDeliveryTests: XCTestCase {
     @MainActor
     func testControlDeliveryRetriesSamePacketAndCanRecoverAfterExhaustion() async throws {
         let delivery = TankArenaControlDelivery(retryDelay: .milliseconds(1))
+        let exhausted = expectation(description: "Start packet exhausted all retries")
         var attempts = 0, completions = 0, allow = false
         var status: TankArenaControlDelivery.Status?
-        delivery.onStatus = { _, value in status = value }
+        delivery.onStatus = { key, value in
+            status = value
+            if key == "start", case .failed = value { exhausted.fulfill() }
+        }
         delivery.submit(key: "start", send: { attempts += 1; if !allow { throw URLError(.networkConnectionLost) } }, delivered: { completions += 1 })
-        try await Task.sleep(for: .milliseconds(30))
+        await fulfillment(of: [exhausted], timeout: 2)
         XCTAssertEqual(attempts, 3); XCTAssertEqual(completions, 0)
         if case .failed = status {} else { XCTFail("Exhausted send did not surface failure") }
         allow = true; delivery.retryFailed()

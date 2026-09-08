@@ -27,11 +27,19 @@ final class IncursionAppDelegate: NSObject, NSApplicationDelegate {
         let args = ProcessInfo.processInfo.arguments
         guard let index = args.firstIndex(of: "--playable-benchmark"), args.indices.contains(index + 1) else { return }
         do {
+            let configURL = URL(fileURLWithPath: args[index + 1] + ".config.json")
+            let config = (try? Data(contentsOf: configURL)).flatMap {
+                (try? JSONSerialization.jsonObject(with: $0)) as? [String: Any]
+            }
+            let normalBenchmark = ["normal", "normal-effects"].contains(config?["workload"] as? String ?? "legacy-stress")
+            guard let battleLength = TankArenaBattleLength(rawValue: config?["battleLength"] as? String ?? "short") else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
             let bridge = try GodotMatchBridge(mode: .solo, localPlayerIndex: 1,
-                classSelections: [1: .medium, 2: .light, 3: .heavy, 4: .medium], humanPlayerIndices: [1, 2, 3, 4],
-                randomSeed: 9, map: .canyonPass, onMatchEnded: { _ in })
+                classSelections: [1: .medium, 2: .light, 3: .heavy, 4: .medium], humanPlayerIndices: normalBenchmark ? [1] : [1, 2, 3, 4],
+                randomSeed: 9, map: .canyonPass, battleLength: battleLength, onMatchEnded: { _ in })
             benchmarkBridge = bridge; bridge.onLeave = { NSApp.terminate(nil) }
-            try bridge.start(benchmarkOutput: args[index + 1])
+            try bridge.start(benchmarkOutput: args[index + 1], normalBenchmark: normalBenchmark)
         } catch {
             NSLog("Playable benchmark could not start: \(error)")
             NSApp.terminate(nil)

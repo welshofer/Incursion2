@@ -6,7 +6,16 @@ import QuartzCore
 final class TankArenaMatchDriver {
     let localPlayerIndex: Int
     let isSolo: Bool
+    private let isRemoteClient: Bool
+    private let clock: () -> Double
+    private var lastAuthoritativeTime: Double?
+    private(set) var remoteHostStalled = false
+    private(set) var inputGeneration = 0
+    var onRemoteHostStalled: ((Bool) -> Void)?
+    var onClientInputSent: ((TankArenaInputMessage) -> Void)?
+    static let hostStallTimeout = 3.0
     let mapSelection: TankArenaMapSelection
+    let matchRules: TankArenaMatchRules
     private(set) var training = TankArenaTrainingProgress()
     var onSnapshot: ((TankArenaSnapshot) -> Void)?
     var onMatchEnded: ((TankArenaSnapshot) -> Void)?
@@ -21,22 +30,29 @@ final class TankArenaMatchDriver {
     private var accumulator = 0.0
     private var lastTime: Double?
     private var finished = false
+    private var finishing = false
     var benchmarking = false
     var ready = false
     var focused = true
     var paused = false
 
     init(mode: TankArenaSceneMode, localPlayerIndex: Int, classSelections: [Int: TankClass]?,
-         humanPlayerIndices: Set<Int>?, randomSeed: UInt64, map: TankArenaMapSelection = .riverValley) throws {
+         humanPlayerIndices: Set<Int>?, randomSeed: UInt64, map: TankArenaMapSelection = .riverValley,
+         battleLength: TankArenaBattleLength = .short,
+         clock: @escaping () -> Double = { CACurrentMediaTime() }) throws {
+        self.clock = clock
         mapSelection = map
+        let config = map.config(battleLength: battleLength)
+        matchRules = config.rules
         self.localPlayerIndex = localPlayerIndex
         switch mode {
-        case .solo: network = nil; isSolo = true
-        case .host(let session), .client(let session): network = session; isSolo = false
+        case .solo: network = nil; isSolo = true; isRemoteClient = false
+        case .host(let session): network = session; isSolo = false; isRemoteClient = false
+        case .client(let session): network = session; isSolo = false; isRemoteClient = !map.isTraining
         }
-        if network == nil || network?.isHost == true {
+        if !isRemoteClient {
             let humans: Set<Int> = map.isTraining ? [1, 2, 3, 4] : (humanPlayerIndices ?? [1])
-            simulation = try TankArenaSimulation(config: map.config,
+            simulation = try TankArenaSimulation(config: config,
                 humanPlayerCount: humans.count, arenaWidthTiles: 64, arenaHeightTiles: 64,
                 randomSeed: randomSeed, humanPlayerIndices: humans,
                 classSelections: classSelections, battlefield: try map.makeMap(), trainingMode: map.isTraining)
@@ -65,6 +81,8 @@ final class TankArenaMatchDriver {
     }
 
     func setInput(_ next: TankArenaInputState, at time: Double = CACurrentMediaTime()) {
+        updateRemoteHostState(at: time)
+        guard !remoteHostStalled else { clearInput(); return }
         let target = next.abilityActivated ? next.abilityTarget : input.abilityTarget
         let ability = input.abilityActivated || next.abilityActivated
         let mine = input.dropMine || next.dropMine
@@ -73,7 +91,34 @@ final class TankArenaMatchDriver {
         inputTime = time
     }
 
+    func setRendererInput(_ next: TankArenaInputState, generation: Int?) {
+        guard (generation ?? 0) == inputGeneration else { return }
+        setInput(next, at: clock())
+    }
+
+    func observeTrainingLesson(_ action: String, generation: Int?) {
+        guard mapSelection.isTraining, ready, focused, !paused,
+              (generation ?? 0) == inputGeneration,
+              let tank = latest?.tanks.first(where: { $0.playerIndex == localPlayerIndex }) else { return }
+        training.observeLessonAction(action, tank: tank)
+    }
+
     func clearInput() { input = .idle }
+
+    private func updateRemoteHostState(at time: Double) {
+        guard isRemoteClient, ready, !finished else { return }
+        if lastAuthoritativeTime == nil { lastAuthoritativeTime = time }
+        setRemoteHostStalled(time - (lastAuthoritativeTime ?? time) >= Self.hostStallTimeout)
+    }
+
+    private func setRemoteHostStalled(_ stalled: Bool) {
+        guard remoteHostStalled != stalled else { return }
+        remoteHostStalled = stalled
+        inputGeneration += 1
+        clearInput() // Neither queued fire nor movement may survive a stall or recovery.
+        inputTick = latest?.tick ?? 0
+        onRemoteHostStalled?(stalled)
+    }
 
     func start() {
         guard loop == nil else { return }
@@ -89,7 +134,8 @@ final class TankArenaMatchDriver {
     func advance(at time: Double) {
         let elapsed = lastTime.map { min(0.25, max(0, time - $0)) } ?? 0
         lastTime = time
-        guard ready, !finished, !(isSolo && (!focused || paused)) else { accumulator = 0; return }
+        guard ready, !finished, !finishing, !(isSolo && (!focused || paused)) else { accumulator = 0; return }
+        updateRemoteHostState(at: time)
         accumulator += elapsed
         let interval = 1.0 / 30
         while accumulator + 0.00000001 >= interval {
@@ -100,19 +146,52 @@ final class TankArenaMatchDriver {
                 simulation.setInput(for: localPlayerIndex, input: command)
                 simulation.advanceTick()
                 if mapSelection.isTraining { training.observe(simulation.snapshot(forPlayerIndex: localPlayerIndex), player: localPlayerIndex) }
-                receive(benchmarking ? benchmarkSnapshot(simulation.snapshot()) : simulation.playerSnapshot(forPlayerIndex: localPlayerIndex))
-                if simulation.hasTerrainChangesThisTick || simulation.currentTick.isMultiple(of: 2) {
-                    broadcast(full: simulation.hasTerrainChangesThisTick || simulation.currentTick.isMultiple(of: 30))
-                }
-            } else if let network, let latest {
+                handleAuthoritativeSnapshot(
+                    benchmarking ? benchmarkSnapshot(simulation.snapshot()) : simulation.playerSnapshot(forPlayerIndex: localPlayerIndex),
+                    terrainChanged: simulation.hasTerrainChangesThisTick,
+                    sendTerminal: { [self] completion in
+                        guard let network, network.isHost else { completion(); return }
+                        var snapshots: [String: TankArenaSnapshot] = [:]
+                        for id in network.allGamePlayerIDs where id != network.localGamePlayerID {
+                            guard let index = network.playerIndexByGamePlayerID[id],
+                                  !network.disconnectedPlayerIndices.contains(index) else { continue }
+                            snapshots[id] = simulation.playerSnapshot(forPlayerIndex: index)
+                        }
+                        network.sendTerminalResults(snapshots, completed: completion)
+                    }, sendLive: { [self] full in broadcast(full: full) })
+            } else if let network, let latest, !remoteHostStalled {
                 inputTick = max(inputTick + 1, latest.tick + 2)
-                network.sendInput(.init(playerIndex: localPlayerIndex, input: command, tick: inputTick))
+                let message = TankArenaInputMessage(playerIndex: localPlayerIndex, input: command, tick: inputTick)
+                network.sendInput(message)
+                onClientInputSent?(message)
             }
-            if finished { break }
+            if finished || finishing { break }
+        }
+    }
+
+    /// Terminal publication is independent of ordinary snapshot cadence and precedes teardown.
+    func handleAuthoritativeSnapshot(_ snapshot: TankArenaSnapshot, terrainChanged: Bool,
+                                     sendTerminal: (@escaping () -> Void) -> Void,
+                                     sendLive: (Bool) -> Void) {
+        guard !finished, !finishing else { return }
+        if snapshot.winnerPlayerIndex != nil {
+            finishing = true
+            latest = snapshot; onSnapshot?(snapshot)
+            sendTerminal { [weak self] in
+                guard let self, finishing else { return }
+                finishing = false
+                receive(snapshot)
+            }
+        } else {
+            receive(snapshot)
+            if terrainChanged || snapshot.tick.isMultiple(of: 2) {
+                sendLive(terrainChanged || snapshot.tick.isMultiple(of: 30))
+            }
         }
     }
 
     func stop() {
+        finishing = false
         loop?.cancel(); loop = nil; ready = false; clearInput()
         network?.onInputReceived = nil; network?.onFullSnapshotReceived = nil
         network?.onDynamicSnapshotReceived = nil; network?.onMatchPlayerDisconnected = nil
@@ -120,6 +199,10 @@ final class TankArenaMatchDriver {
 
     private func receive(_ snapshot: TankArenaSnapshot) {
         guard snapshot.tick >= (latest?.tick ?? -1), !finished else { return }
+        if isRemoteClient, snapshot.tick > (latest?.tick ?? -1) {
+            lastAuthoritativeTime = clock()
+            setRemoteHostStalled(false)
+        }
         latest = snapshot; onSnapshot?(snapshot)
         if snapshot.winnerPlayerIndex != nil {
             finished = true; onMatchEnded?(snapshot)
@@ -138,7 +221,7 @@ final class TankArenaMatchDriver {
 
     private func wireNetwork() {
         guard let network else { return }
-        if network.isHost {
+        if !isRemoteClient {
             network.onInputReceived = { [weak self] message in
                 self?.simulation?.setInput(for: message.playerIndex, input: message.input, forTick: message.tick)
             }
@@ -149,7 +232,8 @@ final class TankArenaMatchDriver {
             }
         } else {
             network.onFullSnapshotReceived = { [weak self] snapshot in
-                self?.clientBase = snapshot; self?.receive(snapshot)
+                guard let self, snapshot.tick >= (latest?.tick ?? -1) else { return }
+                clientBase = snapshot; receive(snapshot)
             }
             network.onDynamicSnapshotReceived = { [weak self] d in
                 guard let self, var base = clientBase, d.tick > (latest?.tick ?? -1) else { return }
@@ -167,7 +251,7 @@ final class TankArenaMatchDriver {
                 base.visibleTileIndicesByPlayer = [localPlayerIndex: d.visibleTileIndices]
                 clientBase = base; receive(base)
             }
-            if let snapshot = network.latestReceivedFullSnapshot { clientBase = snapshot; latest = snapshot }
+            if let snapshot = network.latestReceivedFullSnapshot { clientBase = snapshot; receive(snapshot) }
         }
     }
 }

@@ -4,12 +4,14 @@ struct TankArenaPath: Equatable {
     var waypoints: [TankArenaVector2]
     var targetTile: (col: Int, row: Int)
     var computedAtTick: Int
+    var hullRadius: Double = 0.46
 
     static func == (lhs: TankArenaPath, rhs: TankArenaPath) -> Bool {
         lhs.waypoints == rhs.waypoints
             && lhs.targetTile.col == rhs.targetTile.col
             && lhs.targetTile.row == rhs.targetTile.row
             && lhs.computedAtTick == rhs.computedAtTick
+            && lhs.hullRadius == rhs.hullRadius
     }
 }
 
@@ -30,8 +32,13 @@ enum TankArenaPathfinder {
     static func findPath(
         from: TankArenaVector2, to: TankArenaVector2,
         terrain: [TankArenaTileType], width: Int, height: Int,
-        currentTick: Int
+        currentTick: Int, hullRadius: Double = 0.46
     ) -> TankArenaPath? {
+        guard from.x.isFinite, from.y.isFinite, to.x.isFinite, to.y.isFinite,
+              hullRadius.isFinite, hullRadius > 0, width > 0, height > 0,
+              from.x >= 0, from.y >= 0, to.x >= 0, to.y >= 0,
+              from.x < Double(width), to.x < Double(width),
+              from.y < Double(height), to.y < Double(height) else { return nil }
         let startCol = Int(floor(from.x))
         let startRow = Int(floor(from.y))
         let endCol = Int(floor(to.x))
@@ -47,37 +54,25 @@ enum TankArenaPathfinder {
         guard terrain.count == totalNodeCount else { return nil }
 
         let endIdx = endRow * width + endCol
-        if terrain.indices.contains(endIdx), !terrain[endIdx].isPassable {
-            return nil
-        }
-
         let startIdx = startRow * width + startCol
-        let directPath = startIdx == endIdx
-        if directPath {
-            return TankArenaPath(
-                waypoints: [
-                    TankArenaVector2(x: Double(startCol) + 0.5, y: Double(startRow) + 0.5),
-                    TankArenaVector2(x: Double(endCol) + 0.5, y: Double(endRow) + 0.5),
-                ],
-                targetTile: (col: endCol, row: endRow),
-                computedAtTick: currentTick
-            )
+        guard hasHullClearance(from: from, to: from, radius: hullRadius,
+                               terrain: terrain, width: width, height: height),
+              hasHullClearance(from: to, to: to, radius: hullRadius,
+                               terrain: terrain, width: width, height: height) else { return nil }
+
+        if hasHullClearance(from: from, to: to, radius: hullRadius,
+                            terrain: terrain, width: width, height: height) {
+            return TankArenaPath(waypoints: [from, to], targetTile: (endCol, endRow),
+                                 computedAtTick: currentTick, hullRadius: hullRadius)
         }
 
-        let hasDirectPath = hasGridLineOfSight(
-            from: (startCol, startRow),
-            to: (endCol, endRow),
-            terrain: terrain, width: width, height: height
-        )
-        if hasDirectPath {
-            return TankArenaPath(
-                waypoints: [
-                    TankArenaVector2(x: Double(startCol) + 0.5, y: Double(startRow) + 0.5),
-                    TankArenaVector2(x: Double(endCol) + 0.5, y: Double(endRow) + 0.5),
-                ],
-                targetTile: (col: endCol, row: endRow),
-                computedAtTick: currentTick
-            )
+        // A shared grid node cannot represent a detour between two sub-tile endpoints.
+        guard startIdx != endIdx else { return nil }
+
+        func position(_ index: Int) -> TankArenaVector2 {
+            if index == startIdx { return from }
+            if index == endIdx { return to }
+            return .init(x: Double(index % width) + 0.5, y: Double(index / width) + 0.5)
         }
 
         var gCost = Array(repeating: Float.infinity, count: totalNodeCount)
@@ -97,11 +92,12 @@ enum TankArenaPathfinder {
             let cIdx = current.node
             if cIdx == endIdx {
                 let gridPath = reconstructPath(cameFrom: cameFrom, end: endIdx, width: width)
-                let smoothed = smoothPath(gridPath, terrain: terrain, width: width, height: height)
+                let points = gridPath.map { position($0.row * width + $0.col) }
+                let smoothed = smoothPoints(points, terrain: terrain, width: width, height: height, hullRadius: hullRadius)
                 return TankArenaPath(
                     waypoints: smoothed,
                     targetTile: (col: endCol, row: endRow),
-                    computedAtTick: currentTick
+                    computedAtTick: currentTick, hullRadius: hullRadius
                 )
             }
 
@@ -122,13 +118,8 @@ enum TankArenaPathfinder {
                 let tile = terrain[nIdx]
                 guard tile.isPassable else { continue }
 
-                if abs(dx) + abs(dy) == 2 {
-                    let adj1 = terrain[cy * width + nx]
-                    let adj2 = terrain[ny * width + cx]
-                    if !adj1.isPassable || !adj2.isPassable {
-                        continue
-                    }
-                }
+                guard hasHullClearance(from: position(cIdx), to: position(nIdx), radius: hullRadius,
+                                       terrain: terrain, width: width, height: height) else { continue }
 
                 let terrainCost = Float(tile.pathfindingCost)
                 let moveCost = baseCost * terrainCost
@@ -167,67 +158,81 @@ enum TankArenaPathfinder {
 
     static func smoothPath(
         _ gridPath: [(col: Int, row: Int)],
-        terrain: [TankArenaTileType], width: Int, height: Int
+        terrain: [TankArenaTileType], width: Int, height: Int, hullRadius: Double = 0.46
     ) -> [TankArenaVector2] {
-        guard gridPath.count >= 2 else {
-            return gridPath.map { TankArenaVector2(x: Double($0.col) + 0.5, y: Double($0.row) + 0.5) }
-        }
+        smoothPoints(gridPath.map { .init(x: Double($0.col) + 0.5, y: Double($0.row) + 0.5) },
+                     terrain: terrain, width: width, height: height, hullRadius: hullRadius)
+    }
 
-        var smoothed: [TankArenaVector2] = []
-        smoothed.append(TankArenaVector2(x: Double(gridPath[0].col) + 0.5, y: Double(gridPath[0].row) + 0.5))
-
+    private static func smoothPoints(
+        _ points: [TankArenaVector2], terrain: [TankArenaTileType],
+        width: Int, height: Int, hullRadius: Double
+    ) -> [TankArenaVector2] {
+        guard let first = points.first,
+              hasHullClearance(from: first, to: first, radius: hullRadius,
+                               terrain: terrain, width: width, height: height) else { return [] }
+        var smoothed = [first]
         var anchor = 0
-        while anchor < gridPath.count - 1 {
-            var farthest = anchor + 1
-            for probe in (anchor + 2) ..< gridPath.count {
-                if hasGridLineOfSight(
-                    from: gridPath[anchor], to: gridPath[probe],
-                    terrain: terrain, width: width, height: height
-                ) {
+        while anchor < points.count - 1 {
+            var farthest: Int?
+            for probe in (anchor + 1)..<points.count {
+                if hasHullClearance(from: points[anchor], to: points[probe], radius: hullRadius,
+                                    terrain: terrain, width: width, height: height) {
                     farthest = probe
                 }
             }
-            smoothed.append(TankArenaVector2(
-                x: Double(gridPath[farthest].col) + 0.5,
-                y: Double(gridPath[farthest].row) + 0.5
-            ))
+            guard let farthest else { return [] }
+            smoothed.append(points[farthest])
             anchor = farthest
         }
-
         return smoothed
     }
 
-    private static func hasGridLineOfSight(
-        from: (col: Int, row: Int), to: (col: Int, row: Int),
+    /// Tests the entire swept circle against tile faces and rounded corner contacts.
+    /// All path stages use this same rule, including the actual sub-tile endpoints.
+    static func hasHullClearance(
+        from: TankArenaVector2, to: TankArenaVector2, radius: Double,
         terrain: [TankArenaTileType], width: Int, height: Int
     ) -> Bool {
-        var x = from.col
-        var y = from.row
-        let dx = abs(to.col - x)
-        let dy = -abs(to.row - y)
-        let sx = x < to.col ? 1 : -1
-        let sy = y < to.row ? 1 : -1
-        var err = dx + dy
+        let count = width.multipliedReportingOverflow(by: height)
+        guard width > 0, height > 0, !count.overflow, terrain.count == count.partialValue,
+              radius.isFinite, radius > 0, from.x.isFinite, from.y.isFinite,
+              to.x.isFinite, to.y.isFinite else { return false }
+        let minX = min(from.x, to.x) - radius, maxX = max(from.x, to.x) + radius
+        let minY = min(from.y, to.y) - radius, maxY = max(from.y, to.y) + radius
+        guard minX >= 0, minY >= 0, maxX < Double(width), maxY < Double(height) else { return false }
+        let travel = to - from
 
-        while true {
-            if x == to.col, y == to.row { return true }
-            guard x >= 0, x < width, y >= 0, y < height else { return false }
-            let idx = y * width + x
-            if !terrain[idx].isPassable, !(x == from.col && y == from.row) {
-                return false
+        func intersectsBox(_ left: Double, _ bottom: Double, _ right: Double, _ top: Double) -> Bool {
+            var entry = 0.0, exit = 1.0
+            for (origin, delta, low, high) in [(from.x, travel.x, left, right), (from.y, travel.y, bottom, top)] {
+                if abs(delta) < 1e-12 {
+                    if origin < low || origin > high { return false }
+                } else {
+                    let a = (low - origin) / delta, b = (high - origin) / delta
+                    entry = max(entry, min(a, b)); exit = min(exit, max(a, b))
+                    if entry > exit { return false }
+                }
             }
+            return true
+        }
 
-            let twiceErr = err * 2
-            if twiceErr >= dy {
-                err += dy
-                x += sx
-            }
-            if twiceErr <= dx {
-                err += dx
-                y += sy
+        for row in Int(floor(minY))...Int(floor(maxY)) {
+            for col in Int(floor(minX))...Int(floor(maxX)) where !terrain[row * width + col].isPassable {
+                let x = Double(col), y = Double(row)
+                if intersectsBox(x - radius, y, x + 1 + radius, y + 1)
+                    || intersectsBox(x, y - radius, x + 1, y + 1 + radius) { return false }
+                for corner in [TankArenaVector2(x: x, y: y), .init(x: x + 1, y: y),
+                               .init(x: x, y: y + 1), .init(x: x + 1, y: y + 1)] {
+                    if TankArenaCollision.circleEntry(from: from, to: to, center: corner, radius: radius) != nil {
+                        return false
+                    }
+                }
             }
         }
+        return true
     }
+
 }
 
 // MARK: - Binary Min-Heap

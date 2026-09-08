@@ -1,6 +1,13 @@
 import Foundation
 import CryptoKit
 
+enum TankArenaBattleLength: String, CaseIterable, Codable, Sendable {
+    case short, strategic
+    var title: String { self == .short ? "Short · 10 kills / 12 min" : "Strategic · 50 kills / 30 min" }
+    var killTarget: Int { self == .short ? 10 : 50 }
+    var timeLimitSeconds: Int { self == .short ? 12 * 60 : 30 * 60 }
+}
+
 enum TankArenaMapSelection: String, CaseIterable, Codable, Sendable {
     case riverValley = "river_valley"
     case canyonPass = "canyon_pass"
@@ -23,8 +30,12 @@ enum TankArenaMapSelection: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    var config: TankArenaV1Config {
+    var config: TankArenaV1Config { config(battleLength: .short) }
+
+    func config(battleLength: TankArenaBattleLength) -> TankArenaV1Config {
         var value = Incursion2Battlefield.config
+        value.rules.killTarget = battleLength.killTarget
+        value.rules.timeLimitSeconds = battleLength.timeLimitSeconds
         if isTraining {
             value.rules.killTarget = 100_000; value.rules.timeLimitSeconds = 86_400
             value.pillbox.count = 1; value.pillbox.maxHealth = 35
@@ -68,13 +79,15 @@ struct TankArenaCompatibility: Codable, Equatable, Sendable {
     var rules: String
     var map: TankArenaMapSelection
     var mapHash: String
+    var battleLength: TankArenaBattleLength
+    var matchRules: TankArenaMatchRules
 
-    static func current(map: TankArenaMapSelection) -> Self {
+    static func current(map: TankArenaMapSelection, battleLength: TankArenaBattleLength = .short) -> Self {
         let manifest = Bundle.main.resourceURL?.appendingPathComponent("content-manifest.json")
         let data = manifest.flatMap { try? Data(contentsOf: $0) }
         let fields = data.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) } ?? [:]
         return .init(build: fields["contentHash"] ?? "unavailable", rules: fields["rulesHash"] ?? "unavailable",
-                     map: map, mapHash: map.fingerprint)
+                     map: map, mapHash: map.fingerprint, battleLength: battleLength, matchRules: map.config(battleLength: battleLength).rules)
     }
 
     func accepts(_ other: Self?) -> Bool {

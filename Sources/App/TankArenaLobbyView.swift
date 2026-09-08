@@ -3,12 +3,18 @@ import SwiftUI
 struct TankArenaLobbyView: View {
     @Bindable var lobby: TankArenaLobbyState
     let gameCenterManager: GameCenterManager
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var controls = TankArenaControlPreferences.load()
+
+    // Authentication/readiness updates and window resizes reuse one decoded resource.
+    private static let keyArt: NSImage? = Bundle.main.url(
+        forResource: "keyart", withExtension: "png", subdirectory: "TankArena/Revival"
+    ).flatMap { NSImage(contentsOf: $0) }
 
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                if let url = Bundle.main.url(forResource: "keyart", withExtension: "png", subdirectory: "TankArena/Revival"),
-                   let image = NSImage(contentsOf: url) {
+                if let image = Self.keyArt {
                     Image(nsImage: image).resizable().scaledToFill()
                         .frame(width: geometry.size.width, height: geometry.size.height).clipped()
                 }
@@ -25,13 +31,16 @@ struct TankArenaLobbyView: View {
                     content
                     Spacer(minLength: 20)
                     HStack {
-                        Text("W S  DRIVE    A D  TURN    MOUSE  AIM + FIRE    E  ABILITY    M  MINE")
+                        Text(controls.footer)
                         Spacer()
                         Text("NATIVE MAC ARCADE")
                     }.font(ArenaStyle.label(10)).tracking(0.8).foregroundStyle(.white.opacity(0.65))
                 }.padding(36)
             }
         }.foregroundStyle(ArenaStyle.cream)
+        .onAppear { controls = TankArenaControlPreferences.load() }
+        .onChange(of: lobby.phase) { controls = TankArenaControlPreferences.load() }
+        .onChange(of: scenePhase) { if scenePhase == .active { controls = TankArenaControlPreferences.load() } }
     }
 
     @ViewBuilder private var content: some View {
@@ -62,10 +71,11 @@ struct TankArenaLobbyView: View {
                 .font(.system(size: 16)).lineSpacing(5).foregroundStyle(ArenaStyle.cream.opacity(0.85))
             HStack(spacing: 20) {
                 Label("64 × 64 BATTLEFIELDS", systemImage: "map")
-                Text("10 KILLS TO WIN")
-                Text("12 MIN ROUNDS")
+                Text("\(lobby.selectedBattleLength.killTarget) KILLS TO WIN")
+                Text("\(lobby.selectedBattleLength.timeLimitSeconds / 60) MIN ROUNDS")
             }.font(ArenaStyle.label(10)).tracking(1).padding(.vertical, 8)
             mapSelector
+            battleLengthSelector
             classSelector
             HStack(spacing: 12) {
                 Button { lobby.startSoloMatch() } label: {
@@ -88,6 +98,12 @@ struct TankArenaLobbyView: View {
         }
     }
 
+    private var battleLengthSelector: some View {
+        Picker("Battle length", selection: Binding(get: { lobby.selectedBattleLength }, set: { lobby.selectBattleLength($0) })) {
+            ForEach(TankArenaBattleLength.allCases, id: \.self) { Text($0.title).tag($0) }
+        }.pickerStyle(.segmented).frame(width: 550).disabled(lobby.networkSession != nil && !lobby.isHost)
+    }
+
     private var classSelector: some View {
         HStack(spacing: 12) {
             ForEach(TankClass.allCases, id: \.self) { tankClass in
@@ -105,16 +121,15 @@ struct TankArenaLobbyView: View {
                     Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(selected ? ArenaStyle.gold : .white.opacity(0.25))
                 }.font(ArenaStyle.label(10))
-                Image(nsImage: TankArenaArt.tankImage(tankClass))
+                Image(nsImage: TankArenaClassPortraits.image(tankClass))
                     .resizable().scaledToFit().frame(height: 104).frame(maxWidth: .infinity)
-                    .rotationEffect(.degrees(-22))
                     .accessibilityHidden(true)
                 Text(tankClass.arcadeName).font(ArenaStyle.heading(16)).tracking(0.5)
                 Text(tankClass.arcadeDescription).font(.system(size: 10)).foregroundStyle(.white.opacity(0.6))
                 Text(String(format: "%.1f SEC RELOAD", TankArenaV1Config.arcade.classTuning[tankClass]?.reloadSeconds ?? 0))
                     .font(ArenaStyle.label(9)).foregroundStyle(.white.opacity(0.55))
                 HStack(spacing: 4) {
-                    Text("E").padding(.horizontal, 4).background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 2))
+                    Text(controls.abilityKey).padding(.horizontal, 4).background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 2))
                     Text(tankClass.abilityName)
                 }.font(ArenaStyle.label(9)).tracking(1).foregroundStyle(ArenaStyle.gold.opacity(0.8)).padding(.top, 5)
             }
@@ -141,6 +156,7 @@ struct TankArenaLobbyView: View {
                 }
             }
             mapSelector
+            battleLengthSelector
             classSelector
             HStack {
                 Button(lobby.isReady ? "UNREADY" : "I'M READY") { lobby.toggleReady() }
@@ -219,7 +235,10 @@ struct TankArenaLobbyView: View {
             }
         case .unavailable:
             VStack(alignment: .trailing, spacing: 5) {
-                Text(gameCenterManager.supportsMultiplayer ? "Game Center is unavailable. Solo play is ready." : "Solo edition · Use the TestFlight friends build for Game Center.").font(.caption)
+                Text(gameCenterManager.supportsMultiplayer ? "Game Center is unavailable. Solo play is ready." : gameCenterManager.buildCapability.label).font(.caption)
+                if !gameCenterManager.supportsMultiplayer {
+                    Text(gameCenterManager.buildCapability.detail).font(.caption).frame(maxWidth: 300, alignment: .trailing)
+                }
                 if gameCenterManager.supportsMultiplayer { Button("TRY GAME CENTER AGAIN") { gameCenterManager.authenticate() }.buttonStyle(.plain) }
             }
         case .unknown:

@@ -14,7 +14,10 @@ func run():
 	for kind in ["light","medium","heavy","pillbox","pillbox_damaged"]:
 		var tank=models.authored_pillbox(kind=="pillbox_damaged") if kind.begins_with("pillbox") else models.authored_tank(1,kind)
 		# Merge static armor by material inside each independently rotating assembly.
-		for assembly in tank.get_children():
+		var assemblies=tank.get_children()
+		var recoil=tank.get_node_or_null("turret/recoil")
+		if recoil!=null:assemblies.append(recoil)
+		for assembly in assemblies:
 			var groups={}
 			for part in assembly.get_children():
 				if not part is MeshInstance3D or str(part.name).begins_with("shoe_"):continue

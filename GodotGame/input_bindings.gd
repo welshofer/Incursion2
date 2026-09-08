@@ -35,3 +35,18 @@ func title(action: String) -> String:
 	return OS.get_keycode_string(logical if logical!=0 else keys[action])
 func down(action: String) -> bool:return Input.is_action_pressed("inc_"+action)
 func event_is(event: InputEvent, action: String) -> bool:return event.is_action_pressed("inc_"+action)
+
+# Export only effective, validated bindings. The digest ties hints to the saved config.
+func publish_presentation(settings_path: String, mouse_aim: bool) -> Error:
+	var titles={}
+	for action in keys:titles[action]=title(action)
+	var payload={"version":1,"titles":titles,"mouseAim":mouse_aim,"settingsSHA256":FileAccess.get_sha256(settings_path) if FileAccess.file_exists(settings_path) else ""}
+	var destination=settings_path+".controls.json"
+	var temporary=destination+".tmp"
+	var file=FileAccess.open(temporary,FileAccess.WRITE)
+	if file==null:return FileAccess.get_open_error()
+	file.store_string(JSON.stringify(payload));file.flush()
+	var result=file.get_error();file.close()
+	if result==OK:result=DirAccess.rename_absolute(temporary,destination)
+	if result!=OK:DirAccess.remove_absolute(temporary)
+	return result

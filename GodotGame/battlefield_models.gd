@@ -2,6 +2,7 @@ extends RefCounted
 # Shared meshes/materials keep repeated scenery eligible for Forward+ instancing.
 var palette: WeakRef
 var meshes: Dictionary={}
+var tank_surface_meshes: Dictionary={}
 const STEEL=Color(0.30,0.33,0.34)
 const RUBBER=Color(0.07,0.08,0.075)
 const STONE=Color(1.15,1.12,1.02)
@@ -115,11 +116,52 @@ func authored_tank(player: int, tank_class: String) -> Node3D:
 	block(turret,Vector3(0.065,0.025,0.018),Vector3(-0.105,0.906,0.10),STEEL,3,0.004)
 	block(turret,Vector3(0.10,0.065,0.12),Vector3(0.17,0.86,-0.12),STEEL)
 	block(turret,Vector3(0.075,0.026,0.009),Vector3(0.17,0.872,-0.184),Color(0.22,0.43,0.40),-1,0.002)
+	var recoil=Node3D.new();recoil.name="recoil";turret.add_child(recoil)
 	for spec in [[0.105,0.24,-0.39],[0.056,0.87,-0.85],[0.085,0.16,-1.27],[0.071,0.055,-0.78]]:
-		var barrel=round_part(turret,spec[0],spec[1],Vector3(0,0.72,spec[2]),STEEL);barrel.rotation.x=PI/2
-	var bore=round_part(turret,0.055,0.008,Vector3(0,0.72,-1.353),RUBBER,-1);bore.rotation.x=PI/2
+		var barrel=round_part(recoil,spec[0],spec[1],Vector3(0,0.72,spec[2]),STEEL);barrel.rotation.x=PI/2
+	var bore=round_part(recoil,0.055,0.008,Vector3(0,0.72,-1.353),RUBBER,-1);bore.rotation.x=PI/2
 	block(turret,Vector3(0.012,0.42,0.012),Vector3(0.22,1.04,0.22),STEEL,-1,0.002)
+	apply_authored_armor(root,0 if tank_class!="medium" else 3)
 	return root
+
+# Bake face-local panel coordinates before static mesh batching. The same armor
+# mesh can be reused on both sides without world-space seams sliding during recoil.
+func tank_surface_mesh(source: Mesh) -> ArrayMesh:
+	var key=source.get_instance_id()
+	if tank_surface_meshes.has(key):return tank_surface_meshes[key]
+	var mesh=ArrayMesh.new()
+	var bounds=source.get_aabb()
+	var size=bounds.size.max(Vector3.ONE*0.001)
+	for surface_index in source.get_surface_count():
+		var arrays=source.surface_get_arrays(surface_index).duplicate(true)
+		var uv=PackedVector2Array()
+		for i in arrays[Mesh.ARRAY_VERTEX].size():
+			var p=(arrays[Mesh.ARRAY_VERTEX][i]-bounds.position)/size
+			var n=arrays[Mesh.ARRAY_NORMAL][i].abs()
+			if n.y>=n.x and n.y>=n.z:uv.append(Vector2(p.x,p.z))
+			elif n.x>=n.z:uv.append(Vector2(p.z,p.y))
+			else:uv.append(Vector2(p.x,p.y))
+		arrays[Mesh.ARRAY_TEX_UV]=uv
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	tank_surface_meshes[key]=mesh
+	return mesh
+
+func apply_authored_armor(node: Node, paint_variant: int):
+	if node is MeshInstance3D:
+		var spec=node.material_override.get_meta("material_spec").duplicate(true)
+		var c=spec.color
+		var color=Color(c[0],c[1],c[2],c[3])
+		# Keep ivory identification stripes, lamps and optics as flat clean accents.
+		if int(spec.surface_kind)==3 or color.is_equal_approx(RUBBER):
+			spec.surface_kind=5
+			spec.armor_variant=2 if color.is_equal_approx(RUBBER) else (1 if color.is_equal_approx(STEEL) else paint_variant)
+			# Preserve the existing material groups: the baker keeps indexed
+			# cylinders separate from non-indexed plate meshes.
+			spec.metallic=float(spec.metallic)*(0.72 if spec.armor_variant in [0,3] else 1.0)
+			node.mesh=tank_surface_mesh(node.mesh)
+			node.material_override=palette.get_ref().material(spec)
+	for child in node.get_children():
+		apply_authored_armor(child,3-paint_variant if child.name=="turret" else paint_variant)
 
 func rock(seed: int) -> Node3D:
 	var root=Node3D.new()

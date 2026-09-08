@@ -6,9 +6,14 @@ enum TankArenaBotState: String, Codable, Equatable {
     case retreat
     case pursue
     case collectPickup
+    case capture
+    case defend
 }
 
 struct TankArenaBotMemory {
+    var knownObjectives: [Int: TankArenaPillboxState] = [:]
+    var objectiveID: Int?
+    var objectiveCooldownUntil: Int = 0
     var state: TankArenaBotState = .patrol
     var targetPlayerIndex: Int?
     var lastKnownEnemyPositions: [Int: TankArenaVector2] = [:]
@@ -31,6 +36,7 @@ enum TankArenaBotAI {
         memory: inout TankArenaBotMemory,
         allTanks: [Int: TankArenaTankState],
         pickups: [TankArenaPickupState],
+        observedObjectives: [TankArenaPillboxState] = [],
         terrain: [TankArenaTileType],
         arenaWidth: Int, arenaHeight: Int,
         tick: Int, visionRange: Double,
@@ -56,12 +62,30 @@ enum TankArenaBotAI {
             ($0.position - botTank.position).lengthSquared < ($1.position - botTank.position).lengthSquared
         })
 
+        // Ownership and health are refreshed only by the simulation's observation filter.
+        for objective in observedObjectives { memory.knownObjectives[objective.id] = objective }
         let previousState = memory.state
         updateState(
             memory: &memory, botTank: botTank,
             visibleEnemies: visibleEnemies, closestEnemy: closestEnemy,
             pickups: pickups, hpRatio: hpRatio, tick: tick
         )
+
+        if hpRatio < retreatHPThreshold || visibleEnemies.count >= 2 {
+            memory.state = .retreat
+            memory.objectiveID = nil
+            memory.objectiveCooldownUntil = tick + 180
+        } else if memory.state == .patrol, tick >= memory.objectiveCooldownUntil {
+            let candidates = memory.knownObjectives.values.sorted {
+                let a = ($0.position - botTank.position).lengthSquared
+                let b = ($1.position - botTank.position).lengthSquared
+                return a == b ? $0.id < $1.id : a < b
+            }
+            if let objective = candidates.first(where: { $0.ownerPlayerIndex != botTank.playerIndex }) {
+                memory.objectiveID = objective.id
+                memory.state = .capture
+            }
+        }
 
         if memory.state != previousState {
             memory.stateEntryTick = tick
@@ -70,6 +94,71 @@ enum TankArenaBotAI {
         }
 
         switch memory.state {
+        case .capture, .defend:
+            guard let id = memory.objectiveID, let objective = memory.knownObjectives[id] else {
+                memory.state = .patrol
+                return .idle
+            }
+            if objective.ownerPlayerIndex == botTank.playerIndex, memory.state == .capture {
+                memory.state = .defend
+                memory.stateEntryTick = tick
+                memory.currentPath = nil
+            }
+            if memory.state == .defend {
+                if tick - memory.stateEntryTick >= 90 {
+                    memory.state = .patrol
+                    memory.objectiveID = nil
+                    memory.objectiveCooldownUntil = tick + 180
+                    // Rejoin at a useful distance. A waypoint just outside the arrival
+                    // radius makes a slow hull pivot twice for only centimetres of travel.
+                    let points = patrolWaypoints(terrain: terrain, width: arenaWidth, height: arenaHeight)
+                    if let next = points.indices.filter({ (points[$0] - botTank.position).lengthSquared > 36 })
+                        .min(by: { (points[$0] - botTank.position).lengthSquared < (points[$1] - botTank.position).lengthSquared }) {
+                        memory.patrolWaypointIndex = next
+                    }
+                    memory.currentPath = nil
+                    memory.pathWaypointIndex = 0
+                }
+                return .idle
+            }
+            // Capture is by cannon damage, not proximity. Stop at a reachable firing
+            // position; never use navigation's direct fallback through blocked terrain.
+            let distance = (objective.position - botTank.position).length
+            let observed = observedObjectives.contains { $0.id == id }
+            if observed, distance <= 7, hasLineOfSight(botTank.position, objective.position) {
+                var input = TankArenaInputState.idle
+                input.aim = (objective.position - botTank.position).normalized()
+                input.firing = objective.health > 0
+                return input
+            }
+            if memory.currentPath == nil || tick - memory.pathRecomputeTick > pathRecomputeInterval {
+                let candidates = (0..<16).map { index in
+                    let angle = Double(index) * .pi / 8
+                    return objective.position + TankArenaVector2(x: cos(angle), y: sin(angle)) * 5
+                }.sorted { ($0 - botTank.position).lengthSquared < ($1 - botTank.position).lengthSquared }
+                memory.currentPath = nil
+                for point in candidates {
+                    guard hasLineOfSight(point, objective.position),
+                        TankArenaPathfinder.hasHullClearance(from: point, to: point,
+                            radius: TankArenaCollision.hullRadius(for: botTank.tankClass),
+                            terrain: terrain, width: arenaWidth, height: arenaHeight),
+                        let path = findPath(botTank.position, point) else { continue }
+                    memory.currentPath = path
+                    break
+                }
+                memory.pathWaypointIndex = 0
+                memory.pathRecomputeTick = tick
+            }
+            guard let destination = memory.currentPath?.waypoints.last else {
+                memory.state = .patrol
+                memory.objectiveID = nil
+                memory.objectiveCooldownUntil = tick + 90
+                return .idle
+            }
+            return navigateToward(botTank: botTank, target: destination, memory: &memory,
+                terrain: terrain, arenaWidth: arenaWidth, arenaHeight: arenaHeight,
+                tick: tick, firing: false, findPath: findPath, rng: &rng)
+
         case .patrol:
             return executePatrol(
                 botTank: botTank, memory: &memory,
@@ -127,6 +216,12 @@ enum TankArenaBotAI {
         tick: Int
     ) {
         switch memory.state {
+        case .capture, .defend:
+            if let enemy = closestEnemy {
+                memory.targetPlayerIndex = enemy.playerIndex
+                memory.state = .engage
+            }
+
         case .patrol:
             if let enemy = closestEnemy {
                 memory.targetPlayerIndex = enemy.playerIndex
@@ -154,7 +249,7 @@ enum TankArenaBotAI {
             }
 
         case .retreat:
-            if hpRatio > reengageHPThreshold {
+            if hpRatio > reengageHPThreshold, tick >= memory.objectiveCooldownUntil {
                 memory.state = .patrol
             } else if let enemy = closestEnemy {
                 let dist = (enemy.position - botTank.position).length
@@ -198,21 +293,19 @@ enum TankArenaBotAI {
         findPath: (TankArenaVector2, TankArenaVector2) -> TankArenaPath?,
         rng: inout UInt64
     ) -> TankArenaInputState {
-        let patrolPoints = generatePatrolWaypoints(arenaWidth: arenaWidth, arenaHeight: arenaHeight).filter {
-            let index = Int(floor($0.y)) * arenaWidth + Int(floor($0.x))
-            return terrain.indices.contains(index) && terrain[index].isPassable
-        }
+        let patrolPoints = patrolWaypoints(terrain: terrain, width: arenaWidth, height: arenaHeight)
         guard !patrolPoints.isEmpty else { return .idle }
 
         if memory.patrolWaypointIndex >= patrolPoints.count {
             memory.patrolWaypointIndex = 0
         }
 
-        let target = patrolPoints[memory.patrolWaypointIndex]
+        var target = patrolPoints[memory.patrolWaypointIndex]
         let delta = target - botTank.position
 
         if delta.lengthSquared < 9.0 {
             memory.patrolWaypointIndex = (memory.patrolWaypointIndex + 1) % patrolPoints.count
+            target = patrolPoints[memory.patrolWaypointIndex]
             memory.currentPath = nil
         }
 
@@ -294,7 +387,16 @@ enum TankArenaBotAI {
         if let pickup = healthPickup {
             target = pickup.position
         } else {
-            target = TankArenaVector2(x: Double(arenaWidth) * 0.5, y: Double(arenaHeight) * 0.5)
+            let threat = memory.lastKnownEnemyPositions.values.min {
+                ($0 - botTank.position).lengthSquared < ($1 - botTank.position).lengthSquared
+            } ?? memory.knownObjectives.values.min {
+                ($0.position - botTank.position).lengthSquared < ($1.position - botTank.position).lengthSquared
+            }?.position
+            if let threat {
+                target = botTank.position + (botTank.position - threat).normalized() * 6
+            } else {
+                target = TankArenaVector2(x: Double(arenaWidth) * 0.5, y: Double(arenaHeight) * 0.5)
+            }
         }
 
         return navigateToward(
@@ -354,7 +456,7 @@ enum TankArenaBotAI {
 
     // MARK: - Navigation
 
-    private static func navigateToward(
+    static func navigateToward(
         botTank: TankArenaTankState,
         target: TankArenaVector2,
         memory: inout TankArenaBotMemory,
@@ -365,6 +467,7 @@ enum TankArenaBotAI {
         rng: inout UInt64
     ) -> TankArenaInputState {
         let needsRecompute = memory.currentPath == nil
+            || (memory.currentPath?.hullRadius ?? 0) < TankArenaCollision.hullRadius(for: botTank.tankClass)
             || (tick - memory.pathRecomputeTick) > pathRecomputeInterval
 
         if needsRecompute {
@@ -381,6 +484,12 @@ enum TankArenaBotAI {
 
             while memory.pathWaypointIndex < path.waypoints.count
                 && (path.waypoints[memory.pathWaypointIndex] - botTank.position).lengthSquared < 1.5 {
+                let nextIndex = memory.pathWaypointIndex + 1
+                let destination = nextIndex < path.waypoints.count ? path.waypoints[nextIndex] : target
+                guard TankArenaPathfinder.hasHullClearance(
+                    from: botTank.position, to: destination, radius: path.hullRadius,
+                    terrain: terrain, width: arenaWidth, height: arenaHeight
+                ) else { break }
                 memory.pathWaypointIndex += 1
             }
 
@@ -425,6 +534,13 @@ enum TankArenaBotAI {
             let delta = tank.position - botTank.position
             guard delta.lengthSquared <= rangeSquared else { return false }
             return hasLineOfSight(botTank.position, tank.position)
+        }
+    }
+
+    private static func patrolWaypoints(terrain: [TankArenaTileType], width: Int, height: Int) -> [TankArenaVector2] {
+        generatePatrolWaypoints(arenaWidth: width, arenaHeight: height).filter {
+            let index = Int(floor($0.y)) * width + Int(floor($0.x))
+            return terrain.indices.contains(index) && terrain[index].isPassable
         }
     }
 

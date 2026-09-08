@@ -176,11 +176,18 @@ enum TankArenaImpactType: String, Codable, Equatable, Sendable {
     case artillery
 }
 
+/// Public surface feedback; contains no target identity, damage, or health.
+enum TankArenaImpactMaterial: String, Codable, Equatable, Sendable {
+    case armor
+    case masonry
+}
+
 struct TankArenaImpactState: Identifiable, Codable, Equatable, Sendable {
     var id: Int
     var type: TankArenaImpactType
     var position: TankArenaVector2
     var lifeTicksRemaining: Int
+    var material: TankArenaImpactMaterial? = nil
 }
 
 // MARK: - Pickup State

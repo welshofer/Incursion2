@@ -9,8 +9,10 @@ struct GodotCommand: Decodable {
     var token: String?
     var version: Int?
     var input: TankArenaInputState?
+    var inputGeneration: Int?
     var focused: Bool?
     var paused: Bool?
+    var lessonAction: String?
 }
 
 struct GodotFrame: Encodable {
@@ -18,6 +20,7 @@ struct GodotFrame: Encodable {
     let version = 1
     var map: TankArenaMapSelection = .riverValley
     var training: TankArenaTrainingProgress? = nil
+    var matchRules: TankArenaMatchRules = TankArenaMapSelection.riverValley.config.rules
     var localPlayer: Int
     var solo: Bool
     var snapshot: TankArenaSnapshot
@@ -78,9 +81,15 @@ final class GodotMatchBridge {
 
     init(mode: TankArenaSceneMode, localPlayerIndex: Int, classSelections: [Int: TankClass]?,
          humanPlayerIndices: Set<Int>?, randomSeed: UInt64, map: TankArenaMapSelection = .riverValley,
+         battleLength: TankArenaBattleLength = .short,
          onMatchEnded: @escaping (TankArenaSnapshot) -> Void) throws {
         driver = try TankArenaMatchDriver(mode: mode, localPlayerIndex: localPlayerIndex,
-            classSelections: classSelections, humanPlayerIndices: humanPlayerIndices, randomSeed: randomSeed, map: map)
+            classSelections: classSelections, humanPlayerIndices: humanPlayerIndices, randomSeed: randomSeed, map: map, battleLength: battleLength)
+        driver.onRemoteHostStalled = { [weak self] stalled in
+            guard let self else { return }
+            status = stalled ? "Waiting for host…" : "Battlefield active"
+            sendHostStatus(stalled)
+        }
         driver.onMatchEnded = onMatchEnded
         driver.onSnapshot = { [weak self] snapshot in
             guard let self else { return }
@@ -89,9 +98,9 @@ final class GodotMatchBridge {
         }
     }
 
-    func start(headless: Bool = false, testOutput: String? = nil, benchmarkOutput: String? = nil) throws {
+    func start(headless: Bool = false, testOutput: String? = nil, benchmarkOutput: String? = nil, normalBenchmark: Bool = false) throws {
         self.benchmarkOutput = benchmarkOutput
-        if benchmarkOutput != nil { driver.prepareBenchmark() }
+        if benchmarkOutput != nil && !normalBenchmark { driver.prepareBenchmark() }
         guard listener == nil, !stopped else { return }
         terminationObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.stop() }
@@ -221,6 +230,12 @@ final class GodotMatchBridge {
         }
     }
 
+    private func sendHostStatus(_ stalled: Bool) {
+        guard authenticated, !stopped, let connection else { return }
+        let message = "{\"type\":\"hostStatus\",\"stalled\":\(stalled),\"inputGeneration\":\(driver.inputGeneration)}\n"
+        connection.send(content: Data(message.utf8), completion: .idempotent)
+    }
+
     private func checkHeartbeat() {
         guard authenticated, !stopped, let connection else { return }
         let now = CACurrentMediaTime()
@@ -259,6 +274,7 @@ final class GodotMatchBridge {
             lastHeartbeat = CACurrentMediaTime(); heartbeatSent = lastHeartbeat
             driver.ready = true
             if let snapshot = driver.latest { fog.ingest(snapshot, playerIndex: driver.localPlayerIndex) }
+            sendHostStatus(driver.remoteHostStalled)
             sendSnapshot(force: true)
             return
         }
@@ -267,8 +283,10 @@ final class GodotMatchBridge {
         case "input":
             if let input = command.input, input.throttle.isFinite, input.hullTurn.isFinite,
                input.turretTurn.isFinite, input.aim.x.isFinite, input.aim.y.isFinite {
-                driver.setInput(input)
+                driver.setRendererInput(input, generation: command.inputGeneration)
             }
+        case "trainingLesson":
+            if let action = command.lessonAction { driver.observeTrainingLesson(action, generation: command.inputGeneration) }
         case "activity":
             driver.focused = command.focused ?? true; driver.paused = command.paused ?? false
             driver.clearInput()
@@ -289,7 +307,7 @@ final class GodotMatchBridge {
         var mask = Data(count: terrain.count)
         for i in terrain.indices { mask[i] = fog.visibleTileIndices.contains(i) ? 0 : (fog.discoveredTileIndices.contains(i) ? 174 : 255) }
         snapshot.terrain = [] // Static/remembered terrain is sent only when it changes.
-        let frame = GodotFrame(map: driver.mapSelection, training: driver.mapSelection.isTraining ? driver.training : nil, localPlayer: driver.localPlayerIndex, solo: driver.isSolo, snapshot: snapshot,
+        let frame = GodotFrame(map: driver.mapSelection, training: driver.mapSelection.isTraining ? driver.training : nil, matchRules: driver.matchRules, localPlayer: driver.localPlayerIndex, solo: driver.isSolo, snapshot: snapshot,
             terrain: forcePending || terrain != sentTerrain ? terrain : nil, fog: forcePending || mask != sentMask ? mask : nil,
             pillboxMemory: fog.rememberedPillboxes.values.sorted { $0.id < $1.id })
         guard var data = try? JSONEncoder().encode(frame) else { return }

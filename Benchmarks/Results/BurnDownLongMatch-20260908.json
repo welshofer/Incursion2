@@ -1,0 +1,862 @@
+{
+  "date": "2026-09-08",
+  "repetitions_per_resolution": 1,
+  "comparison": "same release package, normal versus added synthetic effects; not old/new source",
+  "energy_joules": null,
+  "verified_display_presentation": null,
+  "mainstream_mac": null,
+  "runs": [
+    {
+      "scenario": "playable-v2",
+      "config": {
+        "battleLength": "strategic",
+        "duration": 600.0,
+        "effects_per_second": 4.0,
+        "fullscreen": false,
+        "height": 1080.0,
+        "span": 36.0,
+        "warmup": 30.0,
+        "width": 1920.0,
+        "workload": "normal"
+      },
+      "error": "",
+      "last_simulation_tick": 18894,
+      "window_px": [
+        1920,
+        1080
+      ],
+      "screen_px": [
+        6016,
+        3384
+      ],
+      "screen_scale": 2.0,
+      "fullscreen": false,
+      "map": "canyon_pass",
+      "viewport_px": [
+        1920,
+        1080
+      ],
+      "camera_width_tiles": 36.0,
+      "warmup_seconds": 30.0,
+      "sample_seconds": 600.0,
+      "native_simulation_tanks": 4,
+      "effects_per_second": 0,
+      "headless": false,
+      "render_interval_ms": {
+        "p50": 16.6710000000307,
+        "p95": 18.9589999999953,
+        "p99": 20.007000000021
+      },
+      "gpu_ms": {
+        "unavailable": true
+      },
+      "render_cpu_ms": {
+        "p50": 0.55200000166893,
+        "p95": 0.754999988555908,
+        "p99": 0.816999994277954
+      },
+      "draw_calls": {
+        "p50": 78,
+        "p95": 91,
+        "p99": 96
+      },
+      "energy_joules": null,
+      "verified_presentation_ms": null,
+      "machine": "arm64",
+      "macos": "26.6.2",
+      "chip": "Apple M5 Max",
+      "harness_commit": "c16954d4642f30c925b797e319d1fa9a15a22620",
+      "working_tree_dirty": false,
+      "trace_requested": true,
+      "trace_exit_code": 0,
+      "swift_median_cpu_percent_one_core": 5.1,
+      "godot_median_cpu_percent_one_core": 24.3,
+      "battleLength": "strategic",
+      "app_executable_sha256": "4fe63759bfdb847c1f2c865d40978a563bd7ba491afe5bacf255746debe1c095",
+      "process_cpu_note": "ps CPU is a process lifetime average, not isolated frame work. Framework CPU timing excludes native simulation. Trace overlaps sampling and must match across paired runs.",
+      "name": "burndown-1080-normal",
+      "status": "completed",
+      "app_manifest": {
+        "contentHash": "7a64e6b9f68ad8e59ec8755f4572c4357755bc1fd08f898c2a08baa349b055fd",
+        "rulesHash": "42305621bab64c6102a3334926dcfb7c034be8cabc8980d46b82c697f85b8eb3"
+      },
+      "frame_sample_count": 36001,
+      "metal_gpu_trace": {
+        "metal_gpu_active_ms": {
+          "p50": 2.0983,
+          "p95": 2.1644,
+          "p99": 2.1991
+        },
+        "instruments_render_groups": 599,
+        "render_boundary_groups_excluded": 2,
+        "auxiliary_only_groups": 1,
+        "auxiliary_only_group_active_ms": {
+          "p50": 0.0134,
+          "p95": 0.0134,
+          "p99": 0.0134
+        },
+        "unassigned_active_intervals": 0,
+        "all_process_active_ms": 1259.7256,
+        "observed_active_interval_span_ms": 9985.6825,
+        "active_fraction_of_observed_span": 0.12615318422150915,
+        "method": "Union of all active intervals within each Instruments render-containing group; first/last render groups excluded from those percentiles. Auxiliary-only groups are separate and include boundaries. All-process union includes every active Godot interval, including unassigned IDs and trace boundaries; overlapping categories must not be summed. Observed span runs from first active start to last active end, not the configured trace duration.",
+        "thermal_intervals": [
+          {
+            "start": "0",
+            "duration": "10000000000",
+            "end": "10000000000",
+            "thermal-state": "Nominal",
+            "track-label": "Current",
+            "is-induced": "0",
+            "narrative": "Nominal  thermal state"
+          }
+        ],
+        "presented_handler_rows": 0,
+        "limitations": "10-second trace at the sample boundary overlaps the 600-second cadence sample. GPU active time does not measure power or verified display presentation."
+      },
+      "minute_render_intervals_ms": [
+        {
+          "minute": 1,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.650999999996,
+            "p95": 18.3109999999971,
+            "p99": 19.3280000000016
+          }
+        },
+        {
+          "minute": 2,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6590000000042,
+            "p95": 18.4409999999957,
+            "p99": 19.1599999999994
+          }
+        },
+        {
+          "minute": 3,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.7179999999973,
+            "p95": 19.1279999999949,
+            "p99": 20.2309999999954
+          }
+        },
+        {
+          "minute": 4,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6759999999897,
+            "p95": 19.0450000000055,
+            "p99": 19.9900000000071
+          }
+        },
+        {
+          "minute": 5,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6779999999562,
+            "p95": 18.9870000000383,
+            "p99": 20.1259999999479
+          }
+        },
+        {
+          "minute": 6,
+          "frames": 3601,
+          "percentiles": {
+            "p50": 16.6869999999903,
+            "p95": 19.0560000000346,
+            "p99": 20.069000000035
+          }
+        },
+        {
+          "minute": 7,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6629999999941,
+            "p95": 19.0380000000232,
+            "p99": 20.2259999999796
+          }
+        },
+        {
+          "minute": 8,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6719999999714,
+            "p95": 18.9960000000156,
+            "p99": 20.0679999999807
+          }
+        },
+        {
+          "minute": 9,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6979999999057,
+            "p95": 19.0180000000737,
+            "p99": 20.0419999999895
+          }
+        },
+        {
+          "minute": 10,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.7010000000118,
+            "p95": 19.0770000000384,
+            "p99": 20.25900000001
+          }
+        }
+      ],
+      "process_rss_mib": {
+        "swift": {
+          "first_minute_median": 64.125,
+          "last_minute_median": 64.265625,
+          "max": 86.25
+        },
+        "godot": {
+          "first_minute_median": 324.796875,
+          "last_minute_median": 350.25,
+          "max": 351.515625
+        }
+      }
+    },
+    {
+      "scenario": "playable-v2",
+      "config": {
+        "battleLength": "strategic",
+        "duration": 600.0,
+        "effects_per_second": 4.0,
+        "fullscreen": false,
+        "height": 1080.0,
+        "span": 36.0,
+        "warmup": 30.0,
+        "width": 1920.0,
+        "workload": "normal-effects"
+      },
+      "error": "",
+      "last_simulation_tick": 18900,
+      "window_px": [
+        1920,
+        1080
+      ],
+      "screen_px": [
+        6016,
+        3384
+      ],
+      "screen_scale": 2.0,
+      "fullscreen": false,
+      "map": "canyon_pass",
+      "viewport_px": [
+        1920,
+        1080
+      ],
+      "camera_width_tiles": 36.0,
+      "warmup_seconds": 30.0,
+      "sample_seconds": 600.0,
+      "native_simulation_tanks": 4,
+      "effects_per_second": 4.0,
+      "headless": false,
+      "render_interval_ms": {
+        "p50": 16.6839999999979,
+        "p95": 19.0129999999726,
+        "p99": 20.1289999999972
+      },
+      "gpu_ms": {
+        "unavailable": true
+      },
+      "render_cpu_ms": {
+        "p50": 0.59799999165535,
+        "p95": 0.81100000333786,
+        "p99": 0.885000023365021
+      },
+      "draw_calls": {
+        "p50": 102,
+        "p95": 114,
+        "p99": 119
+      },
+      "energy_joules": null,
+      "verified_presentation_ms": null,
+      "machine": "arm64",
+      "macos": "26.6.2",
+      "chip": "Apple M5 Max",
+      "harness_commit": "833eb1c364679ad3ee3235f5de4c40f048d43f19",
+      "working_tree_dirty": false,
+      "trace_requested": true,
+      "trace_exit_code": 0,
+      "swift_median_cpu_percent_one_core": 5.1,
+      "godot_median_cpu_percent_one_core": 25.1,
+      "battleLength": "strategic",
+      "app_executable_sha256": "4fe63759bfdb847c1f2c865d40978a563bd7ba491afe5bacf255746debe1c095",
+      "process_cpu_note": "ps CPU is a process lifetime average, not isolated frame work. Framework CPU timing excludes native simulation. Trace overlaps sampling and must match across paired runs.",
+      "name": "burndown-1080-effects",
+      "status": "completed",
+      "app_manifest": {
+        "contentHash": "7a64e6b9f68ad8e59ec8755f4572c4357755bc1fd08f898c2a08baa349b055fd",
+        "rulesHash": "42305621bab64c6102a3334926dcfb7c034be8cabc8980d46b82c697f85b8eb3"
+      },
+      "frame_sample_count": 36001,
+      "metal_gpu_trace": {
+        "metal_gpu_active_ms": {
+          "p50": 2.1652,
+          "p95": 2.3194,
+          "p99": 2.4053
+        },
+        "instruments_render_groups": 598,
+        "render_boundary_groups_excluded": 2,
+        "auxiliary_only_groups": 601,
+        "auxiliary_only_group_active_ms": {
+          "p50": 0.0097,
+          "p95": 0.0121,
+          "p99": 0.0133
+        },
+        "unassigned_active_intervals": 0,
+        "all_process_active_ms": 1311.024,
+        "observed_active_interval_span_ms": 9985.8459,
+        "active_fraction_of_observed_span": 0.1312882317042571,
+        "method": "Union of all active intervals within each Instruments render-containing group; first/last render groups excluded from those percentiles. Auxiliary-only groups are separate and include boundaries. All-process union includes every active Godot interval, including unassigned IDs and trace boundaries; overlapping categories must not be summed. Observed span runs from first active start to last active end, not the configured trace duration.",
+        "thermal_intervals": [
+          {
+            "start": "0",
+            "duration": "10000000000",
+            "end": "10000000000",
+            "thermal-state": "Nominal",
+            "track-label": "Current",
+            "is-induced": "0",
+            "narrative": "Nominal  thermal state"
+          }
+        ],
+        "presented_handler_rows": 0,
+        "limitations": "10-second trace at the sample boundary overlaps the 600-second cadence sample. GPU active time does not measure power or verified display presentation."
+      },
+      "minute_render_intervals_ms": [
+        {
+          "minute": 1,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6550000000001,
+            "p95": 18.6139999999995,
+            "p99": 19.6359999999913
+          }
+        },
+        {
+          "minute": 2,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6840000000263,
+            "p95": 19.0829999999949,
+            "p99": 20.2440000000053
+          }
+        },
+        {
+          "minute": 3,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6949999999986,
+            "p95": 19.0130000000011,
+            "p99": 20.1869999999928
+          }
+        },
+        {
+          "minute": 4,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.695999999996,
+            "p95": 18.9389999999889,
+            "p99": 20.0000000000102
+          }
+        },
+        {
+          "minute": 5,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6830000000004,
+            "p95": 19.0269999999941,
+            "p99": 20.2189999999973
+          }
+        },
+        {
+          "minute": 6,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6899999999828,
+            "p95": 18.9310000000091,
+            "p99": 19.773999999984
+          }
+        },
+        {
+          "minute": 7,
+          "frames": 3601,
+          "percentiles": {
+            "p50": 16.682000000003,
+            "p95": 18.9429999999788,
+            "p99": 19.9329999999804
+          }
+        },
+        {
+          "minute": 8,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6790000000105,
+            "p95": 19.2799999999806,
+            "p99": 20.6719999999905
+          }
+        },
+        {
+          "minute": 9,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.7040000000043,
+            "p95": 19.092999999998,
+            "p99": 20.3190000000859
+          }
+        },
+        {
+          "minute": 10,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.7360000000372,
+            "p95": 19.0760000000409,
+            "p99": 20.157999999924
+          }
+        }
+      ],
+      "process_rss_mib": {
+        "swift": {
+          "first_minute_median": 69.84375,
+          "last_minute_median": 69.90625,
+          "max": 92.03125
+        },
+        "godot": {
+          "first_minute_median": 327.21875,
+          "last_minute_median": 351.09375,
+          "max": 352.375
+        }
+      }
+    },
+    {
+      "scenario": "playable-v2",
+      "config": {
+        "battleLength": "strategic",
+        "duration": 600.0,
+        "effects_per_second": 4.0,
+        "fullscreen": true,
+        "height": 3384.0,
+        "span": 36.0,
+        "warmup": 30.0,
+        "width": 6016.0,
+        "workload": "normal"
+      },
+      "error": "",
+      "last_simulation_tick": 18900,
+      "window_px": [
+        6016,
+        3384
+      ],
+      "screen_px": [
+        6016,
+        3384
+      ],
+      "screen_scale": 2.0,
+      "fullscreen": true,
+      "map": "canyon_pass",
+      "viewport_px": [
+        6016,
+        3384
+      ],
+      "camera_width_tiles": 36.0,
+      "warmup_seconds": 30.0,
+      "sample_seconds": 600.0,
+      "native_simulation_tanks": 4,
+      "effects_per_second": 0,
+      "headless": false,
+      "render_interval_ms": {
+        "p50": 16.6660000000434,
+        "p95": 19.0159999999651,
+        "p99": 20.1250000000002
+      },
+      "gpu_ms": {
+        "unavailable": true
+      },
+      "render_cpu_ms": {
+        "p50": 0.619999987602234,
+        "p95": 0.821999989509583,
+        "p99": 0.89099998664856
+      },
+      "draw_calls": {
+        "p50": 87,
+        "p95": 99,
+        "p99": 104
+      },
+      "energy_joules": null,
+      "verified_presentation_ms": null,
+      "machine": "arm64",
+      "macos": "26.6.2",
+      "chip": "Apple M5 Max",
+      "harness_commit": "86a340fcbe0abb29886965a6cc3cb00cd6e34d1e",
+      "working_tree_dirty": false,
+      "trace_requested": true,
+      "trace_exit_code": 0,
+      "swift_median_cpu_percent_one_core": 5.6,
+      "godot_median_cpu_percent_one_core": 24.6,
+      "battleLength": "strategic",
+      "app_executable_sha256": "4fe63759bfdb847c1f2c865d40978a563bd7ba491afe5bacf255746debe1c095",
+      "process_cpu_note": "ps CPU is a process lifetime average, not isolated frame work. Framework CPU timing excludes native simulation. Trace overlaps sampling and must match across paired runs.",
+      "name": "burndown-6k-normal",
+      "status": "completed",
+      "app_manifest": {
+        "contentHash": "7a64e6b9f68ad8e59ec8755f4572c4357755bc1fd08f898c2a08baa349b055fd",
+        "rulesHash": "42305621bab64c6102a3334926dcfb7c034be8cabc8980d46b82c697f85b8eb3"
+      },
+      "frame_sample_count": 36001,
+      "metal_gpu_trace": {
+        "metal_gpu_active_ms": {
+          "p50": 6.5422,
+          "p95": 8.2033,
+          "p99": 10.2825
+        },
+        "instruments_render_groups": 598,
+        "render_boundary_groups_excluded": 2,
+        "auxiliary_only_groups": 603,
+        "auxiliary_only_group_active_ms": {
+          "p50": 0.0087,
+          "p95": 0.0125,
+          "p99": 0.0134
+        },
+        "unassigned_active_intervals": 0,
+        "all_process_active_ms": 3803.3754,
+        "observed_active_interval_span_ms": 9984.6617,
+        "active_fraction_of_observed_span": 0.38092181500263966,
+        "method": "Union of all active intervals within each Instruments render-containing group; first/last render groups excluded from those percentiles. Auxiliary-only groups are separate and include boundaries. All-process union includes every active Godot interval, including unassigned IDs and trace boundaries; overlapping categories must not be summed. Observed span runs from first active start to last active end, not the configured trace duration.",
+        "thermal_intervals": [
+          {
+            "start": "0",
+            "duration": "10000000000",
+            "end": "10000000000",
+            "thermal-state": "Nominal",
+            "track-label": "Current",
+            "is-induced": "0",
+            "narrative": "Nominal  thermal state"
+          }
+        ],
+        "presented_handler_rows": 0,
+        "limitations": "10-second trace at the sample boundary overlaps the 600-second cadence sample. GPU active time does not measure power or verified display presentation."
+      },
+      "minute_render_intervals_ms": [
+        {
+          "minute": 1,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.641000000007,
+            "p95": 18.5889999999915,
+            "p99": 19.7140000000076
+          }
+        },
+        {
+          "minute": 2,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6719999999998,
+            "p95": 18.9710000000076,
+            "p99": 20.0069999999926
+          }
+        },
+        {
+          "minute": 3,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6639999999916,
+            "p95": 18.999000000008,
+            "p99": 20.1239999999814
+          }
+        },
+        {
+          "minute": 4,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.662000000025,
+            "p95": 19.1169999999943,
+            "p99": 20.151999999996
+          }
+        },
+        {
+          "minute": 5,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6909999999802,
+            "p95": 18.9869999999814,
+            "p99": 20.2350000000138
+          }
+        },
+        {
+          "minute": 6,
+          "frames": 3601,
+          "percentiles": {
+            "p50": 16.6889999999853,
+            "p95": 18.9680000000294,
+            "p99": 19.963999999959
+          }
+        },
+        {
+          "minute": 7,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.7030000000068,
+            "p95": 19.0939999999955,
+            "p99": 20.0080000000185
+          }
+        },
+        {
+          "minute": 8,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6870000000472,
+            "p95": 19.0259999999967,
+            "p99": 20.0820000000022
+          }
+        },
+        {
+          "minute": 9,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6759999999613,
+            "p95": 19.0989999999829,
+            "p99": 20.2239999999847
+          }
+        },
+        {
+          "minute": 10,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6749999999638,
+            "p95": 19.0770000000384,
+            "p99": 20.4340000000229
+          }
+        }
+      ],
+      "process_rss_mib": {
+        "swift": {
+          "first_minute_median": 69.90625,
+          "last_minute_median": 63.703125,
+          "max": 91.84375
+        },
+        "godot": {
+          "first_minute_median": 325.84375,
+          "last_minute_median": 345.875,
+          "max": 347.90625
+        }
+      }
+    },
+    {
+      "scenario": "playable-v2",
+      "config": {
+        "battleLength": "strategic",
+        "duration": 600.0,
+        "effects_per_second": 4.0,
+        "fullscreen": true,
+        "height": 3384.0,
+        "span": 36.0,
+        "warmup": 30.0,
+        "width": 6016.0,
+        "workload": "normal-effects"
+      },
+      "error": "",
+      "last_simulation_tick": 18894,
+      "window_px": [
+        6016,
+        3384
+      ],
+      "screen_px": [
+        6016,
+        3384
+      ],
+      "screen_scale": 2.0,
+      "fullscreen": true,
+      "map": "canyon_pass",
+      "viewport_px": [
+        6016,
+        3384
+      ],
+      "camera_width_tiles": 36.0,
+      "warmup_seconds": 30.0,
+      "sample_seconds": 600.0,
+      "native_simulation_tanks": 4,
+      "effects_per_second": 4.0,
+      "headless": false,
+      "render_interval_ms": {
+        "p50": 16.6680000000099,
+        "p95": 19.0200000000118,
+        "p99": 20.0620000000029
+      },
+      "gpu_ms": {
+        "unavailable": true
+      },
+      "render_cpu_ms": {
+        "p50": 0.628000016212463,
+        "p95": 0.812999998569488,
+        "p99": 0.890000024318695
+      },
+      "draw_calls": {
+        "p50": 107,
+        "p95": 119,
+        "p99": 125
+      },
+      "energy_joules": null,
+      "verified_presentation_ms": null,
+      "machine": "arm64",
+      "macos": "26.6.2",
+      "chip": "Apple M5 Max",
+      "harness_commit": "86a340fcbe0abb29886965a6cc3cb00cd6e34d1e",
+      "working_tree_dirty": false,
+      "trace_requested": true,
+      "trace_exit_code": 0,
+      "swift_median_cpu_percent_one_core": 5.3,
+      "godot_median_cpu_percent_one_core": 27.5,
+      "battleLength": "strategic",
+      "app_executable_sha256": "4fe63759bfdb847c1f2c865d40978a563bd7ba491afe5bacf255746debe1c095",
+      "process_cpu_note": "ps CPU is a process lifetime average, not isolated frame work. Framework CPU timing excludes native simulation. Trace overlaps sampling and must match across paired runs.",
+      "name": "burndown-6k-effects",
+      "status": "completed",
+      "app_manifest": {
+        "contentHash": "7a64e6b9f68ad8e59ec8755f4572c4357755bc1fd08f898c2a08baa349b055fd",
+        "rulesHash": "42305621bab64c6102a3334926dcfb7c034be8cabc8980d46b82c697f85b8eb3"
+      },
+      "frame_sample_count": 36002,
+      "metal_gpu_trace": {
+        "metal_gpu_active_ms": {
+          "p50": 6.6102,
+          "p95": 8.0214,
+          "p99": 9.0402
+        },
+        "instruments_render_groups": 537,
+        "render_boundary_groups_excluded": 2,
+        "auxiliary_only_groups": 539,
+        "auxiliary_only_group_active_ms": {
+          "p50": 0.0084,
+          "p95": 0.011,
+          "p99": 0.0125
+        },
+        "unassigned_active_intervals": 0,
+        "all_process_active_ms": 3587.9356,
+        "observed_active_interval_span_ms": 8974.6544,
+        "active_fraction_of_observed_span": 0.3997853795020395,
+        "method": "Union of all active intervals within each Instruments render-containing group; first/last render groups excluded from those percentiles. Auxiliary-only groups are separate and include boundaries. All-process union includes every active Godot interval, including unassigned IDs and trace boundaries; overlapping categories must not be summed. Observed span runs from first active start to last active end, not the configured trace duration.",
+        "thermal_intervals": [
+          {
+            "start": "0",
+            "duration": "10000000000",
+            "end": "10000000000",
+            "thermal-state": "Nominal",
+            "track-label": "Current",
+            "is-induced": "0",
+            "narrative": "Nominal  thermal state"
+          }
+        ],
+        "presented_handler_rows": 0,
+        "limitations": "10-second trace at the sample boundary overlaps the 600-second cadence sample. GPU active time does not measure power or verified display presentation."
+      },
+      "minute_render_intervals_ms": [
+        {
+          "minute": 1,
+          "frames": 3601,
+          "percentiles": {
+            "p50": 16.643000000002,
+            "p95": 18.5530000000114,
+            "p99": 19.6860000000001
+          }
+        },
+        {
+          "minute": 2,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6749999999922,
+            "p95": 19.0259999999967,
+            "p99": 20.1709999999764
+          }
+        },
+        {
+          "minute": 3,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6739999999947,
+            "p95": 19.0419999999847,
+            "p99": 20.1549999999884
+          }
+        },
+        {
+          "minute": 4,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6579999999783,
+            "p95": 19.0470000000005,
+            "p99": 20.0999999999567
+          }
+        },
+        {
+          "minute": 5,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6609999999991,
+            "p95": 18.9819999999941,
+            "p99": 19.9729999999931
+          }
+        },
+        {
+          "minute": 6,
+          "frames": 3601,
+          "percentiles": {
+            "p50": 16.6999999999575,
+            "p95": 19.1350000000057,
+            "p99": 20.0949999999693
+          }
+        },
+        {
+          "minute": 7,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6590000000042,
+            "p95": 19.1580000000044,
+            "p99": 20.2509999999734
+          }
+        },
+        {
+          "minute": 8,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6759999999613,
+            "p95": 19.0910000000031,
+            "p99": 20.1849999999695
+          }
+        },
+        {
+          "minute": 9,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6919999999209,
+            "p95": 18.9080000000104,
+            "p99": 19.9130000000878
+          }
+        },
+        {
+          "minute": 10,
+          "frames": 3600,
+          "percentiles": {
+            "p50": 16.6939999999158,
+            "p95": 19.0969999999879,
+            "p99": 20.0639999999339
+          }
+        }
+      ],
+      "process_rss_mib": {
+        "swift": {
+          "first_minute_median": 69.65625,
+          "last_minute_median": 69.734375,
+          "max": 91.90625
+        },
+        "godot": {
+          "first_minute_median": 327.0625,
+          "last_minute_median": 349.96875,
+          "max": 351.3125
+        }
+      }
+    }
+  ]
+}

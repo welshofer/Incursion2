@@ -14,14 +14,18 @@ var received_at=0.0
 var heartbeat_at=0.0
 var last_poll_at=0.0
 var connection_stale=false
+var remote_host_stalled=false
+var input_generation=0
 var inspecting=false
 var cannon_range=22.0
 var artillery_range=8.0
 var artillery_radius=3.0
 var artillery_aim=false
+var training_preview_reported=false
 var artillery_preview: Node3D
 var requested_target=null
 var suppress_fire=false
+var shot_continuity=false
 var reticle_material=StandardMaterial3D.new()
 var frame_logic=preload("res://frame_logic.gd")
 var terrain: Array=[]
@@ -154,16 +158,29 @@ func network_poll():
 		var message=JSON.parse_string(buffer.slice(0,newline).get_string_from_utf8())
 		buffer=buffer.slice(newline+1)
 		if message is Dictionary and message.get("type")=="frame" and int(message.get("version",0))==1:consume(message)
+		elif message is Dictionary and message.get("type")=="hostStatus":set_host_stalled(bool(message.get("stalled",false)),int(message.get("inputGeneration",0)))
 		elif message is Dictionary and message.get("type")=="activate":restore_window()
 		elif message is Dictionary and message.get("type")=="ping":
 			heartbeat_at=time;send({"type":"pong"});heartbeat_pongs+=1
 		newline=buffer.find(10)
+	update_connection_status(time)
+	if hello_sent and time-heartbeat_at>12:leave()
+
+func update_connection_status(time: float):
 	connection_stale=hello_sent and time-heartbeat_at>4
 	if connection_stale:
 		fire_pressed=false;ability_pressed=false;mine_pressed=false
 		hud.connection_status.text="Waiting for match connection…"
+	elif remote_host_stalled:hud.connection_status.text="Waiting for host… Reconnecting automatically."
 	else:hud.connection_status.text=""
-	if hello_sent and time-heartbeat_at>12:leave()
+
+func set_host_stalled(value: bool, generation: int=0):
+	input_generation=generation
+	remote_host_stalled=value
+	reset_recoil()
+	fire_pressed=false;ability_pressed=false;mine_pressed=false;requested_target=null
+	artillery_aim=false;suppress_fire=true
+	hud.set_host_stalled(value)
 
 func set_activity(value: bool):
 	if benchmark!=null:value=true
@@ -178,7 +195,27 @@ func set_activity(value: bool):
 	fire_pressed=false;ability_pressed=false;mine_pressed=false
 	send_activity()
 
-func send_activity():send({"type":"activity","focused":focused,"paused":paused})
+func send_activity():
+	if paused or not focused:reset_recoil()
+	send({"type":"activity","focused":focused,"paused":paused})
+
+func reset_recoil():
+	shot_continuity=false
+	for model in tanks.values():
+		model.recoil_age=1.0;model.recoil.position.z=0.0
+
+func recoil_shot_started(model: Dictionary, state: Dictionary, previous_tick: int, tick: int, elapsed: float) -> bool:
+	# Snapshots arrive at 15 Hz from a 30 Hz authority. Missing snapshots,
+	# focus recovery and long host gaps establish a baseline, never a new shot.
+	return shot_continuity and focused and not paused and not remote_host_stalled and tick>previous_tick and tick-previous_tick<=2 and elapsed<=0.2 and frame_logic.shot_started(model,state,previous_tick)
+
+func advance_recoil(model: Dictionary, delta: float):
+	model.recoil_age=minf(1.0,model.recoil_age+delta)
+	var age=float(model.recoil_age)
+	var stroke=0.13 if model.state.tankClass=="light" else (0.25 if model.state.tankClass=="heavy" else 0.19)
+	# Fast hydraulic compression followed by a critically damped return.
+	var phase=maxf(0.0,age-0.045)*14.0
+	model.recoil.position.z=stroke*(age/0.045 if age<0.045 else (1.0+phase)*exp(-phase)) if age<0.65 else 0.0
 
 func _process(delta):
 	if test_stray!=null:
@@ -206,6 +243,7 @@ func _process(delta):
 		var fraction=clampf((now()-received_at)/(1.0/15.0),0,1)
 		for id in tanks:
 			var model=tanks[id]
+			advance_recoil(model,delta)
 			if not model.node.visible:continue
 			var state=model.state
 			model.node.position=model.from_position.lerp(point(state.position),fraction)
@@ -230,6 +268,7 @@ func _process(delta):
 	for object in objects.values():
 		if object.has("pickup_tag"):object.pickup_tag.visible=object.node.position.distance_to(target)<6
 	hud.position_tank_indicators(tanks,camera)
+	hud.update_direction_cues(camera,target)
 	sync_pointer_after_window_change()
 	var aim=aim_point(pointer)
 	hud.diagnostics.text="RENDER UPDATES %d/s · TICK %d · %d×%d · WIDTH %.0f\nPOINTER %.0f, %.0f · WORLD %.2f, %.2f"%[Engine.get_frames_per_second(),frame.tick,get_viewport().size.x,get_viewport().size.y,span,pointer.x,pointer.y,aim.x,-aim.z]
@@ -257,9 +296,9 @@ func update_camera(delta: float):
 	# Listen from the battlefield, not from the elevated orthographic camera.
 	audio_listener.global_basis=camera.global_basis
 
-func aim_point(screen: Vector2) -> Vector3:
+func aim_point(screen: Vector2, plane_height: float = 0.72) -> Vector3:
 	var origin=camera.project_ray_origin(screen);var direction=camera.project_ray_normal(screen)
-	return origin+direction*((0.72-origin.y)/direction.y)
+	return origin+direction*((plane_height-origin.y)/direction.y)
 
 func sync_pointer_after_window_change():
 	if DisplayServer.get_name()=="headless":return
@@ -278,6 +317,9 @@ func restore_window():
 	get_window().grab_focus()
 
 func send_input(aim: Vector3):
+	if remote_host_stalled:
+		fire_pressed=false;ability_pressed=false;mine_pressed=false;requested_target=null
+		return
 	var local={}
 	for t in frame.tanks:
 		if int(t.playerIndex)==player:local=t
@@ -293,7 +335,7 @@ func send_input(aim: Vector3):
 		var t=now()-test_start;throttle=1 if t<2.0 else 0;turn=1 if t>=2 and t<3 else 0
 		firing=t>3 and t<4
 		ability_pressed=t>3 and t<3.2;mine_pressed=t>3 and t<3.2
-	send({"type":"input","input":{"move":{"x":0,"y":0},"aim":{"x":direction.x,"y":direction.y},"throttle":throttle,"hullTurn":turn,"turretTurn":turret,"firing":firing,"abilityActivated":ability_pressed,"dropMine":mine_pressed,"abilityTarget":requested_target}})
+	send({"type":"input","inputGeneration":input_generation,"input":{"move":{"x":0,"y":0},"aim":{"x":direction.x,"y":direction.y},"throttle":throttle,"hullTurn":turn,"turretTurn":turret,"firing":firing,"abilityActivated":ability_pressed,"dropMine":mine_pressed,"abilityTarget":requested_target}})
 	fire_pressed=false;ability_pressed=false;mine_pressed=false;requested_target=null
 
 func _input(event):
@@ -303,9 +345,10 @@ func _input(event):
 		pointer_window_rect=Rect2i(get_window().position,get_window().size)
 
 func _unhandled_input(event):
+	if remote_host_stalled and not (event is InputEventKey and event.physical_keycode==KEY_ESCAPE):return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode==KEY_ESCAPE:
-			if artillery_aim:artillery_aim=false
+			if artillery_aim:cancel_artillery()
 			else:hud.toggle_pause()
 		elif event.physical_keycode==KEY_F3:hud.diagnostics.visible=not hud.diagnostics.visible
 		elif hud.bindings.event_is(event,"inspect") and not paused:
@@ -313,8 +356,10 @@ func _unhandled_input(event):
 		elif hud.bindings.event_is(event,"tactical_map"):hud.show_map=not hud.show_map
 		elif hud.bindings.event_is(event,"ability") and not paused and not inspecting:
 			for state in frame.get("tanks",[]):
-				if int(state.playerIndex)==player and state.abilityCooldownTicksRemaining<=0:
-					if state.tankClass=="heavy":artillery_aim=not artillery_aim
+				if int(state.playerIndex)==player and frame_logic.is_alive(state) and state.abilityCooldownTicksRemaining<=0:
+					if state.tankClass=="heavy":
+						if artillery_aim:cancel_artillery()
+						else:artillery_aim=true;training_preview_reported=false
 					else:ability_pressed=true
 		elif hud.bindings.event_is(event,"mine") and not paused and not inspecting:mine_pressed=true
 		elif hud.bindings.event_is(event,"fire") and not paused and not inspecting:
@@ -324,27 +369,39 @@ func _unhandled_input(event):
 		if event.button_index==MOUSE_BUTTON_LEFT and not inspecting:
 			if artillery_aim:confirm_artillery()
 			else:fire_pressed=true
-		elif event.button_index==MOUSE_BUTTON_RIGHT:artillery_aim=false
+		elif event.button_index==MOUSE_BUTTON_RIGHT:cancel_artillery()
 		elif event.button_index==MOUSE_BUTTON_WHEEL_UP:span=max(18,span-2)
 		elif event.button_index==MOUSE_BUTTON_WHEEL_DOWN:span=min(64,span+2)
 
+func report_training_lesson(action: String):
+	if hud.training_active:send({"type":"trainingLesson","lessonAction":action,"inputGeneration":input_generation})
+
+func cancel_artillery():
+	if artillery_aim and training_preview_reported:report_training_lesson("artilleryCancel")
+	artillery_aim=false;training_preview_reported=false
+
 func confirm_artillery():
 	if not pointer_valid:return
-	var aim=aim_point(pointer);var ground=Vector3(aim.x,0,aim.z)
+	var ground=aim_point(pointer,0.0)
 	for state in frame.tanks:
-		if int(state.playerIndex)==player and point(state.position).distance_to(ground)<=artillery_range and aim.x>=0 and aim.x<64 and aim.z<=0 and aim.z> -64:
-			requested_target={"x":aim.x,"y":-aim.z};ability_pressed=true;artillery_aim=false;suppress_fire=true;fire_pressed=false
+		if int(state.playerIndex)==player and frame_logic.is_alive(state) and point(state.position).distance_to(ground)<=artillery_range and ground.x>=0 and ground.x<64 and ground.z<=0 and ground.z> -64:
+			requested_target={"x":ground.x,"y":-ground.z};ability_pressed=true;artillery_aim=false;suppress_fire=true;fire_pressed=false
 
 
 func consume(message: Dictionary):
 	var first=frame.is_empty();player=int(message.localPlayer);solo=message.solo
 	var previous=frame
+	var snapshot_elapsed=now()-received_at
 	frame=message.snapshot;received_at=now()
 	cannon_range=float(message.get("cannonRangeTiles",22))
 	artillery_range=float(message.get("artilleryRangeTiles",8));artillery_radius=float(message.get("artilleryRadiusTiles",3))
 	hud.pickup_guide=message.get("pickupGuide",{})
+	hud.match_rules=message.get("matchRules",{})
 	hud.map_name=str(message.get("map","river_valley")).replace("_"," ").to_upper()
-	hud.update_training(message.get("training"))
+	var training_class="medium"
+	for state in frame.tanks:
+		if int(state.playerIndex)==player:training_class=state.tankClass
+	hud.update_training(message.get("training"),training_class)
 	if test_resume_sent and test_first_resume_tick<0:test_first_resume_tick=int(frame.tick)
 	var old_terrain=terrain;var old_mask=mask
 	if message.has("terrain"):terrain=message.terrain
@@ -363,9 +420,10 @@ func consume(message: Dictionary):
 			node.get_node("hull").rotation.y=state.bodyAngle;node.get_node("turret").rotation.y=state.turretAngle
 			var hull=node.get_node("hull");var turret=node.get_node("turret");var shoes=[]
 			for j in 52:shoes.append(hull.get_node("shoe_%d"%j))
-			tanks[id]={"node":node,"hull":hull,"turret":turret,"shoes":shoes,"state":state,"left":0.0,"right":0.0,"last_seen_tick":-2}
+			tanks[id]={"node":node,"hull":hull,"turret":turret,"shoes":shoes,"state":state,"left":0.0,"right":0.0,"last_seen_tick":-2,"recoil":turret.get_node("recoil"),"recoil_age":1.0}
 		var model=tanks[id]
-		if not first and focused and not paused and frame_logic.shot_started(model,state,int(previous.get("tick",-1))):
+		if not first and recoil_shot_started(model,state,int(previous.get("tick",-1)),int(frame.tick),snapshot_elapsed):
+			model.recoil_age=0.0
 			var a=state.turretAngle;fx.shot(point(state.position,0.72)+Vector3(-sin(a),0,-cos(a))*1.3,state.tankClass)
 		if int(state.playerIndex)==player and model.last_seen_tick==int(previous.get("tick",-1)) and int(model.state.reloadTicksRemaining)>0 and int(state.reloadTicksRemaining)==0 and state.health>0 and not first and focused and not paused:fx.reload_ready()
 		model.from_position=model.node.position;model.from_angle=model.hull.rotation.y
@@ -374,6 +432,7 @@ func consume(message: Dictionary):
 		model.node.get_node("protection").visible=state.invulnerabilityTicksRemaining>0
 		# JSON numbers decode as floats; Swift's dictionary keys are integer strings.
 		hud.update_tank_indicator(state,player,frame.reloadProgressByPlayerIndex.get(str(int(state.playerIndex)),0))
+	shot_continuity=focused and not paused and not remote_host_stalled
 	if first:update_camera(0)
 	var active_objects={}
 	for shell in frame.projectiles:
@@ -438,9 +497,7 @@ func consume(message: Dictionary):
 	for impact in frame.impacts:
 		var id=int(impact.id);current_impacts[id]=true
 		if focused and not paused and not first and not impacts.has(id):
-			var armor_hit=false
-			for event in frame.damageEvents:
-				if point(event.targetPosition).distance_to(point(impact.position))<0.8:armor_hit=true;break
+			var armor_hit=impact.get("material","")=="armor"
 			fx.blast(point(impact.position,0.4),impact.type in ["explosion","artillery","mineDetonation","nuke"],armor_hit)
 	impacts=current_impacts
 	hud.update_frame(frame,player,terrain,mask)
@@ -506,17 +563,29 @@ func leave():
 	send({"type":"leave"});RenderingServer.render_loop_enabled=true;get_tree().quit()
 
 func update_targeting(aim: Vector3):
+	var ground_aim=aim_point(pointer,0.0)
 	for model in tanks.values():
 		var state=model.state
 		if int(state.playerIndex)!=player:continue
+		if not frame_logic.is_alive(state):
+			artillery_aim=false;fire_pressed=false;ability_pressed=false;mine_pressed=false;requested_target=null;suppress_fire=true
+			if reticle!=null:reticle.hide()
+			artillery_preview.hide()
+			hud.targeting_status.text="WEAPONS UNAVAILABLE · RESPAWNING" if state.get("respawnTicksRemaining",0)>0 else "WEAPONS UNAVAILABLE · TANK DESTROYED"
+			hud.targeting_status.modulate=Color(0.7,0.75,0.77)
+			return
+		if reticle!=null:reticle.visible=hud.mouse_aim and pointer_valid and not paused
 		var offset=aim-point(state.position);offset.y=0
 		var distance=offset.length()
 		var direction=Vector3(-sin(state.turretAngle),0,-cos(state.turretAngle))
 		var angle=rad_to_deg(acos(clampf(direction.dot(offset.normalized()),-1,1))) if distance>0.01 else 0.0
 		var text="READY";var color=Color(0.32,0.9,0.65)
 		artillery_preview.visible=artillery_aim and not paused
-		artillery_preview.position=Vector3(aim.x,0.04,aim.z);artillery_preview.scale=Vector3.ONE*artillery_radius/3.0
+		artillery_preview.position=ground_aim+Vector3(0,0.04,0);artillery_preview.scale=Vector3.ONE*artillery_radius/3.0
 		if artillery_aim:
+			if not training_preview_reported and pointer_valid and not paused:
+				report_training_lesson("artilleryPreview");training_preview_reported=true
+			distance=ground_aim.distance_to(point(state.position))
 			text="ARTILLERY · CLICK TO CONFIRM · ESC CANCEL" if distance<=artillery_range else "ARTILLERY · OUT OF RANGE (%.0f TILES)"%artillery_range
 			color=Color(1,0.78,0.3) if distance<=artillery_range else Color(1,0.38,0.25)
 		elif inspecting:text="INSPECTING · %s RETURN TO TANK"%hud.bindings.title("inspect");color=Color(0.7,0.8,0.9)

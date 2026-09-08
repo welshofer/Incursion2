@@ -12,6 +12,7 @@ struct GodotMatchView: View {
     let humanPlayerIndices: Set<Int>?
     let randomSeed: UInt64
     var map: TankArenaMapSelection = .riverValley
+    var battleLength: TankArenaBattleLength = .short
     var onRestartTraining: (() -> Void)? = nil
     let onMatchEnded: (TankArenaSnapshot) -> Void
     let onLeave: () -> Void
@@ -40,7 +41,7 @@ struct GodotMatchView: View {
             do {
                 let session = try GodotMatchBridge(mode: mode, localPlayerIndex: localPlayerIndex,
                     classSelections: classSelections, humanPlayerIndices: humanPlayerIndices,
-                    randomSeed: randomSeed, map: map, onMatchEnded: onMatchEnded)
+                    randomSeed: randomSeed, map: map, battleLength: battleLength, onMatchEnded: onMatchEnded)
                 bridge = session; session.onLeave = onLeave; session.onRestartTraining = onRestartTraining
                 let args = ProcessInfo.processInfo.arguments
                 let output = args.firstIndex(of: "--playable-benchmark").flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil }

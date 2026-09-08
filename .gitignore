@@ -15,6 +15,8 @@ Benchmarks/.tools/
 Benchmarks/.derived/
 Benchmarks/.logs/
 Benchmarks/scripts/__pycache__/
+Scripts/__pycache__/
+Scripts/tests/__pycache__/
 GodotGame/.godot/
 
 Distribution/builds/
