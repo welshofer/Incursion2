@@ -271,9 +271,9 @@ func update_camera(delta: float):
 	# Listen from the battlefield, not from the elevated orthographic camera.
 	audio_listener.global_basis=camera.global_basis
 
-func aim_point(screen: Vector2) -> Vector3:
+func aim_point(screen: Vector2, plane_height: float = 0.72) -> Vector3:
 	var origin=camera.project_ray_origin(screen);var direction=camera.project_ray_normal(screen)
-	return origin+direction*((0.72-origin.y)/direction.y)
+	return origin+direction*((plane_height-origin.y)/direction.y)
 
 func sync_pointer_after_window_change():
 	if DisplayServer.get_name()=="headless":return
@@ -348,10 +348,10 @@ func _unhandled_input(event):
 
 func confirm_artillery():
 	if not pointer_valid:return
-	var aim=aim_point(pointer);var ground=Vector3(aim.x,0,aim.z)
+	var ground=aim_point(pointer,0.0)
 	for state in frame.tanks:
-		if int(state.playerIndex)==player and point(state.position).distance_to(ground)<=artillery_range and aim.x>=0 and aim.x<64 and aim.z<=0 and aim.z> -64:
-			requested_target={"x":aim.x,"y":-aim.z};ability_pressed=true;artillery_aim=false;suppress_fire=true;fire_pressed=false
+		if int(state.playerIndex)==player and point(state.position).distance_to(ground)<=artillery_range and ground.x>=0 and ground.x<64 and ground.z<=0 and ground.z> -64:
+			requested_target={"x":ground.x,"y":-ground.z};ability_pressed=true;artillery_aim=false;suppress_fire=true;fire_pressed=false
 
 
 func consume(message: Dictionary):
@@ -524,6 +524,7 @@ func leave():
 	send({"type":"leave"});RenderingServer.render_loop_enabled=true;get_tree().quit()
 
 func update_targeting(aim: Vector3):
+	var ground_aim=aim_point(pointer,0.0)
 	for model in tanks.values():
 		var state=model.state
 		if int(state.playerIndex)!=player:continue
@@ -533,8 +534,9 @@ func update_targeting(aim: Vector3):
 		var angle=rad_to_deg(acos(clampf(direction.dot(offset.normalized()),-1,1))) if distance>0.01 else 0.0
 		var text="READY";var color=Color(0.32,0.9,0.65)
 		artillery_preview.visible=artillery_aim and not paused
-		artillery_preview.position=Vector3(aim.x,0.04,aim.z);artillery_preview.scale=Vector3.ONE*artillery_radius/3.0
+		artillery_preview.position=ground_aim+Vector3(0,0.04,0);artillery_preview.scale=Vector3.ONE*artillery_radius/3.0
 		if artillery_aim:
+			distance=ground_aim.distance_to(point(state.position))
 			text="ARTILLERY · CLICK TO CONFIRM · ESC CANCEL" if distance<=artillery_range else "ARTILLERY · OUT OF RANGE (%.0f TILES)"%artillery_range
 			color=Color(1,0.78,0.3) if distance<=artillery_range else Color(1,0.38,0.25)
 		elif inspecting:text="INSPECTING · %s RETURN TO TANK"%hud.bindings.title("inspect");color=Color(0.7,0.8,0.9)
