@@ -711,6 +711,7 @@ final class TankArenaSimulation {
                     memory: &memory,
                     allTanks: tanksByPlayerIndex.filter { $0.key == playerIndex || canObserve(from: botTank.position, to: $0.value.position, playerIndex: playerIndex) },
                     pickups: pickups.filter { canObserve(from: botTank.position, to: $0.position, playerIndex: playerIndex) },
+                    observedObjectives: pillboxes.filter { canObserve(from: botTank.position, to: $0.position, playerIndex: playerIndex) },
                     terrain: terrain,
                     arenaWidth: arenaWidth,
                     arenaHeight: arenaHeight,
