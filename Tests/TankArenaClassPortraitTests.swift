@@ -15,6 +15,8 @@ final class TankArenaClassPortraitTests: XCTestCase {
         let previews = resources.appendingPathComponent("TankArena/Previews")
         let manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: previews.appendingPathComponent("manifest.json")))
         XCTAssertEqual(Set(manifest.portraits.keys), Set(TankClass.allCases.map(\.rawValue)))
+        XCTAssertNotNil(manifest.inputs["assets/armor-surface-atlas-v1.png.import"],
+                        "Preview freshness must include texture compression, color and mipmap import settings")
         for (path, expected) in manifest.inputs {
             let data = try Data(contentsOf: resources.appendingPathComponent("GodotGame").appendingPathComponent(path))
             XCTAssertEqual(Self.digest(data), expected, "Stale class previews after changing \(path). Run Scripts/author-tank-assets.sh.")

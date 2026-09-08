@@ -26,7 +26,7 @@ func run():
 	var fog=Image.create(64,64,false,Image.FORMAT_R8);fog.fill(Color.BLACK);assets.fog_texture=ImageTexture.create_from_image(fog)
 	assets.models=preload("res://battlefield_models.gd").new(assets)
 	var manifest={"version":1,"renderer":RenderingServer.get_current_rendering_method(),"size":[SIZE.x,SIZE.y],"camera_span":camera.size,"background":"transparent","team":1,"inputs":{},"portraits":{}}
-	var inputs=["terrain.gdshader","scene_assets.gd","battlefield_models.gd","assets/armor-surface-atlas-v1.png","tools/author_tank_previews.gd"]
+	var inputs=["terrain.gdshader","scene_assets.gd","battlefield_models.gd","assets/armor-surface-atlas-v1.png","assets/armor-surface-atlas-v1.png.import","tools/author_tank_previews.gd"]
 	for kind in CLASSES:inputs.append("assets/models/%s.scn"%kind)
 	for path in inputs:manifest.inputs[path]=FileAccess.get_sha256("res://"+path)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUTPUT))
