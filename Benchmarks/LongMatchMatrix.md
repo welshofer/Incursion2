@@ -1,15 +1,15 @@
 # Long-match measurement matrix
 
-The harness is ready for measurement; this document is a protocol, not a performance result. Only an M5 Max is currently available. Mainstream Apple Silicon, energy and verified display presentation are pending external measurement. Root orchestration runs final paired measurements after concurrent builds finish.
+The initial available-device matrix is complete: [8 September 2026 results](Results/BurnDownLongMatch-20260908.md). All four ten-minute M5 Max samples passed, with one normal/effects pair per resolution. This document remains the protocol for repeated comparisons; mainstream Apple Silicon, energy and verified display presentation are pending external measurement.
 
 Run from the Incursion 2 checkout with a freshly built app. Keep the app foreground, the same map/seed, camera width **36 tiles**, display scale/refresh, effects settings, power source and tracing policy for both sides of each pair. Record app revisions, macOS, chip, physical display dimensions, refresh rate and power mode. Do three alternating A/B pairs per row, allowing thermal state to settle before each. Do not compare traced A against untraced B. `--app` selects the prepared revision; use the same harness implementation in both apps.
 
 | Device | Drawable pixels / mode | Workload | Warmup / sample | Status |
 |---|---|---|---|---|
-| Available M5 Max | 1920 × 1080 window | normal | 30 / 600 s | Final paired run pending |
-| Available M5 Max | 1920 × 1080 window | normal-effects | 30 / 600 s | Final paired run pending |
-| Available M5 Max, user's display | 6016 × 3384 fullscreen, **verify physical size before run** | normal | 30 / 600 s | Final paired run pending |
-| Available M5 Max, user's display | same fullscreen | normal-effects | 30 / 600 s | Final paired run pending |
+| Available M5 Max | 1920 × 1080 window | normal | 30 / 600 s | One local sample completed |
+| Available M5 Max | 1920 × 1080 window | normal-effects | 30 / 600 s | One local sample completed |
+| Available M5 Max, user's display | 6016 × 3384 fullscreen, **verify physical size before run** | normal | 30 / 600 s | One local sample completed; exact dimensions verified |
+| Available M5 Max, user's display | same fullscreen | normal-effects | 30 / 600 s | One local sample completed; exact dimensions verified |
 | Mainstream Apple Silicon Mac | 1920 × 1080 window + its native fullscreen | both | 30 / 600 s each | External device pending |
 
 Repeat these commands for each prepared app and repetition, changing the unique result name:
