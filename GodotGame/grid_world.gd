@@ -27,6 +27,9 @@ static func load_map(owner, parent: Node3D, map_name: String) -> bool:
 	var cliffs=preload("res://cliff_geometry.gd").new()
 	cliffs.name="cliffs";parent.add_child(cliffs)
 	cliffs.configure(owner,cliffs.classify(data.terrain))
+	var cover=preload("res://cover_geometry.gd").new()
+	cover.name="cover";parent.add_child(cover)
+	cover.configure(owner,cover.classify_cover(data.terrain))
 	for i in 4096:
 		var node: Node3D
 		match data.terrain[i]:
@@ -37,7 +40,7 @@ static func load_map(owner, parent: Node3D, map_name: String) -> bool:
 			"wall":node=owner.models.masonry(i)
 			"forest":node=owner.models.tree(i)
 			"barricade":
-				node=owner.box(Vector3(0.95,0.30,0.85),Color(0.44,0.40,0.28));node.position.y=0.15
+				node=Node3D.new();cover.register(i,node)
 		if node!=null:
 			node.position+=Vector3(i%64+0.5,0,-(i/64+0.5));node.name="terrain-%d"%i
 			parent.add_child(node);owner.props[i]=node;node.hide()
