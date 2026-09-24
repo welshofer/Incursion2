@@ -27,14 +27,13 @@ jobs:
           xcodebuild -version
           Benchmarks/.tools/Godot.app/Contents/MacOS/Godot --version
 
-      - name: Generate Project
-        run: xcodegen generate
+      - name: Verify native, Godot and Python regressions
+        run: bash Scripts/verify.sh --derived-data DerivedData/Verification --logs Benchmarks/.logs/verify
 
-      - name: Build
-        run: xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 -configuration Debug -sdk macosx -derivedDataPath DerivedData CODE_SIGNING_ALLOWED=NO build
-
-      - name: Godot runtime regressions
-        run: Benchmarks/.tools/Godot.app/Contents/MacOS/Godot --headless --path GodotGame --script tests/runtime_tests.gd
-
-      - name: Test
-        run: xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 -configuration Debug -sdk macosx -derivedDataPath DerivedData -destination "platform=macOS" CODE_SIGNING_ALLOWED=NO test
+      - name: Upload verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-logs
+          path: Benchmarks/.logs/verify/
+          if-no-files-found: ignore

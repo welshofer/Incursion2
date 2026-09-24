@@ -1,0 +1,47 @@
+--- a/Benchmarks/Results/LiftUpComparison.md
++++ b/Benchmarks/Results/LiftUpComparison.md
+@@ -35,7 +35,27 @@
+ 
+ Only one paired pass was taken; small differences can reflect normal system variation. Earlier exploratory runs with window occlusion or tracing inside the sample window are excluded. Current and packaged screenshots were reviewed; the particle texture-sheet grid was corrected and verified absent in the packaged screenshot.
+ 
+-## Reproduce
++## Historical reproduction protocol
++
++These commands describe the short artwork experiment, not a new long-match test.
++Use the harness and compatible app-side benchmark implementation from commit
++`6ee4a17` in an isolated checkout, with its prepared development bundle and the
++art substitution below. Do not run this recipe with the current harness: its
++normal workload, 30-second warmup, 600-second sample and trace overlapping the
++sample window define a different experiment. Duration flags alone do not restore
++the old trace schedule.
++
++The saved aggregates record commit `4f204b061e7de61da12208e69a78538dc0756412`
++with `working_tree_dirty: true` for all three passes. The later `6ee4a17`
++snapshot retains the historical 10–25-second sample window and trace after
++second 26; it is a protocol reference, not proof of the exact measured source.
++Exact reproduction also requires the original prepared bundles/uncommitted art
++and retained raw evidence. A fresh build of that snapshot is a new measurement.
++
++For current measurements, use the explicit workload, timing, strategic-round and
++paired tracing instructions in [LongMatchMatrix.md](../LongMatchMatrix.md).
++
++Historical commands (run only with the compatible snapshot and prepared apps):
+ 
+ ```sh
+ python3 Benchmarks/scripts/run_playable.py baseline --app /absolute/path/Incursion2.app --baseline-art 4f204b061e7de61da12208e69a78538dc0756412 --trace
+--- a/Benchmarks/README.md
++++ b/Benchmarks/README.md
+@@ -3,7 +3,12 @@
+ This is an opt-in rendering benchmark, not a port of combat or multiplayer.
+ The normal Incursion 2 lobby and matches still use their existing code paths.
+ 
+-Results and current validation status: [Results/Comparison.md](Results/Comparison.md).
++For current playable-match measurements, use [LongMatchMatrix.md](LongMatchMatrix.md).
++The [7 September artwork comparison](Results/LiftUpComparison.md#historical-reproduction-protocol)
++uses a pinned historical short-run protocol and compatible prepared apps; its
++commands must not be mixed with the current long-match harness.
++
++The renderer-only workload below has its own [results and validation limits](Results/Comparison.md).
+ 
+ ## Shared workload
+ 

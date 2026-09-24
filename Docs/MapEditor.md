@@ -1,5 +1,9 @@
 # Map Editor
 
+> Historical Incursion 1 reference. This is not the current Incursion 2
+> implementation or build guide. See the [current overview](../README.md) and
+> [Godot runtime guide](../GodotGame/README.md).
+
 Incursion includes a built-in document-based map editor for creating and editing RTS maps. The editor uses macOS document architecture with full undo/redo support and a custom `.rtsmap` file format.
 
 ## Editor Architecture

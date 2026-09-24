@@ -1,0 +1,8 @@
+test_auxiliary_ids_do_not_halve_the_render_group_median (test_summarize_metal.GPUAggregationTests.test_auxiliary_ids_do_not_halve_the_render_group_median) ... ok
+test_empty_or_auxiliary_only_trace_does_not_claim_render_measurements (test_summarize_metal.GPUAggregationTests.test_empty_or_auxiliary_only_trace_does_not_claim_render_measurements) ... ok
+test_render_label_classifies_work_without_vertex_channel (test_summarize_metal.GPUAggregationTests.test_render_label_classifies_work_without_vertex_channel) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK

@@ -1,5 +1,9 @@
 # Incursion revival — September 6, 2026
 
+> Historical Incursion 1 reference. This is not the current Incursion 2
+> implementation or build guide. See the [current overview](../README.md) and
+> [Godot runtime guide](../GodotGame/README.md).
+
 The current native macOS app opens into River Valley, a 64 × 64 battlefield with four tanks, three crossings, ruined compounds, farm fields, woodland, destructible cover, and immovable obstacles. Matches end at ten kills or twelve minutes. Most kills wins at the time limit; equal leading kill counts are a draw. Solo play fills the other three slots with bots.
 
 ## Art and feedback

@@ -1,5 +1,9 @@
 # Project Structure
 
+> Historical Incursion 1 reference. This is not the current Incursion 2
+> implementation or build guide. See the [current overview](../README.md) and
+> [Godot runtime guide](../GodotGame/README.md).
+
 ## Directory Tree
 
 ```

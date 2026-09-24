@@ -1,5 +1,9 @@
 # Bot AI
 
+> Historical Incursion 1 reference. This is not the current Incursion 2
+> implementation or build guide. See the [current overview](../README.md) and
+> [Godot runtime guide](../GodotGame/README.md).
+
 Bot opponents use a state-machine AI system that makes decisions each tick based on environmental awareness, health status, and nearby threats. The AI integrates with the A* pathfinding system for navigation.
 
 ## State Machine

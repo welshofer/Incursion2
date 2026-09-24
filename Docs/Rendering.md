@@ -1,5 +1,9 @@
 # Rendering
 
+> Historical Incursion 1 reference. This is not the current Incursion 2
+> implementation or build guide. See the [current overview](../README.md) and
+> [Godot runtime guide](../GodotGame/README.md).
+
 The renderer layer uses SpriteKit to visualize game state. `TankArenaScene` is the primary scene, consuming `TankArenaSnapshot` objects produced by the simulation and rendering all visual elements.
 
 ## Scene Architecture

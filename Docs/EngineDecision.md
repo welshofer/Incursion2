@@ -1,5 +1,16 @@
 # Engine decision — September 6, 2026
 
+## Outcome update — 23 September 2026
+
+The [8 September local acceptance](../Distribution/LocalAcceptance-20260908.md)
+records authored models/materials, cliffs, cover, recoil and matching class portraits,
+plus a locally verified release-template/PCK package. Those parts of the original
+remaining-work list below are delivered. Development builds still use the editor
+runtime. Signed two-Mac/TestFlight acceptance, optional notarization, mainstream-Mac
+measurements, energy and verified display presentation remain unverified; see the
+[current status](../implementation-status.md). The original decision and measurement
+limits below are preserved as the September 6 record.
+
 ## Recommendation
 
 **Build the next playable Incursion 2 slice with Godot Forward+ over Metal and a
@@ -43,7 +54,7 @@ Godot suspends rendering/audio and caps background polling at 5 Hz when unfocuse
 Solo simulation pauses too. An online host continues its simulation and networking.
 The previous renderer remains available only for the benchmark/reference code.
 
-## Remaining acceptance work
+## Remaining work recorded on September 6
 
 - Replace procedural prototype meshes with authored models, blended terrain,
   animated water and richer sound layers that match the splash artwork.

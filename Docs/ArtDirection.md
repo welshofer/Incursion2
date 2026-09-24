@@ -15,7 +15,19 @@ tank side geometry create actual depth. Rendering and mouse aiming share one
 explicit camera matrix, including after window resizing and zooming.
 Barrels, shells and the aim indicator share that height to avoid a vertical offset.
 
-The next art milestone should replace the prototype surfaces and repeated forms:
+## Delivery update — 23 September 2026
+
+The [8 September local acceptance](../Distribution/LocalAcceptance-20260908.md)
+records authored tank armor, terrain materials, cliffs, cover, recoil and matching
+3D lobby portraits. The [runtime guide](../GodotGame/README.md) documents the asset
+pipeline, water, tread effects and layered audio. This is delivered capability,
+not a claim that subjective art or sound acceptance is complete. The original
+September 6 goals below remain the visual reference; check
+[current status](../implementation-status.md) before treating them as open tasks.
+
+## Original September 6 art goals
+
+Replace the prototype surfaces and repeated forms:
 
 1. Blend grass, mud, roads, and shoreline materials with irregular boundaries.
 2. Replace rounded foliage and rocks with authored, textured models and varied

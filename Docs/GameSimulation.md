@@ -1,5 +1,9 @@
 # Game Simulation
 
+> Historical Incursion 1 reference. This is not the current Incursion 2
+> implementation or build guide. See the [current overview](../README.md) and
+> [Godot runtime guide](../GodotGame/README.md).
+
 The heart of Incursion is `TankArenaSimulation` — a deterministic, tick-based simulation engine that manages all game state, physics, and combat resolution. The simulation runs identically on host and client, enabling client-side prediction and rollback.
 
 ## Simulation Loop

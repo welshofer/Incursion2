@@ -6,10 +6,17 @@ one authoritative Swift match and no RealityKit scene in the normal match path.
 
 ## Runtime setup
 
-Use the official Godot **4.7.2** macOS universal build. The existing local runtime
-is `Benchmarks/.tools/Godot.app/Contents/MacOS/Godot` (ignored by Git). For a fresh
-checkout, download the archive from the [official Godot download service](https://downloads.godotengine.org/?version=4.7.2&flavor=stable&slug=macos.universal.zip&platform=macos.universal),
-extract it into `Benchmarks/.tools`, or set `GODOT_EXECUTABLE` to its executable.
+Use the official Godot **4.7.2** macOS universal build. From the repository root:
+
+```sh
+bash Scripts/install-godot.sh
+```
+
+The installer pins the version and verifies the archive SHA-256 before installing
+`Benchmarks/.tools/Godot.app/Contents/MacOS/Godot` (ignored by Git). Alternatively,
+set `GODOT_EXECUTABLE` to an existing matching executable. The
+[official download service](https://downloads.godotengine.org/?version=4.7.2&flavor=stable&slug=macos.universal.zip&platform=macos.universal)
+is the upstream release reference.
 
 Run `Scripts/build-godot-app.sh` from this repository. It generates Xcode and
 builds `DerivedData/Build/Products/Release/Incursion2.app`. Normal Xcode builds
@@ -78,10 +85,20 @@ reduces child event polling to 5 Hz. Returning forces a fresh fog/terrain frame.
 ## Verification
 
 ```sh
-xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 \
-  -configuration Debug -derivedDataPath DerivedData \
-  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO test
+bash Scripts/verify.sh --derived-data DerivedData/Verification
 ```
+
+Run from the repository root after preparing the pinned Godot runtime. This is the
+same entry point used by CI: it generates/builds the app and imports assets, runs
+all `GodotGame/tests/*_tests.gd` in separate headless processes, discovers Python
+tests in `Scripts/tests` and `Benchmarks/scripts`, then runs the native suite.
+It stops on failed commands or Godot script/parse errors, including errors reported
+with a zero exit status. Each run retains logs, an executed-stage table and the
+discovered/executed Godot suite lists under `Benchmarks/.logs/verify/run.*`.
+Use `--logs DIRECTORY` to select another log parent; `GODOT_EXECUTABLE` can select
+an existing Godot 4.7.2 runtime. Graphical capture scripts, listening, signing and
+two-Mac acceptance remain separate and are not established by a headless pass.
+
 
 `GodotMatchTests` launches the bundled child with `--headless` and drives a real
 match over the bridge: movement, hull turn, rendered turret direction, shots, mines,
@@ -128,10 +145,13 @@ Live Release mouse, resize and suspension checks are recorded in
 
 ## New player features and authored content
 
-Choose River Valley or Canyon Pass in the lobby. Training Range has stationary,
-non-firing targets and six lessons; restart it from the in-game menu. Each tank
-class retains its own reload/traverse speed. Heavy artillery requires choosing and
-confirming a ground point. The range/aim indicator explains why a shot is not ready.
+Choose River Valley or Canyon Pass and short or strategic rounds in the lobby.
+Training Range has stationary, non-firing targets, six core actions and class-specific
+ability/cooldown practice: eight lessons for Scout/Vanguard and eleven for Juggernaut,
+including artillery preview, cancellation and confirmation. Restart training from
+the in-game menu. Each class retains its own reload/traverse speed. Heavy artillery
+requires choosing and confirming a ground point. The range/aim indicator explains
+why a shot is not ready.
 
 Open Escape for rebindable controls and independent HUD sizing. C toggles battlefield
 inspection by default; pan with drive/turn keys, return with C. Inspection neither

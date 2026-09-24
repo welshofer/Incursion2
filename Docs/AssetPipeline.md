@@ -1,5 +1,9 @@
 # Asset Pipeline
 
+> Historical Incursion 1 reference. This is not the current Incursion 2
+> implementation or build guide. See the [current overview](../README.md) and
+> [Godot runtime guide](../GodotGame/README.md).
+
 Incursion uses Craftpix 2D tank game asset packs, processed through a Python manifest generator that indexes all sprites into a structured JSON manifest. The runtime uses this manifest to resolve sprite paths by semantic keys.
 
 ## Pipeline Overview

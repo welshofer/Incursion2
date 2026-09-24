@@ -14,5 +14,12 @@ Generate with `xcodegen generate`. Build and test the `Incursion2` scheme in
 `Incursion2.xcodeproj`, using a dedicated DerivedData directory. Minimum macOS is 15.
 
 Builds bundle the Godot runtime; see `GodotGame/README.md` for setup and protocol.
+Run `bash Scripts/verify.sh --derived-data DerivedData/Verification` for routine
+validation. It builds/imports assets, runs every standalone Godot regression suite,
+both Python test collections and native tests, and retains per-stage logs.
+Graphical, signing and two-Mac acceptance remain separate checks.
 
 Do not attach the Incursion 1 Git remote or reuse its app bundle identifier.
+
+Use [implementation-status.md](implementation-status.md) for current outcomes and
+remaining acceptance; the dated audit plans retain superseded proposals.

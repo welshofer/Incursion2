@@ -8,22 +8,22 @@ its latest local changes, on September 6, 2026. It has independent Git history,
 an independent Xcode project, and bundle identifier `com.welshofer.incursion2`.
 The original `/Users/welshofer/Developer/incursion` project remains separate.
 
-## First playable scene
+## Current battlefield
 
-- Godot Forward+ / Metal battlefield with modeled tank hulls, independently traversing turrets,
-  moving tread links, stone cover, crates, trees, pillboxes, and recessed water.
+- Godot Forward+ / Metal battlefield with authored class models, independently traversing
+  turrets, cannon recoil, animated treads, cliffs, concrete cover and pillboxes.
 - Angled camera follows the player and supports scrolling to zoom.
-- 64 × 64 River Valley map with three crossings and four pillbox objectives placed
-  outside every spawn's firing range.
+- 64 × 64 River Valley and Canyon Pass battlefields, with short (10 kills / 12 minutes)
+  or strategic (50 kills / 30 minutes) rounds. Spawn areas stay outside pillbox range.
 - Existing slow tank handling, class reloads, bots, mines, smoke, radar, artillery,
   capture rules, positional audio, and health/reload HUD.
 - Unexplored terrain stays black. Explored terrain is remembered and dimmed when
   out of sight; enemies and new changes require current visibility.
 
-The 3D models are original procedural prototype assets. Ground textures, splash
-art, audio, and interface styling are inherited starting points. This is the first
-playable rendering milestone; textured production models, terrain blending,
-water animation, richer effects, and broader performance tuning remain ahead.
+The battlefield uses authored armor surfaces, blended terrain materials, animated
+water, tread effects and layered tank audio. Cached lobby portraits show the actual
+3D class models. Training includes six core actions plus class-specific ability
+practice with stationary, non-firing targets.
 The native SwiftUI lobby now launches an actual Godot match window. Swift keeps
 the combat and Game Center authority; Godot owns presentation and input. Rendering
 and audio suspend when the battlefield loses focus. Solo also pauses; an online
@@ -33,8 +33,9 @@ ricocheting, including fast shots and barrels adjacent to walls.
 See the [engine decision](Docs/EngineDecision.md),
 [controlled comparisons](Benchmarks/Results/Comparison.md), and
 [integration notes](GodotGame/README.md). The RealityKit and SpriteKit renderers
-remain reference implementations. The new playable path reuses prototype assets;
-it does not yet match the splash art or replace them with production models.
+remain reference implementations. The splash artwork remains the visual target;
+delivered assets and remaining acceptance are recorded in the
+[implementation status](implementation-status.md).
 
 ## Build and play
 
@@ -50,7 +51,12 @@ xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 \
 
 Open `Incursion2.xcodeproj` in Xcode, select the Incursion2 scheme, and run; or
 launch the built app at `/tmp/incursion2-derived/Build/Products/Debug/Incursion2.app`.
-Choose **Deploy Solo** to play against bots.
+Choose **Deploy Solo** to play against bots, or **Training Range** to practice.
+
+Development builds bundle the Godot editor runtime.
+[Release packaging](Distribution/README.md) exports a release-template/PCK bundle;
+local packages are solo test builds. Signed two-Mac and TestFlight acceptance
+remain unverified in the repository.
 
 | Control | Action |
 | --- | --- |
@@ -72,10 +78,20 @@ placement and can damage their owner.
 ## Validation and multiplayer
 
 ```sh
-xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 \
-  -configuration Debug -derivedDataPath /tmp/incursion2-derived \
-  -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO test
+bash Scripts/verify.sh --derived-data DerivedData/Verification
 ```
+
+Run from the repository root after preparing the pinned Godot runtime. This is the
+same entry point used by CI: it generates/builds the app and imports assets, runs
+all `GodotGame/tests/*_tests.gd` in separate headless processes, discovers Python
+tests in `Scripts/tests` and `Benchmarks/scripts`, then runs the native suite.
+It stops on failed commands or Godot script/parse errors, including errors reported
+with a zero exit status. Each run retains logs, an executed-stage table and the
+discovered/executed Godot suite lists under `Benchmarks/.logs/verify/run.*`.
+Use `--logs DIRECTORY` to select another log parent; `GODOT_EXECUTABLE` can select
+an existing Godot 4.7.2 runtime. Graphical capture scripts, listening, signing and
+two-Mac acceptance remain separate and are not established by a headless pass.
+
 
 The test suite covers inherited combat, networking serialization, interpolation,
 fog visibility, collision, and the new camera/input/spawn safety regressions.
@@ -88,5 +104,5 @@ Game Center networking code is carried forward, but multiplayer requires its own
 Incursion 2 App Store Connect/Game Center configuration and a signed build. Online
 matches have not yet been validated for this new bundle. Solo play works locally.
 
-Historical Incursion 1 documents under `Docs` describe the inherited baseline;
-this README describes the current Incursion 2 milestone. No remote is configured.
+The [documentation index](Docs/README.md) separates current Incursion 2 guides
+from inherited Incursion 1 references.

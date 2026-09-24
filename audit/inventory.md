@@ -1,0 +1,1105 @@
+# Project instruction and history inventory
+
+Inventory saved before the prompt and session review. Snapshot: 2026-09-23 (local).
+
+## Scope and method
+
+Read-only enumeration of all repository directories, including ignored worktrees and build copies; `.git` internals and the new `audit/` output excluded. Symlinks are not followed. Tracked source is the current authority; copied worktrees, packaged app documents, raw benchmark evidence, and generated build text are listed separately. No sibling repository was opened or modified.
+
+Initial `git status --short`: clean. Ancestor `/AGENTS.md`, `/Users/AGENTS.md`, `/Users/welshofer/AGENTS.md`, `/Users/welshofer/Developer/AGENTS.md`: absent. Global `~/.codex/AGENTS.md`: present, empty. No project `CLAUDE.md`, `.claude/`, `.cursor/`, `.cursorrules`, `.windsurfrules`, `.clinerules`, `GEMINI.md`, or Copilot instructions found.
+
+## Active and tracked instruction, documentation, plan, specification, and prompt files
+
+| File | Category |
+|---|---|
+| `.github/workflows/ci.yml` | Build/workflow configuration |
+| `AGENTS.md` | Agent instruction |
+| `Benchmarks/LongMatchMatrix.md` | Documentation / evidence |
+| `Benchmarks/README.md` | Documentation / evidence |
+| `Benchmarks/Results/BurnDownLongMatch-20260908.md` | Documentation / evidence |
+| `Benchmarks/Results/Comparison.md` | Documentation / evidence |
+| `Benchmarks/Results/LiftUpComparison.md` | Documentation / evidence |
+| `Benchmarks/Results/PlayableValidation.md` | Documentation / evidence |
+| `Distribution/LocalAcceptance-20260907.md` | Documentation / evidence |
+| `Distribution/LocalAcceptance-20260908.md` | Documentation / evidence |
+| `Distribution/README.md` | Documentation / evidence |
+| `Docs/Architecture.md` | Documentation / evidence |
+| `Docs/ArtDirection.md` | Documentation / evidence |
+| `Docs/AssetPipeline.md` | Documentation / evidence |
+| `Docs/BotAI.md` | Documentation / evidence |
+| `Docs/Configuration.md` | Documentation / evidence |
+| `Docs/DataTypes.md` | Documentation / evidence |
+| `Docs/EngineDecision.md` | Documentation / evidence |
+| `Docs/GameSimulation.md` | Documentation / evidence |
+| `Docs/MapEditor.md` | Documentation / evidence |
+| `Docs/MapGeneration.md` | Documentation / evidence |
+| `Docs/Networking.md` | Documentation / evidence |
+| `Docs/ProjectReview-2026-09-06.md` | Documentation / evidence |
+| `Docs/ProjectStructure.md` | Documentation / evidence |
+| `Docs/README.md` | Documentation / evidence |
+| `Docs/Rendering.md` | Documentation / evidence |
+| `Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt` | Art prompt/provenance |
+| `Docs/ReviewAssets/2026-09-06/bot-pacing.txt` | Documentation / evidence |
+| `Docs/RevivalArtPrompts.md` | Art prompt/provenance |
+| `Docs/RevivalBuild.md` | Documentation / evidence |
+| `Docs/RevivalScreenshots/bot-pacing.txt` | Documentation / evidence |
+| `Docs/RevivalTerrainPrompts.md` | Art prompt/provenance |
+| `Docs/TankArenaV1Backlog.md` | Plan/status |
+| `GodotGame/README.md` | Documentation / evidence |
+| `GodotGame/assets/armor-surface-atlas-v1.txt` | Art prompt/provenance |
+| `GodotGame/assets/audio/PROVENANCE.md` | Art prompt/provenance |
+| `GodotGame/assets/battlefield-materials-v1.txt` | Art prompt/provenance |
+| `GodotGame/assets/impact-flipbook-v2-prompt.md` | Art prompt/provenance |
+| `GodotGame/assets/terrain-v2-prompts.md` | Art prompt/provenance |
+| `GodotGame/licenses/GODOT_COPYRIGHT.txt` | Legal notices (retain) |
+| `GodotGame/licenses/GODOT_LICENSE.txt` | Legal notices (retain) |
+| `README.md` | Documentation / evidence |
+| `implementation-status.md` | Plan/status |
+| `lift-up-plan-20260907-1.md` | Plan/status |
+| `lift-up-plan-20260907.md` | Plan/status |
+| `project.yml` | Build/workflow configuration |
+
+## Embedded prompts, TODOs, and few-shot examples
+
+Read-only text search of `Sources`, `Scripts`, `GodotGame`, and `Benchmarks/scripts` found no LLM system-message templates, conversational few-shot examples, or TODO/FIXME/HACK markers in first-party code. Art generation prompts are standalone text/Markdown files listed above. Script help text and build/benchmark command examples are also reviewed as operational instructions. Asset golden fixtures and tests are executable evidence, not agent prompts.
+
+## Local agent history
+
+No matching Claude project directory or transcript content found under `~/.claude/projects/`. Codex session and archive JSONL roots were searched for the exact repository path or project name; matching transcripts are below. Only the current audit has this repository as its initial cwd; older sessions contain migration and worktree work, so content matching is necessary. `~/.codex/state_5.sqlite` and `thread_history_1.sqlite` were inspected with SQLite `mode=ro` for discoverability; no additional Incursion 2 parent session appeared in the thread registry. The current audit is excluded from historical findings.
+
+| Session file | Initial cwd | Size |
+|---|---|---:|
+| `~/.codex/sessions/2026/09/06/rollout-2026-09-06T11-18-53-01a077f1-d74c-7f82-90b2-3e9a424d0bd1.jsonl` | `/Users/welshofer/Developer/incursion` | 481,949,611 |
+| `~/.codex/sessions/2026/09/07/rollout-2026-09-07T23-39-09-01a07fbd-ef34-7060-9a5a-8a4691ef2cb4.jsonl` | `/Users/welshofer/Developer/incursion` | 748,614 |
+| `~/.codex/sessions/2026/09/07/rollout-2026-09-07T23-39-26-01a07fbe-34f8-7d63-bca4-45aaafa95f5a.jsonl` | `/Users/welshofer/Developer/incursion` | 747,667 |
+| `~/.codex/sessions/2026/09/07/rollout-2026-09-07T23-39-43-01a07fbe-7395-7070-9b4b-7b8cfeb93ba1.jsonl` | `/Users/welshofer/Developer/incursion` | 10,960,269 |
+| `~/.codex/sessions/2026/09/07/rollout-2026-09-07T23-44-08-01a07fc2-7f62-7160-a47e-34711ebcc80e.jsonl` | `/Users/welshofer/Developer/incursion` | 11,305,475 |
+| `~/.codex/sessions/2026/09/07/rollout-2026-09-07T23-53-27-01a07fcb-099b-7aa0-a754-38b882400ae5.jsonl` | `/Users/welshofer/Developer/incursion` | 690,311 |
+| `~/.codex/sessions/2026/09/07/rollout-2026-09-07T23-53-42-01a07fcb-417f-7c71-bba7-1b670546eaeb.jsonl` | `/Users/welshofer/Developer/incursion` | 881,800 |
+| `~/.codex/sessions/2026/09/07/rollout-2026-09-07T23-56-07-01a07fcd-7938-7301-9ed5-a27074e7f89f.jsonl` | `/Users/welshofer/Developer/incursion` | 22,905,029 |
+| `~/.codex/sessions/2026/09/08/rollout-2026-09-08T00-00-19-01a07fd1-50bd-7cd1-860b-66dc9ac4781e.jsonl` | `/Users/welshofer/Developer/incursion` | 632,465 |
+| `~/.codex/sessions/2026/09/08/rollout-2026-09-08T00-01-19-01a07fd2-3a16-7f51-82cd-d1fd2aa6e547.jsonl` | `/Users/welshofer/Developer/incursion` | 402,772 |
+| `~/.codex/sessions/2026/09/08/rollout-2026-09-08T00-04-03-01a07fd4-bb45-71b3-b2d6-8a33d2471253.jsonl` | `/Users/welshofer/Developer/incursion` | 2,284,099 |
+| `~/.codex/sessions/2026/09/08/rollout-2026-09-08T00-06-45-01a07fd7-350a-7d42-b05f-91cf73164add.jsonl` | `/Users/welshofer/Developer/incursion` | 755,708 |
+| `~/.codex/sessions/2026/09/08/rollout-2026-09-08T00-11-14-01a07fdb-50b6-7002-8a3d-83693f70f3a9.jsonl` | `/Users/welshofer/Developer/incursion` | 1,435,054 |
+| `~/.codex/sessions/2026/09/08/rollout-2026-09-08T00-11-31-01a07fdb-90b0-79e1-851d-3a528e801299.jsonl` | `/Users/welshofer/Developer/incursion` | 789,157 |
+| `~/.codex/sessions/2026/09/08/rollout-2026-09-08T00-14-48-01a07fde-9385-7532-a63d-d3d47a1e8254.jsonl` | `/Users/welshofer/Developer/incursion` | 2,180,974 |
+| `~/.codex/sessions/2026/09/08/rollout-2026-09-08T00-20-43-01a07fe3-ffa0-7ce3-a509-8307a72785d6.jsonl` | `/Users/welshofer/Developer/incursion` | 10,744,444 |
+| `~/.codex/sessions/2026/09/23/rollout-2026-09-23T21-49-47-01a0d1bf-8ebc-7f31-bd12-a9cb035e1e77.jsonl` | `/Users/welshofer/Developer/Incursion2` | 633,768 |
+
+## Local copies, archived worktrees, and generated documentation
+
+These are physically present, but are not automatically current project instructions. Every discovered path is listed to prevent archived documents from being silently treated as active guidance. Generated target-graph/link-path text and third-party license copies are inventoried without proposing deletion.
+
+- `Benchmarks/.derived/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.derived/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.derived/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.derived/Build/Intermediates.noindex/XCBuildData/486301855de3e847712ea083be6ae005.xcbuilddata/target-graph.txt`
+- `Benchmarks/.derived/Build/Intermediates.noindex/XCBuildData/a7ae32c81e795604ff23769ec945dc18.xcbuilddata/target-graph.txt`
+- `Benchmarks/.derived/Build/Intermediates.noindex/XCBuildData/c895a1ead26c047630b5c4b8d232ae02.xcbuilddata/target-graph.txt`
+- `Benchmarks/.derived/Build/Intermediates.noindex/XCBuildData/e0fc62306792655a998f88b999337267.xcbuilddata/target-graph.txt`
+- `Benchmarks/.derived/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.derived/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.derived/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.derived/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.derived/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.derived/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.derived/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.derived/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/Build/Intermediates.noindex/XCBuildData/24f56b2df2e43bc9aba2c6d17e3e0061.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/Build/Intermediates.noindex/XCBuildData/3474f32b61604d3b26b5edad63916b2b.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/armor-generation.txt`
+- `Benchmarks/.verification/benchmark-power-configuration.txt`
+- `Benchmarks/.verification/benchmark-power-source.txt`
+- `Benchmarks/.verification/long-match-report-notes.md`
+- `Benchmarks/.verification/pr-body.md`
+- `Benchmarks/.verification/worktrees/attr-1/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/attr-1/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/attr-1/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/attr-1/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/attr-1/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/attr-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/attr-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/attr-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/attr-1/DerivedData/Build/Intermediates.noindex/XCBuildData/a0272a66cce830e445af17c06653c299.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/attr-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/attr-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/attr-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/attr-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/attr-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/attr-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/attr-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/attr-1/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/attr-1/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/README.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/attr-1/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/attr-1/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/attr-1/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/attr-1/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/attr-1/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/attr-1/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/attr-1/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/attr-1/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/attr-1/README.md`
+- `Benchmarks/.verification/worktrees/attr-1/implementation-status.md`
+- `Benchmarks/.verification/worktrees/attr-1/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/attr-1/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/attr-2/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/attr-2/Benchmarks/LongMatchMatrix.md`
+- `Benchmarks/.verification/worktrees/attr-2/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/attr-2/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/attr-2/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/attr-2/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/attr-2/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/attr-2/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/attr-2/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/attr-2/DerivedData/Build/Intermediates.noindex/XCBuildData/6a4c5ae72eb7efea47f5360194675512.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/attr-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/attr-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/attr-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/attr-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/attr-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/attr-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/attr-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/attr-2/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/attr-2/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/README.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/attr-2/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/attr-2/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/attr-2/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/attr-2/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/attr-2/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/attr-2/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/attr-2/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/attr-2/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/attr-2/README.md`
+- `Benchmarks/.verification/worktrees/attr-2/implementation-status.md`
+- `Benchmarks/.verification/worktrees/attr-2/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/attr-2/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/attr-3/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/attr-3/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/attr-3/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/attr-3/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/attr-3/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/attr-3/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/attr-3/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/attr-3/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/attr-3/DerivedData/Build/Intermediates.noindex/XCBuildData/cde678b0156765d8d2382906cdda4c60.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/attr-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/attr-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/attr-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/attr-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/attr-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/attr-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/attr-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/attr-3/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/attr-3/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/README.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/attr-3/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/attr-3/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/attr-3/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/attr-3/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/attr-3/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/attr-3/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/attr-3/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/attr-3/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/attr-3/README.md`
+- `Benchmarks/.verification/worktrees/attr-3/implementation-status.md`
+- `Benchmarks/.verification/worktrees/attr-3/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/attr-3/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/attr-4/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/attr-4/Benchmarks/LongMatchMatrix.md`
+- `Benchmarks/.verification/worktrees/attr-4/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/attr-4/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/attr-4/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/attr-4/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/attr-4/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/attr-4/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/attr-4/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/attr-4/DerivedData/Build/Intermediates.noindex/XCBuildData/91f0dafb012c59f5fa24e53d2929d1b3.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/attr-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/attr-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/armor-surface-atlas-v1.txt`
+- `Benchmarks/.verification/worktrees/attr-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/attr-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/attr-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/attr-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/attr-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/attr-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/attr-4/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/attr-4/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/README.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/attr-4/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/attr-4/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/attr-4/GodotGame/assets/armor-surface-atlas-v1.txt`
+- `Benchmarks/.verification/worktrees/attr-4/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/attr-4/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/attr-4/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/attr-4/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/attr-4/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/attr-4/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/attr-4/README.md`
+- `Benchmarks/.verification/worktrees/attr-4/implementation-status.md`
+- `Benchmarks/.verification/worktrees/attr-4/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/attr-4/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/attr-5/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/attr-5/Benchmarks/LongMatchMatrix.md`
+- `Benchmarks/.verification/worktrees/attr-5/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/attr-5/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/attr-5/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/attr-5/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/attr-5/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/attr-5/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/attr-5/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/attr-5/DerivedData/Build/Intermediates.noindex/XCBuildData/08abd0cb544570523ed21d5fed5446e8.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/attr-5/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/attr-5/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/armor-surface-atlas-v1.txt`
+- `Benchmarks/.verification/worktrees/attr-5/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/attr-5/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/attr-5/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/attr-5/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/attr-5/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/attr-5/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/attr-5/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/attr-5/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/README.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/attr-5/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/attr-5/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/attr-5/GodotGame/assets/armor-surface-atlas-v1.txt`
+- `Benchmarks/.verification/worktrees/attr-5/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/attr-5/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/attr-5/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/attr-5/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/attr-5/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/attr-5/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/attr-5/README.md`
+- `Benchmarks/.verification/worktrees/attr-5/implementation-status.md`
+- `Benchmarks/.verification/worktrees/attr-5/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/attr-5/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/func-2/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/func-2/Benchmarks/LongMatchMatrix.md`
+- `Benchmarks/.verification/worktrees/func-2/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/func-2/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/func-2/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/func-2/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/func-2/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/func-2/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/func-2/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/func-2/DerivedData/Build/Intermediates.noindex/XCBuildData/9a76f9490429a4811bc6702314c4dc5a.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/func-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/func-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/func-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/func-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/func-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/func-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/func-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/func-2/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/func-2/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/README.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/func-2/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/func-2/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/func-2/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/func-2/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/func-2/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/func-2/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/func-2/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/func-2/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/func-2/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/func-2/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/func-2/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/func-2/README.md`
+- `Benchmarks/.verification/worktrees/func-2/implementation-status.md`
+- `Benchmarks/.verification/worktrees/func-2/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/func-2/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/func-3/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/func-3/Benchmarks/LongMatchMatrix.md`
+- `Benchmarks/.verification/worktrees/func-3/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/func-3/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/func-3/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/func-3/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/func-3/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/func-3/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/func-3/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/func-3/DerivedData/Build/Intermediates.noindex/XCBuildData/36c8c3485e724eea83b53bf32c8ef26b.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/func-3/DerivedData/Build/Intermediates.noindex/XCBuildData/4e24a5bbebce00d144085ead8bd79f70.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/func-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/func-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/func-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/func-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/func-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/func-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/func-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/func-3/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/func-3/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/README.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/func-3/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/func-3/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/func-3/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/func-3/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/func-3/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/func-3/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/func-3/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/func-3/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/func-3/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/func-3/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/func-3/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/func-3/README.md`
+- `Benchmarks/.verification/worktrees/func-3/implementation-status.md`
+- `Benchmarks/.verification/worktrees/func-3/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/func-3/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/func-4/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/func-4/Benchmarks/LongMatchMatrix.md`
+- `Benchmarks/.verification/worktrees/func-4/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/func-4/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/func-4/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/func-4/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/func-4/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/func-4/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/func-4/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/func-4/DerivedData/Build/Intermediates.noindex/XCBuildData/02e09e08d53d76d0d7ad38b078944ab9.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/func-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/func-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/armor-surface-atlas-v1.txt`
+- `Benchmarks/.verification/worktrees/func-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/func-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/func-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/func-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/func-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/func-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/func-4/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/func-4/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/README.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/func-4/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/func-4/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/func-4/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/func-4/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/func-4/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/func-4/GodotGame/assets/armor-surface-atlas-v1.txt`
+- `Benchmarks/.verification/worktrees/func-4/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/func-4/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/func-4/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/func-4/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/func-4/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/func-4/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/func-4/README.md`
+- `Benchmarks/.verification/worktrees/func-4/implementation-status.md`
+- `Benchmarks/.verification/worktrees/func-4/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/func-4/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/perf-1/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/perf-1/Benchmarks/LongMatchMatrix.md`
+- `Benchmarks/.verification/worktrees/perf-1/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/perf-1/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/perf-1/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/perf-1/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/perf-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/perf-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/perf-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/perf-1/DerivedData/Build/Intermediates.noindex/XCBuildData/469ee7765128aec49a423466b9e98ee7.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/perf-1/DerivedData/Build/Intermediates.noindex/XCBuildData/9f1aaf4ea3d683d2c4c1dd16662bf2b4.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/perf-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/perf-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/perf-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/perf-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/perf-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/perf-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/perf-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/perf-1/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/perf-1/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/README.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/perf-1/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/perf-1/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/perf-1/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/perf-1/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/perf-1/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/perf-1/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/perf-1/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/perf-1/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/perf-1/README.md`
+- `Benchmarks/.verification/worktrees/perf-1/implementation-status.md`
+- `Benchmarks/.verification/worktrees/perf-1/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/perf-1/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/perf-2/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/perf-2/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/perf-2/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/perf-2/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/perf-2/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/perf-2/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/perf-2/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/perf-2/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/perf-2/DerivedData/Build/Intermediates.noindex/XCBuildData/4b6df6055e57da6098c33101e259d70b.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/perf-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/perf-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/perf-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/perf-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/perf-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/perf-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/perf-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/perf-2/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/perf-2/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/README.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/perf-2/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/perf-2/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/perf-2/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/perf-2/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/perf-2/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/perf-2/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/perf-2/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/perf-2/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/perf-2/README.md`
+- `Benchmarks/.verification/worktrees/perf-2/implementation-status.md`
+- `Benchmarks/.verification/worktrees/perf-2/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/perf-2/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/perf-3/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/perf-3/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/perf-3/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/perf-3/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/perf-3/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/perf-3/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/perf-3/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/perf-3/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/perf-3/DerivedData/Build/Intermediates.noindex/XCBuildData/ce0990b2bab2d50b4148fa3bbe3bdf9e.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/perf-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/perf-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/perf-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/perf-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/perf-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/perf-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/perf-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/perf-3/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/perf-3/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/README.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/perf-3/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/perf-3/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/perf-3/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/perf-3/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/perf-3/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/perf-3/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/perf-3/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/perf-3/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/perf-3/README.md`
+- `Benchmarks/.verification/worktrees/perf-3/implementation-status.md`
+- `Benchmarks/.verification/worktrees/perf-3/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/perf-3/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/rel-1/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/rel-1/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/rel-1/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/rel-1/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/rel-1/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/rel-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/rel-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/rel-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/rel-1/DerivedData/Build/Intermediates.noindex/XCBuildData/59f3d02d9104f82487874623f65dd016.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/rel-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/rel-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/rel-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/rel-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/rel-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/rel-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/rel-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/rel-1/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/rel-1/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/README.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/rel-1/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/rel-1/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/rel-1/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/rel-1/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/rel-1/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/rel-1/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/rel-1/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/rel-1/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/rel-1/README.md`
+- `Benchmarks/.verification/worktrees/rel-1/implementation-status.md`
+- `Benchmarks/.verification/worktrees/rel-1/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/rel-1/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/rel-2/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/rel-2/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/rel-2/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/rel-2/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/rel-2/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/rel-2/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/rel-2/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/rel-2/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/rel-2/DerivedData/Build/Intermediates.noindex/XCBuildData/d8a87c8de0358a0889b00659e796d1be.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/rel-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/rel-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/rel-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/rel-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/rel-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/rel-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/rel-2/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/rel-2/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/rel-2/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/README.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/rel-2/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/rel-2/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/rel-2/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/rel-2/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/rel-2/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/rel-2/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/rel-2/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/rel-2/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/rel-2/README.md`
+- `Benchmarks/.verification/worktrees/rel-2/implementation-status.md`
+- `Benchmarks/.verification/worktrees/rel-2/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/rel-2/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/sec-1/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/sec-1/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/sec-1/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/sec-1/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/sec-1/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/sec-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/sec-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/sec-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/sec-1/DerivedData/Build/Intermediates.noindex/XCBuildData/1ac3b1d6f98378723cd9b4fc49116bd3.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/sec-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/sec-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/sec-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/sec-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/sec-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/sec-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/sec-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/sec-1/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/sec-1/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/README.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/sec-1/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/sec-1/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/sec-1/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/sec-1/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/sec-1/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/sec-1/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/sec-1/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/sec-1/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/sec-1/README.md`
+- `Benchmarks/.verification/worktrees/sec-1/implementation-status.md`
+- `Benchmarks/.verification/worktrees/sec-1/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/sec-1/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/stab-1/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/stab-1/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/stab-1/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/stab-1/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/stab-1/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/stab-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/stab-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/stab-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/stab-1/DerivedData/Build/Intermediates.noindex/XCBuildData/52841e619cd5ac1a971c59bdc5163960.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/stab-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/stab-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/stab-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/stab-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/stab-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/stab-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/stab-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/stab-1/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/stab-1/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/README.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/stab-1/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/stab-1/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/stab-1/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/stab-1/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/stab-1/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/stab-1/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/stab-1/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/stab-1/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/stab-1/README.md`
+- `Benchmarks/.verification/worktrees/stab-1/implementation-status.md`
+- `Benchmarks/.verification/worktrees/stab-1/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/stab-1/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/stab-3/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/stab-3/Benchmarks/LongMatchMatrix.md`
+- `Benchmarks/.verification/worktrees/stab-3/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/stab-3/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/stab-3/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/stab-3/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/stab-3/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/stab-3/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/stab-3/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/stab-3/DerivedData/Build/Intermediates.noindex/XCBuildData/71bf79d08544eee250cb756b7623e5bc.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/stab-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/stab-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/stab-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/stab-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/stab-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/stab-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/stab-3/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/stab-3/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/stab-3/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/README.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/stab-3/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/stab-3/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/stab-3/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/stab-3/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/stab-3/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/stab-3/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/stab-3/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/stab-3/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/stab-3/README.md`
+- `Benchmarks/.verification/worktrees/stab-3/implementation-status.md`
+- `Benchmarks/.verification/worktrees/stab-3/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/stab-3/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/stab-4/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/stab-4/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/stab-4/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/stab-4/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/stab-4/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/stab-4/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/stab-4/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/stab-4/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/stab-4/DerivedData/Build/Intermediates.noindex/XCBuildData/9443cf0dfe0584dd30c5808f55d4be04.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/stab-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/stab-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/stab-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/stab-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/stab-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/stab-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/stab-4/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/stab-4/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/stab-4/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/README.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/stab-4/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/stab-4/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/stab-4/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/stab-4/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/stab-4/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/stab-4/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/stab-4/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/stab-4/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/stab-4/README.md`
+- `Benchmarks/.verification/worktrees/stab-4/implementation-status.md`
+- `Benchmarks/.verification/worktrees/stab-4/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/stab-4/lift-up-plan-20260907.md`
+- `Benchmarks/.verification/worktrees/use-1/AGENTS.md` — agent instructions in archived checkout
+- `Benchmarks/.verification/worktrees/use-1/Benchmarks/LongMatchMatrix.md`
+- `Benchmarks/.verification/worktrees/use-1/Benchmarks/README.md`
+- `Benchmarks/.verification/worktrees/use-1/Benchmarks/Results/Comparison.md`
+- `Benchmarks/.verification/worktrees/use-1/Benchmarks/Results/LiftUpComparison.md`
+- `Benchmarks/.verification/worktrees/use-1/Benchmarks/Results/PlayableValidation.md`
+- `Benchmarks/.verification/worktrees/use-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/use-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/use-1/DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `Benchmarks/.verification/worktrees/use-1/DerivedData/Build/Intermediates.noindex/XCBuildData/8f4e44ed8e8b7327bdf89cbc7e47a56c.xcbuilddata/target-graph.txt`
+- `Benchmarks/.verification/worktrees/use-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/use-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/use-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/use-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/use-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/use-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/use-1/DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/use-1/Distribution/LocalAcceptance-20260907.md`
+- `Benchmarks/.verification/worktrees/use-1/Distribution/README.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/Architecture.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/ArtDirection.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/AssetPipeline.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/BotAI.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/Configuration.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/DataTypes.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/EngineDecision.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/GameSimulation.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/MapEditor.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/MapGeneration.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/Networking.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/ProjectReview-2026-09-06.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/ProjectStructure.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/README.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/Rendering.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/ReviewAssets/2026-09-06/art-concept-prompt.txt`
+- `Benchmarks/.verification/worktrees/use-1/Docs/ReviewAssets/2026-09-06/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/use-1/Docs/RevivalArtPrompts.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/RevivalBuild.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/RevivalScreenshots/bot-pacing.txt`
+- `Benchmarks/.verification/worktrees/use-1/Docs/RevivalTerrainPrompts.md`
+- `Benchmarks/.verification/worktrees/use-1/Docs/TankArenaV1Backlog.md`
+- `Benchmarks/.verification/worktrees/use-1/GodotGame/README.md`
+- `Benchmarks/.verification/worktrees/use-1/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/.verification/worktrees/use-1/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/.verification/worktrees/use-1/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/.verification/worktrees/use-1/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/.verification/worktrees/use-1/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/.verification/worktrees/use-1/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/.verification/worktrees/use-1/README.md`
+- `Benchmarks/.verification/worktrees/use-1/implementation-status.md`
+- `Benchmarks/.verification/worktrees/use-1/lift-up-plan-20260907-1.md`
+- `Benchmarks/.verification/worktrees/use-1/lift-up-plan-20260907.md`
+- `Benchmarks/Results/raw/final-baseline/Baseline.app/Contents/Resources/GodotGame/README.md`
+- `Benchmarks/Results/raw/final-baseline/Baseline.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `Benchmarks/Results/raw/final-baseline/Baseline.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `Benchmarks/Results/raw/final-baseline/Baseline.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `Benchmarks/Results/raw/final-baseline/Baseline.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `Benchmarks/Results/raw/final-baseline/Baseline.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `Benchmarks/Results/raw/final-baseline/Baseline.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Benchmarks/Results/raw/realitykit-budget-1440-final/INVALID.txt`
+- `Benchmarks/Results/raw/realitykit-budget-1440-r1/INVALID.txt`
+- `Benchmarks/Results/raw/realitykit-budget-1440-r2/INVALID.txt`
+- `Benchmarks/Results/raw/realitykit-budget-1440/INVALID.txt`
+- `DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibInstallName-normal-arm64.txt`
+- `DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-DebugDylibPath-normal-arm64.txt`
+- `DerivedData/Build/Intermediates.noindex/Incursion2.build/Debug/Incursion2.build/Incursion2-ExecutorLinkFileList-normal-arm64.txt`
+- `DerivedData/Build/Intermediates.noindex/XCBuildData/662310b168b6daf7311382095d08ef02.xcbuilddata/target-graph.txt`
+- `DerivedData/Build/Intermediates.noindex/XCBuildData/8d091125e4addb85a6949f6c265068b9.xcbuilddata/target-graph.txt`
+- `DerivedData/Build/Intermediates.noindex/XCBuildData/9f77fe3ffc749b9b5070a55483fa5436.xcbuilddata/target-graph.txt`
+- `DerivedData/Build/Intermediates.noindex/XCBuildData/d289147cf60960f2b0b8b46ed6912460.xcbuilddata/target-graph.txt`
+- `DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/armor-surface-atlas-v1.txt`
+- `DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `DerivedData/Build/Products/Debug/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `DerivedData/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/README.md`
+- `DerivedData/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/assets/armor-surface-atlas-v1.txt`
+- `DerivedData/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/assets/audio/PROVENANCE.md`
+- `DerivedData/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/assets/battlefield-materials-v1.txt`
+- `DerivedData/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/assets/impact-flipbook-v2-prompt.md`
+- `DerivedData/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/assets/terrain-v2-prompts.md`
+- `DerivedData/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_COPYRIGHT.txt`
+- `DerivedData/Build/Products/Release/Incursion2.app/Contents/Resources/GodotGame/licenses/GODOT_LICENSE.txt`
+- `Distribution/builds/burndown-20260908/Incursion2.app/Contents/Resources/GodotLicenses/GODOT_COPYRIGHT.txt`
+- `Distribution/builds/burndown-20260908/Incursion2.app/Contents/Resources/GodotLicenses/GODOT_LICENSE.txt`
+- `Distribution/builds/local-001/Incursion2.app/Contents/Resources/GodotLicenses/GODOT_COPYRIGHT.txt`
+- `Distribution/builds/local-001/Incursion2.app/Contents/Resources/GodotLicenses/GODOT_LICENSE.txt`
+- `Distribution/builds/local-002/Incursion2.app/Contents/Resources/GodotLicenses/GODOT_COPYRIGHT.txt`
+- `Distribution/builds/local-002/Incursion2.app/Contents/Resources/GodotLicenses/GODOT_LICENSE.txt`
+- `Distribution/builds/local-003/Incursion2.app/Contents/Resources/GodotLicenses/GODOT_COPYRIGHT.txt`
+- `Distribution/builds/local-003/Incursion2.app/Contents/Resources/GodotLicenses/GODOT_LICENSE.txt`
+
+## Inventory completion notes
+
+Ancestor CLAUDE.md checks at `/`, `/Users`, the user home, and `/Users/welshofer/Developer`, plus `~/.claude/CLAUDE.md`, all returned absent. The project-wide tracked-source prompt/TODO scan also found no embedded system-prompt or few-shot implementation. A read-only memory-registry search found no Incursion entry and supplied no audit evidence. The Codex parent and worker transcripts, not memories, are the historical sources.
+
+Review scope: 46 tracked text/config documents (including two retained legal notice files), 19 physical agent instruction files (one current plus 18 identical archived copies), and 16 earlier matching sessions. Generated build texts and packaged/archive copies remain inventoried individually for completeness; their duplicate historical text is not treated as active guidance. The historical session's injected global skill text was not adopted as instructions for this audit. Current user audit limits supersede ordinary build instructions until specific approval.

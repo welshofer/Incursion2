@@ -1,0 +1,160 @@
+--- a/README.md
++++ b/README.md
+@@ -8,22 +8,22 @@
+ an independent Xcode project, and bundle identifier `com.welshofer.incursion2`.
+ The original `/Users/welshofer/Developer/incursion` project remains separate.
+ 
+-## First playable scene
++## Current battlefield
+ 
+-- Godot Forward+ / Metal battlefield with modeled tank hulls, independently traversing turrets,
+-  moving tread links, stone cover, crates, trees, pillboxes, and recessed water.
++- Godot Forward+ / Metal battlefield with authored class models, independently traversing
++  turrets, cannon recoil, animated treads, cliffs, concrete cover and pillboxes.
+ - Angled camera follows the player and supports scrolling to zoom.
+-- 64 × 64 River Valley map with three crossings and four pillbox objectives placed
+-  outside every spawn's firing range.
++- 64 × 64 River Valley and Canyon Pass battlefields, with short (10 kills / 12 minutes)
++  or strategic (50 kills / 30 minutes) rounds. Spawn areas stay outside pillbox range.
+ - Existing slow tank handling, class reloads, bots, mines, smoke, radar, artillery,
+   capture rules, positional audio, and health/reload HUD.
+ - Unexplored terrain stays black. Explored terrain is remembered and dimmed when
+   out of sight; enemies and new changes require current visibility.
+ 
+-The 3D models are original procedural prototype assets. Ground textures, splash
+-art, audio, and interface styling are inherited starting points. This is the first
+-playable rendering milestone; textured production models, terrain blending,
+-water animation, richer effects, and broader performance tuning remain ahead.
++The battlefield uses authored armor surfaces, blended terrain materials, animated
++water, tread effects and layered tank audio. Cached lobby portraits show the actual
++3D class models. Training includes six core actions plus class-specific ability
++practice with stationary, non-firing targets.
+ The native SwiftUI lobby now launches an actual Godot match window. Swift keeps
+ the combat and Game Center authority; Godot owns presentation and input. Rendering
+ and audio suspend when the battlefield loses focus. Solo also pauses; an online
+@@ -33,8 +33,9 @@
+ See the [engine decision](Docs/EngineDecision.md),
+ [controlled comparisons](Benchmarks/Results/Comparison.md), and
+ [integration notes](GodotGame/README.md). The RealityKit and SpriteKit renderers
+-remain reference implementations. The new playable path reuses prototype assets;
+-it does not yet match the splash art or replace them with production models.
++remain reference implementations. The splash artwork remains the visual target;
++delivered assets and remaining acceptance are recorded in the
++[implementation status](implementation-status.md).
+ 
+ ## Build and play
+ 
+@@ -50,7 +51,12 @@
+ 
+ Open `Incursion2.xcodeproj` in Xcode, select the Incursion2 scheme, and run; or
+ launch the built app at `/tmp/incursion2-derived/Build/Products/Debug/Incursion2.app`.
+-Choose **Deploy Solo** to play against bots.
++Choose **Deploy Solo** to play against bots, or **Training Range** to practice.
++
++Development builds bundle the Godot editor runtime.
++[Release packaging](Distribution/README.md) exports a release-template/PCK bundle;
++local packages are solo test builds. Signed two-Mac and TestFlight acceptance
++remain unverified in the repository.
+ 
+ | Control | Action |
+ | --- | --- |
+@@ -88,5 +94,5 @@
+ Incursion 2 App Store Connect/Game Center configuration and a signed build. Online
+ matches have not yet been validated for this new bundle. Solo play works locally.
+ 
+-Historical Incursion 1 documents under `Docs` describe the inherited baseline;
+-this README describes the current Incursion 2 milestone. No remote is configured.
++The [documentation index](Docs/README.md) separates current Incursion 2 guides
++from inherited Incursion 1 references.
+--- a/GodotGame/README.md
++++ b/GodotGame/README.md
+@@ -6,10 +6,17 @@
+ 
+ ## Runtime setup
+ 
+-Use the official Godot **4.7.2** macOS universal build. The existing local runtime
+-is `Benchmarks/.tools/Godot.app/Contents/MacOS/Godot` (ignored by Git). For a fresh
+-checkout, download the archive from the [official Godot download service](https://downloads.godotengine.org/?version=4.7.2&flavor=stable&slug=macos.universal.zip&platform=macos.universal),
+-extract it into `Benchmarks/.tools`, or set `GODOT_EXECUTABLE` to its executable.
++Use the official Godot **4.7.2** macOS universal build. From the repository root:
++
++```sh
++bash Scripts/install-godot.sh
++```
++
++The installer pins the version and verifies the archive SHA-256 before installing
++`Benchmarks/.tools/Godot.app/Contents/MacOS/Godot` (ignored by Git). Alternatively,
++set `GODOT_EXECUTABLE` to an existing matching executable. The
++[official download service](https://downloads.godotengine.org/?version=4.7.2&flavor=stable&slug=macos.universal.zip&platform=macos.universal)
++is the upstream release reference.
+ 
+ Run `Scripts/build-godot-app.sh` from this repository. It generates Xcode and
+ builds `DerivedData/Build/Products/Release/Incursion2.app`. Normal Xcode builds
+@@ -128,10 +135,13 @@
+ 
+ ## New player features and authored content
+ 
+-Choose River Valley or Canyon Pass in the lobby. Training Range has stationary,
+-non-firing targets and six lessons; restart it from the in-game menu. Each tank
+-class retains its own reload/traverse speed. Heavy artillery requires choosing and
+-confirming a ground point. The range/aim indicator explains why a shot is not ready.
++Choose River Valley or Canyon Pass and short or strategic rounds in the lobby.
++Training Range has stationary, non-firing targets, six core actions and class-specific
++ability/cooldown practice: eight lessons for Scout/Vanguard and eleven for Juggernaut,
++including artillery preview, cancellation and confirmation. Restart training from
++the in-game menu. Each class retains its own reload/traverse speed. Heavy artillery
++requires choosing and confirming a ground point. The range/aim indicator explains
++why a shot is not ready.
+ 
+ Open Escape for rebindable controls and independent HUD sizing. C toggles battlefield
+ inspection by default; pan with drive/turn keys, return with C. Inspection neither
+--- a/Docs/EngineDecision.md
++++ b/Docs/EngineDecision.md
+@@ -1,4 +1,15 @@
+ # Engine decision — September 6, 2026
++
++## Outcome update — 23 September 2026
++
++The [8 September local acceptance](../Distribution/LocalAcceptance-20260908.md)
++records authored models/materials, cliffs, cover, recoil and matching class portraits,
++plus a locally verified release-template/PCK package. Those parts of the original
++remaining-work list below are delivered. Development builds still use the editor
++runtime. Signed two-Mac/TestFlight acceptance, optional notarization, mainstream-Mac
++measurements, energy and verified display presentation remain unverified; see the
++[current status](../implementation-status.md). The original decision and measurement
++limits below are preserved as the September 6 record.
+ 
+ ## Recommendation
+ 
+@@ -43,7 +54,7 @@
+ Solo simulation pauses too. An online host continues its simulation and networking.
+ The previous renderer remains available only for the benchmark/reference code.
+ 
+-## Remaining acceptance work
++## Remaining work recorded on September 6
+ 
+ - Replace procedural prototype meshes with authored models, blended terrain,
+   animated water and richer sound layers that match the splash artwork.
+--- a/Docs/ArtDirection.md
++++ b/Docs/ArtDirection.md
+@@ -15,7 +15,19 @@
+ explicit camera matrix, including after window resizing and zooming.
+ Barrels, shells and the aim indicator share that height to avoid a vertical offset.
+ 
+-The next art milestone should replace the prototype surfaces and repeated forms:
++## Delivery update — 23 September 2026
++
++The [8 September local acceptance](../Distribution/LocalAcceptance-20260908.md)
++records authored tank armor, terrain materials, cliffs, cover, recoil and matching
++3D lobby portraits. The [runtime guide](../GodotGame/README.md) documents the asset
++pipeline, water, tread effects and layered audio. This is delivered capability,
++not a claim that subjective art or sound acceptance is complete. The original
++September 6 goals below remain the visual reference; check
++[current status](../implementation-status.md) before treating them as open tasks.
++
++## Original September 6 art goals
++
++Replace the prototype surfaces and repeated forms:
+ 
+ 1. Blend grass, mud, roads, and shoreline materials with irregular boundaries.
+ 2. Replace rounded foliage and rocks with authored, textured models and varied

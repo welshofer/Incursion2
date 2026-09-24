@@ -1,5 +1,9 @@
 # Data Types Reference
 
+> Historical Incursion 1 reference. This is not the current Incursion 2
+> implementation or build guide. See the [current overview](../README.md) and
+> [Godot runtime guide](../GodotGame/README.md).
+
 All core data types are defined in `TankArenaTypes.swift`. These are value types (structs and enums) used throughout the simulation, rendering, and networking layers.
 
 ## Type Dependency Graph

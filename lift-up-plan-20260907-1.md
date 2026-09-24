@@ -1,5 +1,10 @@
 # Lift-Up Plan: Incursion 2
 
+> Historical audit at baseline `6ee4a17`. Later implementation outcomes
+> supersede these proposed actions. See the [published second-cycle outcome](#published-outcome--2026-09-08)
+> and [current implementation and acceptance status](implementation-status.md).
+> Item IDs refer to this file only; the other audit cycle reuses them.
+
 > Platform: macOS — native SwiftUI/AppKit lobby and Swift simulation, with the active Godot battlefield renderer.
 > Surveyed: 2026-09-07
 > Baseline: codex/incursion-2@6ee4a17 — clean tree at preflight; git fetch origin succeeded; up to date with origin/codex/incursion-2 (resolved origin/HEAD), 0 ahead / 0 behind. Final HEAD drift check: unchanged at 6ee4a17782c5fae99164232f04d309ad8e291d26; tree still clean before this report.

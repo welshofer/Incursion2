@@ -1,0 +1,212 @@
+[
+  {
+    "path": "/Users/welshofer/.codex/sessions/2026/09/06/rollout-2026-09-06T11-18-53-01a077f1-d74c-7f82-90b2-3e9a424d0bd1.jsonl",
+    "counts": {
+      "session_meta": 1,
+      "event_msg": 5123,
+      "response_item": 4275,
+      "world_state": 43,
+      "turn_context": 36,
+      "token_usage_record": 1313,
+      "compacted": 15,
+      "inter_agent_communication_metadata": 122
+    },
+    "human_candidates": 43
+  },
+  {
+    "path": "/Users/welshofer/.codex/sessions/2026/09/07/rollout-2026-09-07T23-39-09-01a07fbd-ef34-7060-9a5a-8a4691ef2cb4.jsonl",
+    "counts": {
+      "session_meta": 1,
+      "event_msg": 51,
+      "response_item": 50,
+      "world_state": 1,
+      "turn_context": 1,
+      "inter_agent_communication_metadata": 2,
+      "token_usage_record": 17
+    },
+    "human_candidates": 0
+  },
+  {
+    "path": "/Users/welshofer/.codex/sessions/2026/09/07/rollout-2026-09-07T23-39-26-01a07fbe-34f8-7d63-bca4-45aaafa95f5a.jsonl",
+    "counts": {
+      "session_meta": 1,
+      "event_msg": 89,
+      "response_item": 92,
+      "world_state": 1,
+      "turn_context": 1,
+      "inter_agent_communication_metadata": 3,
+      "token_usage_record": 32
+    },
+    "human_candidates": 0
+  },
+  {
+    "path": "/Users/welshofer/.codex/sessions/2026/09/07/rollout-2026-09-07T23-39-43-01a07fbe-7395-7070-9b4b-7b8cfeb93ba1.jsonl",
+    "counts": {
+      "session_meta": 1,
+      "event_msg": 93,
+      "response_item": 90,
+      "world_state": 1,
+      "turn_context": 2,
+      "inter_agent_communication_metadata": 3,
+      "token_usage_record": 32
+    },
+    "human_candidates": 0
+  },
+  {
+    "path": "/Users/welshofer/.codex/sessions/2026/09/07/rollout-2026-09-07T23-44-08-01a07fc2-7f62-7160-a47e-34711ebcc80e.jsonl",
+    "counts": {
+      "session_meta": 1,
+      "event_msg": 443,
+      "response_item": 348,
+      "world_state": 4,
+      "turn_context": 27,
+      "inter_agent_communication_metadata": 25,
+      "token_usage_record": 123,
+      "compacted": 2
+    },
+    "human_candidates": 0
+  },
+  {
+    "path": "/Users/welshofer/.codex/sessions/2026/09/07/rollout-2026-09-07T23-53-27-01a07fcb-099b-7aa0-a754-38b882400ae5.jsonl",
+    "counts": {
+      "session_meta": 1,
+      "event_msg": 58,
+      "response_item": 64,
+      "world_state": 1,
+      "turn_context": 1,
+      "inter_agent_communication_metadata": 1,
+      "token_usage_record": 23
+    },
+    "human_candidates": 0
+  },
+  {
+    "path": "/Users/welshofer/.codex/sessions/2026/09/07/rollout-2026-09-07T23-53-42-01a07fcb-417f-7c71-bba7-1b670546eaeb.jsonl",
+    "counts": {
+      "session_meta": 1,
+      "event_msg": 103,
+      "response_item": 105,
+      "world_state": 1,
+      "turn_context": 1,
+      "inter_agent_communication_metadata": 2,
+      "token_usage_record": 34
+    },
+    "human_candidates": 0
+  },
+  {
+    "path": "/Users/welshofer/.codex/sessions/2026/09/07/rollout-2026-09-07T23-56-07-01a07fcd-7938-7301-9ed5-a27074e7f89f.jsonl",
+    "counts": {
+      "session_meta": 1,
+      "event_msg": 69,
+      "response_item": 66,
+      "world_state": 2,
+      "turn_context": 1,
+      "inter_agent_communication_metadata": 1,
+      "token_usage_record": 24
+    },
+    "human_candidates": 0
+  },
+  {
+    "path": "/Users/welshofer/.codex/sessions/2026/09/08/rollout-2026-09-08T00-00-19-01a07fd1-50bd-7cd1-860b-66dc9ac4781e.jsonl",
+    "counts": {
+      "session_meta": 1,
+      "event_msg": 78,
+      "response_item": 80,
+      "world_state": 1,
+      "turn_context": 1,
+      "inter_agent_communication_metadata": 1,
+      "token_usage_record": 28
+    },
+    "human_candidates": 0
+  },
+  {
+    "path": "/Users/welshofer/.codex/sessions/2026/09/08/rollout-2026-09-08T00-01-19-01a07fd2-3a16-7f51-82cd-d1fd2aa6e547.jsonl",
+    "counts": {
+      "session_meta": 1,
+      "event_msg": 39,
+      "response_item": 39,
+      "world_state": 1,
+      "turn_context": 1,
+      "inter_agent_communication_metadata": 1,
+      "token_usage_record": 14
+    },
+    "human_candidates": 0
+  },
+  {
+    "path": "/Users/welshofer/.codex/sessions/2026/09/08/rollout-2026-09-08T00-04-03-01a07fd4-bb45-71b3-b2d6-8a33d2471253.jsonl",
+    "counts": {
+      "session_meta": 1,
+      "event_msg": 86,
+      "response_item": 88,
+      "world_state": 1,
+      "turn_context": 1,
+      "inter_agent_communication_metadata": 2,
+      "token_usage_record": 30
+    },
+    "human_candidates": 0
+  },
+  {
+    "path": "/Users/welshofer/.codex/sessions/2026/09/08/rollout-2026-09-08T00-06-45-01a07fd7-350a-7d42-b05f-91cf73164add.jsonl",
+    "counts": {
+      "session_meta": 1,
+      "event_msg": 59,
+      "response_item": 60,
+      "world_state": 1,
+      "turn_context": 1,
+      "inter_agent_communication_metadata": 1,
+      "token_usage_record": 21
+    },
+    "human_candidates": 0
+  },
+  {
+    "path": "/Users/welshofer/.codex/sessions/2026/09/08/rollout-2026-09-08T00-11-14-01a07fdb-50b6-7002-8a3d-83693f70f3a9.jsonl",
+    "counts": {
+      "session_meta": 1,
+      "event_msg": 126,
+      "response_item": 125,
+      "world_state": 1,
+      "turn_context": 2,
+      "inter_agent_communication_metadata": 3,
+      "token_usage_record": 45
+    },
+    "human_candidates": 0
+  },
+  {
+    "path": "/Users/welshofer/.codex/sessions/2026/09/08/rollout-2026-09-08T00-11-31-01a07fdb-90b0-79e1-851d-3a528e801299.jsonl",
+    "counts": {
+      "session_meta": 1,
+      "event_msg": 98,
+      "response_item": 99,
+      "world_state": 1,
+      "turn_context": 1,
+      "inter_agent_communication_metadata": 1,
+      "token_usage_record": 36
+    },
+    "human_candidates": 0
+  },
+  {
+    "path": "/Users/welshofer/.codex/sessions/2026/09/08/rollout-2026-09-08T00-14-48-01a07fde-9385-7532-a63d-d3d47a1e8254.jsonl",
+    "counts": {
+      "session_meta": 1,
+      "event_msg": 162,
+      "response_item": 156,
+      "world_state": 1,
+      "turn_context": 3,
+      "inter_agent_communication_metadata": 4,
+      "token_usage_record": 58
+    },
+    "human_candidates": 0
+  },
+  {
+    "path": "/Users/welshofer/.codex/sessions/2026/09/08/rollout-2026-09-08T00-20-43-01a07fe3-ffa0-7ce3-a509-8307a72785d6.jsonl",
+    "counts": {
+      "session_meta": 1,
+      "event_msg": 212,
+      "response_item": 195,
+      "world_state": 1,
+      "turn_context": 3,
+      "inter_agent_communication_metadata": 3,
+      "token_usage_record": 64
+    },
+    "human_candidates": 0
+  }
+]

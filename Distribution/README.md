@@ -69,4 +69,5 @@ Record the date, build number/fingerprint, both Mac models/macOS versions, and *
 - Terminate just the helper during a local test: lobby returns with a recoverable failure.
 - Sleep/wake: heartbeat allows wake grace; a real lost connection reports a failure rather than freezing indefinitely.
 
-**Not yet certified:** TestFlight upload/processing, notarization, downloaded installation on another Mac, live head-to-head and sleep/two-display lifecycle. See `implementation-status.md` for local evidence.
+**Not yet certified:** TestFlight upload/processing, notarization, downloaded installation on another Mac, live head-to-head and sleep/two-display lifecycle. See the [current status index](../implementation-status.md) and
+[latest local acceptance](LocalAcceptance-20260908.md) for dated evidence and remaining checks.

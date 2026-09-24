@@ -1,0 +1,10 @@
+test_missing_manifest_is_an_actionable_packaging_failure (test_content_manifest.ContentFreshnessTests.test_missing_manifest_is_an_actionable_packaging_failure) ... ok
+test_native_ui_fog_and_metadata_reject_old_app_but_docs_do_not (test_content_manifest.ContentFreshnessTests.test_native_ui_fog_and_metadata_reject_old_app_but_docs_do_not) ... ok
+test_increment_rejects_old_app_and_accepts_rebuilt_app (test_release_metadata.ReleaseVersionTests.test_increment_rejects_old_app_and_accepts_rebuilt_app) ... ok
+test_marketing_version_and_unexpanded_settings_are_rejected (test_release_metadata.ReleaseVersionTests.test_marketing_version_and_unexpanded_settings_are_rejected) ... ok
+test_packaging_replaces_stale_capability_with_explicit_channel_capability (test_release_metadata.ReleaseVersionTests.test_packaging_replaces_stale_capability_with_explicit_channel_capability) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.203s
+
+OK

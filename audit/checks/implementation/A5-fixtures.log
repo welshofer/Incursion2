@@ -1,0 +1,12 @@
+test_missing_runtime_exits_before_build (__main__.VerifyRunnerTests.test_missing_runtime_exits_before_build) ... ok
+test_native_failure_rejected (__main__.VerifyRunnerTests.test_native_failure_rejected) ... ok
+test_nonzero_godot_exit_rejected (__main__.VerifyRunnerTests.test_nonzero_godot_exit_rejected) ... ok
+test_python_failure_rejected (__main__.VerifyRunnerTests.test_python_failure_rejected) ... ok
+test_success_runs_complete_collections_and_excludes_capture (__main__.VerifyRunnerTests.test_success_runs_complete_collections_and_excludes_capture) ... ok
+test_wrong_runtime_rejected (__main__.VerifyRunnerTests.test_wrong_runtime_rejected) ... ok
+test_zero_exit_parse_error_rejected (__main__.VerifyRunnerTests.test_zero_exit_parse_error_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.782s
+
+OK

@@ -1,0 +1,11 @@
+--- a/implementation-status.md
++++ b/implementation-status.md
+@@ -3,6 +3,8 @@
+ Updated 23 September 2026 from the current source and committed delivery records.
+ The latest product acceptance evidence is dated **8 September 2026**; this index
+ does not turn those historical results into a new runtime or signed-release pass.
++The [23 September audit implementation record](audit/CHANGELOG.md) adds a fresh
++automated regression pass; it does not complete the product acceptance gates below.
+ 
+ ## Delivered implementation
+ 

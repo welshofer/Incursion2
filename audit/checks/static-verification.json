@@ -1,0 +1,64 @@
+{
+  "python_syntax": {
+    "files": 20,
+    "pass": true
+  },
+  "shell_syntax": [
+    {
+      "file": "Scripts/author-tank-assets.sh",
+      "exit": 0
+    },
+    {
+      "file": "Scripts/install-godot.sh",
+      "exit": 0
+    },
+    {
+      "file": "Scripts/bundle-godot.sh",
+      "exit": 0
+    },
+    {
+      "file": "Scripts/build-godot-app.sh",
+      "exit": 0
+    },
+    {
+      "file": "Scripts/install-godot-templates.sh",
+      "exit": 0
+    }
+  ],
+  "standalone_godot_suites": [
+    "GodotGame/tests/ability_training_tests.gd",
+    "GodotGame/tests/armor_tests.gd",
+    "GodotGame/tests/artillery_projection_tests.gd",
+    "GodotGame/tests/battle_rules_tests.gd",
+    "GodotGame/tests/benchmark_tests.gd",
+    "GodotGame/tests/cliff_tests.gd",
+    "GodotGame/tests/control_preferences_tests.gd",
+    "GodotGame/tests/cover_tests.gd",
+    "GodotGame/tests/direction_cue_tests.gd",
+    "GodotGame/tests/host_stall_tests.gd",
+    "GodotGame/tests/impact_material_tests.gd",
+    "GodotGame/tests/life_state_tests.gd",
+    "GodotGame/tests/recoil_tests.gd",
+    "GodotGame/tests/runtime_tests.gd",
+    "GodotGame/tests/settings_save_tests.gd"
+  ],
+  "ci_explicit_godot_suites": [
+    "GodotGame/tests/runtime_tests.gd"
+  ],
+  "runtime_calls_other_suites": false,
+  "ci_python_tests_invoked": false,
+  "benchmark_current_defaults": {
+    "--width": 1920,
+    "--height": 1080,
+    "--span": 36,
+    "--warmup": 30,
+    "--duration": 600,
+    "--workload": "normal",
+    "--battle-length": "short"
+  },
+  "benchmark_trace_trigger": true,
+  "incursion_xcodeproj_exists": false,
+  "agent_instruction_copies_identical": true,
+  "git_head": "61c3c9afc8264d078868df9505bb0218300a6c87",
+  "git_diff_check_exit": 0
+}

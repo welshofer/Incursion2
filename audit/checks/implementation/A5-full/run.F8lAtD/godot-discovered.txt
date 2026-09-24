@@ -1,0 +1,15 @@
+GodotGame/tests/ability_training_tests.gd
+GodotGame/tests/armor_tests.gd
+GodotGame/tests/artillery_projection_tests.gd
+GodotGame/tests/battle_rules_tests.gd
+GodotGame/tests/benchmark_tests.gd
+GodotGame/tests/cliff_tests.gd
+GodotGame/tests/control_preferences_tests.gd
+GodotGame/tests/cover_tests.gd
+GodotGame/tests/direction_cue_tests.gd
+GodotGame/tests/host_stall_tests.gd
+GodotGame/tests/impact_material_tests.gd
+GodotGame/tests/life_state_tests.gd
+GodotGame/tests/recoil_tests.gd
+GodotGame/tests/runtime_tests.gd
+GodotGame/tests/settings_save_tests.gd

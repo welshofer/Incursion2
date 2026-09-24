@@ -3,7 +3,12 @@
 This is an opt-in rendering benchmark, not a port of combat or multiplayer.
 The normal Incursion 2 lobby and matches still use their existing code paths.
 
-Results and current validation status: [Results/Comparison.md](Results/Comparison.md).
+For current playable-match measurements, use [LongMatchMatrix.md](LongMatchMatrix.md).
+The [7 September artwork comparison](Results/LiftUpComparison.md#historical-reproduction-protocol)
+uses a pinned historical short-run protocol and compatible prepared apps; its
+commands must not be mixed with the current long-match harness.
+
+The renderer-only workload below has its own [results and validation limits](Results/Comparison.md).
 
 ## Shared workload
 

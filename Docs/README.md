@@ -1,115 +1,49 @@
-# Incursion: Tank Arena
+# Incursion 2 documentation
 
-**A native macOS tank arena game built with SwiftUI, SpriteKit and GameKit.**
+Incursion 2 is an independent macOS 15+ project. The native SwiftUI lobby launches
+Godot Forward+ over Metal through `GodotMatchBridge`. `TankArenaMatchDriver` owns
+the authoritative Swift simulation at 30 Hz; Godot handles presentation and input.
+The project and scheme are `Incursion2` in `Incursion2.xcodeproj`, with bundle ID
+`com.welshofer.incursion2`. Incursion 1 remains separate and preserved.
 
-Incursion now opens into River Valley: a 64 × 64 battlefield with new miniature-style artwork, weighted tank movement, slow main-gun reloads, animated treads, destructible cover, concealment, and impassable rock and water. Fog of war hides unexplored ground and preserves dimmed, last-seen terrain. Four tanks compete for ten kills or the highest kill count after twelve minutes; empty slots are filled by bots.
+## Current guides
 
-See [Revival build notes](RevivalBuild.md) for the current tuning, controls, validation and online limitations. The older architecture documents describe the pre-revival prototype and are retained as historical references.
-
-## Quick Facts
-
-| Property | Value |
+| Guide | Use it for |
 |---|---|
-| Platform | macOS 14.0+ |
-| Language | Swift 6.0 (strict concurrency) |
-| Rendering | SpriteKit |
-| Networking | GameKit (Game Center) |
-| Build System | XcodeGen (`project.yml`) |
-| Bundle ID | `com.welshofer.incursion` |
-| Version | 0.1.0 |
+| [Project overview](../README.md) | Setup, build, play and validation commands |
+| [Agent instructions](../AGENTS.md) | Repository boundaries and core ownership |
+| [Godot runtime](../GodotGame/README.md) | Runtime setup, bridge protocol, assets and verification |
+| [Implementation and acceptance status](../implementation-status.md) | Delivered work and remaining acceptance |
+| [Distribution](../Distribution/README.md) | Local packages, signed friends builds and acceptance checklists |
+| [Engine decision](EngineDecision.md) | Why Godot was selected and subsequent delivery |
+| [Art direction](ArtDirection.md) | Visual goals and gameplay constraints |
+| [Benchmark guide](../Benchmarks/README.md) | Measurement protocols and their limits |
 
-## Documentation Index
+## Historical Incursion 1 references
 
-| Document | Description |
+These describe the inherited SpriteKit/RTS and revival implementations. Their
+build commands, app identity, tuning values and API examples are historical;
+use the current guides above for Incursion 2 work. The reference code and project
+knowledge are retained for migration and comparison.
+
+| Reference | Historical subject |
 |---|---|
-| [Architecture Overview](./Architecture.md) | High-level system architecture, layer diagram, data flow |
-| [Game Simulation](./GameSimulation.md) | Deterministic tick-based simulation, physics, combat mechanics |
-| [Networking](./Networking.md) | GameKit multiplayer, host-authoritative model, client prediction |
-| [Rendering](./Rendering.md) | SpriteKit scene graph, object pooling, fog of war, camera system |
-| [Map Generation](./MapGeneration.md) | Procedural BSP-based arena generation, terrain types, connectivity |
-| [Bot AI](./BotAI.md) | State machine AI, pathfinding, behavior tree, difficulty tuning |
-| [Asset Pipeline](./AssetPipeline.md) | Sprite manifest generation, asset packs, archetype catalog |
-| [Map Editor](./MapEditor.md) | RTS map editor, document model, undo/redo system |
-| [Configuration](./Configuration.md) | Match rules, class tuning, physics constants, pickup settings |
-| [Data Types](./DataTypes.md) | Core type reference — vectors, tiles, tanks, projectiles, snapshots |
-| [Project Structure](./ProjectStructure.md) | File tree, module boundaries, build configuration |
-| [V1 Backlog](./TankArenaV1Backlog.md) | Product milestones and task breakdown |
+| [Architecture](Architecture.md) | Layer diagram and data flow |
+| [Game simulation](GameSimulation.md) | Original simulation loop and combat |
+| [Networking](Networking.md) | Earlier GameKit replication and prediction model |
+| [Rendering](Rendering.md) | SpriteKit scene graph, pooling, fog and camera |
+| [Map generation](MapGeneration.md) | Procedural arena generation |
+| [Bot AI](BotAI.md) | Earlier state machine and pathfinding |
+| [Asset pipeline](AssetPipeline.md) | Sprite-pack manifest generation |
+| [Map editor](MapEditor.md) | Legacy RTS document editor |
+| [Configuration](Configuration.md) | Earlier match rules and tuning |
+| [Data types](DataTypes.md) | Earlier core type reference |
+| [Project structure](ProjectStructure.md) | Earlier file tree and build configuration |
+| [V1 backlog](TankArenaV1Backlog.md) | Original product milestones |
+| [Revival build](RevivalBuild.md) | September 6 SpriteKit revival milestone |
+| [Project review](ProjectReview-2026-09-06.md) | Dated pre-successor findings and art proposal |
 
-## Architecture at a Glance
-
-```mermaid
-graph TB
-    subgraph App["App Layer"]
-        IncursionApp["IncursionApp"]
-        Lobby["Lobby View/State"]
-        GameView["Game View"]
-        GCM["GameCenterManager"]
-    end
-
-    subgraph Game["Game Layer"]
-        Sim["TankArenaSimulation"]
-        Config["TankArenaConfig"]
-        MapGen["MapGenerator"]
-        BotAI["BotAI"]
-        Combat["Combat Math"]
-        Pathfinding["A* Pathfinder"]
-        Network["NetworkSession"]
-        Messages["Message Serializer"]
-    end
-
-    subgraph Renderer["Renderer Layer"]
-        Scene["TankArenaScene"]
-        Minimap["Minimap"]
-        PlayCanvas["PlayCanvasView"]
-    end
-
-    subgraph Editor["Editor Layer"]
-        EditorScene["EditorScene"]
-        EditorState["EditorState"]
-        MapDoc["RTSMapDocument"]
-    end
-
-    IncursionApp --> GameView
-    GameView --> Lobby
-    GameView --> PlayCanvas
-    Lobby --> GCM
-    Lobby --> Network
-    PlayCanvas --> Scene
-    Scene --> Sim
-    Scene --> Minimap
-    Sim --> Config
-    Sim --> MapGen
-    Sim --> BotAI
-    Sim --> Combat
-    Sim --> Pathfinding
-    Network --> Messages
-    Network --> Sim
-```
-
-## Building
-
-```bash
-# Generate Xcode project from project.yml
-xcodegen generate
-
-# Open in Xcode
-open Incursion.xcodeproj
-
-# Build and run (Debug)
-# ⌘R in Xcode, or:
-xcodebuild -scheme Incursion -configuration Debug build
-```
-
-## Game Controls
-
-| Action | Input |
-|---|---|
-| Forward / reverse | W / S |
-| Turn hull | A / D |
-| Aim turret | Mouse cursor, or arrow keys with mouse aim disabled |
-| Fire | Left click / Space |
-| Drop mine | M |
-| Activate ability | E |
-| Toggle minimap | Tab |
-
-| Pause / settings | Esc (online matches continue) |
+Historical artwork prompts remain in [RevivalArtPrompts.md](RevivalArtPrompts.md),
+[RevivalTerrainPrompts.md](RevivalTerrainPrompts.md) and the review assets. They
+record how those assets were generated; they are not instructions for the current
+renderer.

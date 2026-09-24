@@ -1,4 +1,51 @@
-# Lift-up implementation status — 7 September 2026
+# Incursion 2 implementation and acceptance status
+
+Updated 23 September 2026 from the current source and committed delivery records.
+The latest product acceptance evidence is dated **8 September 2026**; this index
+does not turn those historical results into a new runtime or signed-release pass.
+The [23 September audit implementation record](audit/CHANGELOG.md) adds a fresh
+automated regression pass; it does not complete the product acceptance gates below.
+
+## Delivered implementation
+
+The [second-cycle published outcome](lift-up-plan-20260907-1.md#published-outcome--2026-09-08)
+records 25 completed items plus its PERF-1 harness/local measurements, with external
+performance validation partial and FUNC-1 signed two-Mac acceptance outstanding.
+Delivered work includes strategic rounds, objective-aware bots, class-ability
+training, authored battlefield assets and portraits, reliable terminal-result
+publication, host-stall recovery, bounded network ingress and release freshness checks.
+
+**Second-cycle REL-1 is complete:** the driver publishes the terminal result before
+teardown independently of ordinary snapshot cadence. Do not reopen it from the old
+“First move” paragraph. Item IDs below are qualified by their plan because the two
+cycles use the same IDs for different work.
+
+| Record | Meaning |
+|---|---|
+| [First audit: lift-up-plan-20260907.md](lift-up-plan-20260907.md) | Proposals at baseline 8f2757a; [first-cycle outcome below](#historical-first-cycle-status--7-september-2026) |
+| [Second audit: lift-up-plan-20260907-1.md](lift-up-plan-20260907-1.md) | Proposals at baseline 6ee4a17; [item outcomes](lift-up-plan-20260907-1.md#item-status) and [publication](lift-up-plan-20260907-1.md#published-outcome--2026-09-08) supersede its action list |
+| [Latest local acceptance](Distribution/LocalAcceptance-20260908.md) | Local solo release, native/Godot checks, visual spot checks and outstanding acceptance |
+| [Long-match results](Benchmarks/Results/BurnDownLongMatch-20260908.md) | Four local ten-minute samples; one normal/effects pair per resolution, not a statistical speedup or scanout measurement |
+
+## Remaining acceptance
+
+| Gate | Evidence still needed | Procedure |
+|---|---|---|
+| Signed friends build and two-Mac Game Center | TestFlight processing/installation; invite, complete match, rematch, disconnect and recovery with distinct accounts | [Distribution checklist](Distribution/README.md#two-mac-acceptance-record) |
+| Manual interaction and lifecycle | Complete ability lessons/Escape, sustained driving/inspection, subjective audio, sleep/wake and second-display/Dock recovery | [Latest local limitations](Distribution/LocalAcceptance-20260908.md) and [lifecycle checklist](Distribution/README.md#window-lifecycle-acceptance) |
+| Broader performance | Mainstream Apple Silicon, repeated paired samples, verified presentation/scanout and energy measurements | [Long-match matrix](Benchmarks/LongMatchMatrix.md) |
+| Optional direct solo release | Distribution signing, notarization and downloaded-install acceptance | [Direct distribution](Distribution/README.md#optional-direct-solo-release) |
+
+The September 8 record says the second device/account was not ready; current
+availability has not been checked. These are evidence gates, not new code defects.
+A local package or passing automated suite does not complete them. Preserve
+Incursion 1 and use this project's distinct identity throughout.
+
+## Historical first-cycle status — 7 September 2026
+
+The following record is preserved from the first implementation cycle. Its item
+IDs refer only to `lift-up-plan-20260907.md`; its pass counts and pending checks
+are dated evidence. Use the index above for the latest outcomes.
 
 Working repository: Incursion 2 only. The original audit remains in `lift-up-plan-20260907.md`. Incursion 1 was not changed.
 
