@@ -28,11 +28,12 @@ Sign in to the project team in Xcode. Increment `CURRENT_PROJECT_VERSION` in
 directory for each archive. The first command only builds and verifies locally.
 
 ```sh
-bash Scripts/testflight.sh archive DerivedData/TestFlight/build-2
+output="DerivedData/TestFlight/$(date +%Y%m%d-%H%M%S)"
+bash Scripts/testflight.sh archive "$output"
 # Optional local check of the distribution-signed installer
-bash Scripts/testflight.sh export DerivedData/TestFlight/build-2
+bash Scripts/testflight.sh export "$output"
 # Sends the archive to App Store Connect
-bash Scripts/testflight.sh upload DerivedData/TestFlight/build-2
+bash Scripts/testflight.sh upload "$output"
 ```
 
 The script runs XcodeGen, stages a TestFlight-specific Info.plist, archives the

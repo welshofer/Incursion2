@@ -1,10 +1,28 @@
 # Incursion 2 implementation and acceptance status
 
-Updated 23 September 2026 from the current source and committed delivery records.
-The latest product acceptance evidence is dated **8 September 2026**; this index
-does not turn those historical results into a new runtime or signed-release pass.
-The [23 September audit implementation record](audit/CHANGELOG.md) adds a fresh
-automated regression pass; it does not complete the product acceptance gates below.
+Updated 23 December 2026 UTC. The [September audit](audit/CHANGELOG.md) and
+the older implementation plans below are historical records.
+
+## Mac beta · 0.1.0
+
+- **Incursion 2 – The Crossing** is registered in App Store Connect. Xcode
+  uploaded builds 1 and 2 with the Mac App Store profile. Apple validated the
+  initial upload and confirmed Game Center, app sandboxing, the renderer's
+  inherited sandbox, Intel and Apple silicon, and macOS 15 as the minimum.
+  [TestFlight](https://appstoreconnect.apple.com/apps/6851025782/testflight/macos)
+  shows live processing and group status. See the [archive and upload
+  procedure](Distribution/README.md#sign-for-testflight) for the Godot dSYM warning.
+- The signed app authenticated with Game Center on one Mac. Both renderer
+  paths connected to the Swift host. Stopping the test renderer returned the
+  player to a recoverable screen with a working route back to the lobby.
+- **The Crossing** is a solo choice alongside the regular match, multiplayer
+  and training modes. The standalone graphical test completed 14 deployments,
+  all routes, both tanks, damage, reload, pause, map markers and a duel.
+  The archive's game packs were also rendered with a local capture host.
+- Build 2 keeps the standard match HUD clear of the player's tank in a small
+  Retina window. A clean source snapshot passed 121 native tests, 16 Godot
+  suites and 8 Python tests. The HUD suite exercised 216 layout checks. The
+  simulation rules fingerprint matched build 1.
 
 ## Delivered implementation
 
@@ -24,14 +42,14 @@ cycles use the same IDs for different work.
 |---|---|
 | [First audit: lift-up-plan-20260907.md](lift-up-plan-20260907.md) | Proposals at baseline 8f2757a; [first-cycle outcome below](#historical-first-cycle-status--7-september-2026) |
 | [Second audit: lift-up-plan-20260907-1.md](lift-up-plan-20260907-1.md) | Proposals at baseline 6ee4a17; [item outcomes](lift-up-plan-20260907-1.md#item-status) and [publication](lift-up-plan-20260907-1.md#published-outcome--2026-09-08) supersede its action list |
-| [Latest local acceptance](Distribution/LocalAcceptance-20260908.md) | Local solo release, native/Godot checks, visual spot checks and outstanding acceptance |
+| [September local acceptance](Distribution/LocalAcceptance-20260908.md) | Local solo release, native/Godot checks, visual spot checks and outstanding acceptance |
 | [Long-match results](Benchmarks/Results/BurnDownLongMatch-20260908.md) | Four local ten-minute samples; one normal/effects pair per resolution, not a statistical speedup or scanout measurement |
 
 ## Remaining acceptance
 
 | Gate | Evidence still needed | Procedure |
 |---|---|---|
-| Signed friends build and two-Mac Game Center | TestFlight processing/installation; invite, complete match, rematch, disconnect and recovery with distinct accounts | [Distribution checklist](Distribution/README.md#two-mac-acceptance-record) |
+| Two-Mac Game Center | Install the same TestFlight build on both Macs and test invitations, a complete match, rematch, disconnect and recovery with distinct accounts | [Distribution checklist](Distribution/README.md#two-mac-acceptance-record) |
 | Manual interaction and lifecycle | Complete ability lessons/Escape, sustained driving/inspection, subjective audio, sleep/wake and second-display/Dock recovery | [Latest local limitations](Distribution/LocalAcceptance-20260908.md) and [lifecycle checklist](Distribution/README.md#window-lifecycle-acceptance) |
 | Broader performance | Mainstream Apple Silicon, repeated paired samples, verified presentation/scanout and energy measurements | [Long-match matrix](Benchmarks/LongMatchMatrix.md) |
 | Optional direct solo release | Distribution signing, notarization and downloaded-install acceptance | [Direct distribution](Distribution/README.md#optional-direct-solo-release) |

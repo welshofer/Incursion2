@@ -140,9 +140,20 @@ func _ready():
 	settings_save_error=bindings.publish_presentation(settings_path,mouse_aim)
 	settings_notice.visible=settings_save_error!=OK
 
+# The status panel reaches 392 points from the left and 240 from the bottom.
+# Leave a clear 144 × 120 area around the tank on at least one axis. In tall
+# or wide views the other axis only needs room for the map and status panels.
+static func fitted_scale(pixels: Vector2, requested: float) -> float:
+	var center_clearance := maxf(pixels.x / 928.0, pixels.y / 600.0)
+	var panel_fit := minf(pixels.x / 620.0, pixels.y / 400.0)
+	return minf(requested, minf(center_clearance, panel_fit))
+
 func resize():
-	var scale_factor=max(1.0,DisplayServer.screen_get_scale())*ui_scale
-	root.scale=Vector2.ONE*scale_factor;root.size=get_viewport().get_visible_rect().size/scale_factor
+	var pixels := get_viewport().get_visible_rect().size
+	if pixels.x <= 0 or pixels.y <= 0: return
+	var preferred := maxf(1.0, DisplayServer.screen_get_scale()) * float(ui_scale)
+	var scale_factor := fitted_scale(pixels, preferred)
+	root.scale=Vector2.ONE*scale_factor;root.size=pixels/scale_factor
 	if menu_scroll!=null:
 		menu_scroll.custom_minimum_size=Vector2(minf(480,root.size.x-40),maxf(150,root.size.y-48))
 		menu_stack.custom_minimum_size.x=maxf(240,menu_scroll.custom_minimum_size.x-48)
