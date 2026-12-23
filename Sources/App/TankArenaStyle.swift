@@ -33,8 +33,8 @@ extension TankClass {
     var arcadeDescription: String {
         switch self {
         case .light: "Fast tracks. Quick fire."
-        case .medium: "Balanced armor. Steady firepower."
-        case .heavy: "Heavy armor. Devastating shells."
+        case .medium: "Balanced armor. Steady fire."
+        case .heavy: "Heavy armor. Hard hits."
         }
     }
     var abilityName: String {

@@ -6,7 +6,7 @@ the older implementation plans below are historical records.
 ## Mac beta · 0.1.0
 
 - **Incursion 2 – The Crossing** is registered in App Store Connect. Xcode
-  uploaded builds 1 and 2 with the Mac App Store profile. Apple validated the
+  uploaded builds 1 through 3 with the Mac App Store profile. Apple validated the
   initial upload and confirmed Game Center, app sandboxing, the renderer's
   inherited sandbox, Intel and Apple silicon, and macOS 15 as the minimum.
   [TestFlight](https://appstoreconnect.apple.com/apps/6851025782/testflight/macos)
@@ -20,9 +20,12 @@ the older implementation plans below are historical records.
   all routes, both tanks, damage, reload, pause, map markers and a duel.
   The archive's game packs were also rendered with a local capture host.
 - Build 2 keeps the standard match HUD clear of the player's tank in a small
-  Retina window. A clean source snapshot passed 121 native tests, 16 Godot
-  suites and 8 Python tests. The HUD suite exercised 216 layout checks. The
-  simulation rules fingerprint matched build 1.
+  Retina window. The HUD suite exercised 216 layout checks.
+- Build 3 keeps all four play buttons visible in one row. The lobby can scroll
+  when there are long messages or results. All four buttons were visible at
+  five window sizes from 1000 × 668 to 1600 × 990 and in the signed app.
+  A clean source snapshot passed 121 native tests, 16 Godot suites and
+  8 Python tests. The simulation rules fingerprint matched build 1.
 
 ## Delivered implementation
 

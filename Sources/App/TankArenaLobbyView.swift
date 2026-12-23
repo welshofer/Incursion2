@@ -13,6 +13,7 @@ struct TankArenaLobbyView: View {
 
     var body: some View {
         GeometryReader { geometry in
+            let compact = geometry.size.height < 850
             ZStack {
                 if let image = Self.keyArt {
                     Image(nsImage: image).resizable().scaledToFill()
@@ -20,22 +21,30 @@ struct TankArenaLobbyView: View {
                 }
                 LinearGradient(colors: [.black.opacity(0.6), .clear, .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
                 LinearGradient(colors: [ArenaStyle.ink.opacity(0.7), .clear], startPoint: .leading, endPoint: .trailing)
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        Label("ARCADE FIELD MANUAL  /  01", systemImage: "scope")
-                            .tracking(2).foregroundStyle(ArenaStyle.gold)
-                        Spacer()
-                        authStatus
-                    }.font(ArenaStyle.label())
-                    Spacer(minLength: 20)
-                    content
-                    Spacer(minLength: 20)
-                    HStack {
-                        Text(controls.footer)
-                        Spacer()
-                        Text("NATIVE MAC ARCADE")
-                    }.font(ArenaStyle.label(10)).tracking(0.8).foregroundStyle(.white.opacity(0.65))
-                }.padding(36)
+                // Keep every launch action available even when Game Center
+                // diagnostics or a long results list need more vertical space.
+                ScrollView(.vertical) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack {
+                            Label("ARCADE FIELD MANUAL  /  01", systemImage: "scope")
+                                .tracking(2).foregroundStyle(ArenaStyle.gold)
+                            Spacer()
+                            authStatus
+                        }.font(ArenaStyle.label())
+                        Spacer(minLength: compact ? 12 : 20)
+                        content(compact: compact)
+                        Spacer(minLength: compact ? 12 : 20)
+                        HStack {
+                            Text(controls.footer)
+                            Spacer()
+                            Text("NATIVE MAC ARCADE")
+                        }.font(ArenaStyle.label(10)).tracking(0.8).foregroundStyle(.white.opacity(0.65))
+                    }
+                    .padding(.horizontal, 36)
+                    .padding(.vertical, compact ? 20 : 36)
+                    .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .leading)
+                }
+                .scrollBounceBehavior(.basedOnSize)
             }
         }.foregroundStyle(ArenaStyle.cream)
         .onAppear { controls = TankArenaControlPreferences.load() }
@@ -43,9 +52,9 @@ struct TankArenaLobbyView: View {
         .onChange(of: scenePhase) { if scenePhase == .active { controls = TankArenaControlPreferences.load() } }
     }
 
-    @ViewBuilder private var content: some View {
+    @ViewBuilder private func content(compact: Bool) -> some View {
         switch lobby.phase {
-        case .idle: launchpad
+        case .idle: launchpad(compact: compact)
         case .matchmaking, .starting:
             VStack(alignment: .leading, spacing: 20) {
                 Text("ASSEMBLING\nTHE SQUAD.").font(ArenaStyle.heading(48))
@@ -60,20 +69,22 @@ struct TankArenaLobbyView: View {
         }
     }
 
-    private var launchpad: some View {
-        VStack(alignment: .leading, spacing: 20) {
+    private func launchpad(compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: compact ? 12 : 18) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("INCURSION 2").font(ArenaStyle.heading(76)).tracking(-3)
+                Text("INCURSION 2").font(ArenaStyle.heading(compact ? 60 : 76)).tracking(-3)
                 Text("SMALL TANKS. BIG GRUDGES.")
                     .font(ArenaStyle.label(13)).tracking(3).foregroundStyle(ArenaStyle.gold)
             }
-            Text("Four tanks. Three crossings. Uncharted territory.\nScout the valley. Choose your ground.")
-                .font(.system(size: 16)).lineSpacing(5).foregroundStyle(ArenaStyle.cream.opacity(0.85))
+            if !compact {
+                Text("Four tanks. Three crossings. Uncharted territory.\nScout the valley. Choose your ground.")
+                    .font(.system(size: 16)).lineSpacing(5).foregroundStyle(ArenaStyle.cream.opacity(0.85))
+            }
             HStack(spacing: 20) {
                 Label("64 × 64 BATTLEFIELDS", systemImage: "map")
                 Text("\(lobby.selectedBattleLength.killTarget) KILLS TO WIN")
                 Text("\(lobby.selectedBattleLength.timeLimitSeconds / 60) MIN ROUNDS")
-            }.font(ArenaStyle.label(10)).tracking(1).padding(.vertical, 8)
+            }.font(ArenaStyle.label(10)).tracking(1).padding(.vertical, compact ? 4 : 8)
             mapSelector
             battleLengthSelector
             classSelector
@@ -83,8 +94,6 @@ struct TankArenaLobbyView: View {
                 }.buttonStyle(ArenaButtonStyle(prominent: true)).keyboardShortcut(.return, modifiers: [])
                 Button("PLAY WITH FRIENDS") { lobby.inviteFriends() }
                     .buttonStyle(ArenaButtonStyle()).disabled(!gameCenterManager.supportsMultiplayer)
-            }
-            HStack(spacing: 12) {
                 Button("THE CROSSING") { lobby.startCrossing() }
                     .buttonStyle(ArenaButtonStyle())
                     .help("Explore the new 3D maps solo, or press B for a skirmish. Choose Vanguard or Juggernaut with Tab.")
@@ -130,7 +139,8 @@ struct TankArenaLobbyView: View {
                     .resizable().scaledToFit().frame(height: 104).frame(maxWidth: .infinity)
                     .accessibilityHidden(true)
                 Text(tankClass.arcadeName).font(ArenaStyle.heading(16)).tracking(0.5)
-                Text(tankClass.arcadeDescription).font(.system(size: 10)).foregroundStyle(.white.opacity(0.6))
+                Text(tankClass.arcadeDescription).font(.system(size: 10)).foregroundStyle(.white.opacity(0.75))
+                    .lineLimit(1).minimumScaleFactor(0.9)
                 Text(String(format: "%.1f SEC RELOAD", TankArenaV1Config.arcade.classTuning[tankClass]?.reloadSeconds ?? 0))
                     .font(ArenaStyle.label(9)).foregroundStyle(.white.opacity(0.55))
                 HStack(spacing: 4) {
