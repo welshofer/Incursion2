@@ -1,0 +1,43 @@
+name: Incursion2
+settings:
+  base:
+    SWIFT_VERSION: 6.0
+    MACOSX_DEPLOYMENT_TARGET: 15.0
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGNING_ALLOWED: YES
+    CODE_SIGN_STYLE: Manual
+targets:
+  Incursion2:
+    type: application
+    platform: macOS
+    productName: The Crossing
+    deploymentTarget: "15.0"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.welshofer.incursion2.crossing
+        PRODUCT_MODULE_NAME: Incursion2
+        PRODUCT_NAME: The Crossing
+    sources:
+      - path: Sources
+    postBuildScripts:
+      - name: Bundle Godot battlefield
+        basedOnDependencyAnalysis: false
+        script: 'bash "$SRCROOT/Scripts/bundle-godot.sh"'
+    info:
+      path: Sources/App/Info.plist
+      properties:
+        CFBundleDisplayName: The Crossing
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.games
+        NSPrincipalClass: NSApplication
+schemes:
+  Incursion2:
+    build:
+      targets:
+        Incursion2: all
+    run:
+      config: Release

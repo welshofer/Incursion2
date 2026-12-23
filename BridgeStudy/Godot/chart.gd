@@ -1,0 +1,241 @@
+extends RefCounted
+## A north-up field chart. Only the positions of currently visible tanks are passed in.
+const AERIAL := {"river":preload("res://charts/river.png"),"canyon":preload("res://charts/canyon.png")}
+const CODE := ["river","canyon","crossing"]
+const KEYS := ["NORTH","CENTER","SOUTH"]
+const INK := Color("09171c")
+const FAINT := Color("f5e5b924")
+const PALETTE := {
+    "groundA":Color("857860"), "groundB":Color("976643"), "groundC":Color("6b754e"),
+    "wall":Color("c9c4a3"), "barricade":Color("b48b53"), "bridge":Color("f2bd63"),
+    "forest":Color("314935"), "mud":Color("6e4c32"), "rock":Color("353837"),
+    "water":Color("246477"), "road":Color("c9ac80")
+}
+const MARKS := [Color("79dfff"),Color("ff6854"),Color("ffcf42"),Color("67f1a0")]
+var paper: ImageTexture
+var shade: ImageTexture
+var structures: ImageTexture
+var field_buttons := []
+var route_buttons := []
+var small_button := Rect2()
+var back := Rect2()
+var rect := Rect2()
+var scale := 1.
+var spread := 64.
+var marker := Vector2.INF
+
+func refresh(game) -> void:
+    var image := Image.create(64,64,false,Image.FORMAT_RGB8)
+    var cover := Image.create(64,64,false,Image.FORMAT_RGBA8)
+    var tiles: Array = game.field.terrain
+    for i in range(4096):
+        var x := i%64
+        var y := floori(float(i)/64)
+        var tile: String = tiles[i]
+        var color: Color = PALETTE[tile]
+        if tile=="rock":
+            color = Color("613d2e") if game.region=="canyon" else Color("44473b")
+            if y<63 and tiles[i+64]!=tile: color = color.lightened(.219)
+            if y>0 and tiles[i-64]!=tile: color = color.darkened(.157)
+        if tile=="forest" and game.region=="canyon": color = Color("374836")
+        if tile=="wall" or tile=="barricade": cover.set_pixel(x,63-y,color)
+        image.set_pixel(x,63-y,color.darkened(.058*float((x*13+y*23+x*y*5)%19)/18.))
+    image.resize(512,512,Image.INTERPOLATE_NEAREST)
+    cover.resize(512,512,Image.INTERPOLATE_NEAREST)
+    if paper:
+        paper.update(image)
+        structures.update(cover)
+    else:
+        paper = ImageTexture.create_from_image(image)
+        structures = ImageTexture.create_from_image(cover)
+    remember(game.mask)
+
+func remember(mask: PackedByteArray) -> void:
+    if mask.size()!=4096: return
+    var veil := Image.create(64,64,false,Image.FORMAT_RGBA8)
+    for i in range(4096):
+        var alpha := .35 if mask[i]==255 else (.19 if mask[i]!=0 else .0)
+        veil.set_pixel(i%64,63-floori(i/64.),Color(.016,.061,.094,alpha))
+    if shade: shade.update(veil)
+    else: shade=ImageTexture.create_from_image(veil)
+
+func click(game,at: Vector2) -> bool:
+    if game.map_open:
+        if back.has_point(at): game.toggle_map()
+        for i in range(field_buttons.size()):
+            if field_buttons[i].has_point(at): game.change_field(CODE[i])
+        for i in range(route_buttons.size()):
+            if route_buttons[i].has_point(at): game.deploy(i)
+        if rect.has_point(at) and game.region!="crossing":
+            var target := (at-rect.get_center())*Vector2(1,-1)*spread/rect.size+Vector2(32,32)
+            marker = Vector2.INF if marker.distance_to(target)<1.2 else target
+        return true
+    if not game.inspecting and small_button.has_point(at):
+        game.toggle_map()
+        return true
+    return false
+
+func _point(p: Vector2) -> Vector2:
+    return rect.get_center()+(p-Vector2(32,32))*Vector2(1,-1)*rect.size/spread
+
+func _draw_map(h,game,x: float,y: float,side: float,large: bool) -> void:
+    scale = h.units
+    rect = Rect2(Vector2(x,y)*scale,Vector2(side,side)*scale)
+    spread = 30. if game.region=="crossing" else 64.
+    var source := Rect2(Vector2.ONE*(32.-spread*.5),Vector2.ONE*spread)
+    h.draw_texture_rect_region(paper,rect,Rect2(source.position*8.,source.size*8.))
+    if game.region in AERIAL:
+        var tint := Color(1.,1.,1.,.669 if large else .267)
+        h.draw_texture_rect(AERIAL[game.region],rect,false,tint)
+        if large: h.draw_texture_rect_region(structures,rect,Rect2(source.position*8.,source.size*8.))
+    if shade: h.draw_texture_rect_region(shade,rect,source)
+    if large:
+        for j in range(1,8):
+            var k: float = j*side/8.
+            h.box(x+k,y,1,side,FAINT)
+            h.box(x,y+k,side,1,FAINT)
+        for j in range(8):
+            h.label(char(65+j),Vector2(x+(j+.5)*side/8.,y-9),12,h.DIM,true,true)
+            h.label(str(j+1),Vector2(x-12,y+(j+.5)*side/8.+4),12,h.DIM,true,true)
+    h.draw_rect(rect,Color("dcc48e90"),false,scale)
+    # Mark fixed landmarks, then the deployment points.
+    for obj in game.field.sites[game.region].landmarks:
+        var base := _point(Vector2(obj.x+1,obj.y+1))
+        var d := (4.1 if large else 1.97)*scale
+        h.draw_rect(Rect2(base-Vector2.ONE*d,Vector2.ONE*d*2),INK)
+        h.draw_rect(Rect2(base-Vector2.ONE*d*.71,Vector2.ONE*d*1.42),h.PAPER)
+    # The camera's ground footprint is clipped at the map boundary.
+    var path := PackedVector2Array()
+    for c in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN,Vector2.ZERO]:
+        var pos: Vector2 = game.field.ground(c*h.size)
+        path.append(_point(pos+Vector2(32,32)))
+    var boundary := PackedVector2Array([rect.position,Vector2(rect.end.x,rect.position.y),rect.end,Vector2(rect.position.x,rect.end.y)])
+    for section in Geometry2D.intersect_polyline_with_polygon(path,boundary):
+        if section.size()>1: h.draw_polyline(section,Color("f7ead5ac"),maxf(1.,scale*1.35),true)
+    if large:
+        var routes: Array = game.field.sites[game.region].routes
+        for i in range(routes.size()):
+            var pt := _point(Vector2(routes[i].x,routes[i].y))
+            var color: Color = h.BRASS if game.choice==i else h.PAPER
+            h.draw_circle(pt,12.6*scale,INK)
+            h.draw_arc(pt,11.9*scale,0.,TAU,28,color,1.51*scale,true)
+            var letter: String = KEYS[i].left(1) if routes.size()>1 else "C"
+            h.label(letter,pt/scale+Vector2(0,4),13,color,true,true)
+    if marker.is_finite() and game.by_model.has(game.me):
+        var pos: Dictionary = game.by_model[game.me].position
+        var origin := _point(Vector2(pos.x,pos.y))
+        var pin := _point(marker)
+        h.draw_dashed_line(origin,pin,INK,3.6*scale,5.*scale)
+        h.draw_dashed_line(origin,pin,h.BRASS,1.91*scale,5.*scale)
+        _diamond(h,pin,(10.5 if large else 5.2)*scale)
+    for id in game.by_model:
+        var t: Dictionary = game.by_model[id]
+        if t.health<=0 or t.respawnTicksRemaining>0: continue
+        var xy := _point(Vector2(t.position.x,t.position.y))
+        var size := (7.25 if large else 4.67)*scale
+        var color: Color = MARKS[id-1]
+        if id!=game.me:
+            h.draw_circle(xy,size*1.071,INK)
+            h.draw_circle(xy,size*.787,color)
+            continue
+        var axis: Vector2 = Vector2(1,-1)*game.forward(t.bodyAngle)
+        var turret: Vector2 = Vector2(1,-1)*game.forward(t.turretAngle)
+        var tip := xy+turret*size*2.89
+        h.draw_line(xy,tip,INK,3.99*scale,true)
+        h.draw_line(xy,tip,h.PAPER,1.71*scale,true)
+        h.draw_circle(xy,size*1.462,INK)
+        h.draw_arc(xy,size*1.497,0,TAU,30,h.PAPER,1.53*scale,true)
+        var a := xy+axis*size*1.332
+        var b := xy+(-axis+axis.orthogonal()*.846)*size
+        var c := xy+(-axis-axis.orthogonal()*.846)*size
+        h.draw_colored_polygon(PackedVector2Array([a,b,xy-axis*size*.537,c]),color)
+
+func small(h,game) -> void:
+    small_button = Rect2()
+    if game.region=="crossing": return
+    var x: float = h.area.x-218
+    var y := 25.
+    h.plate(x,y,191.,217.)
+    small_button = Rect2(Vector2(x,y)*h.units,Vector2(191.,217.)*h.units)
+    _draw_map(h,game,x+9,y+9,173.,false)
+    h.label("M    FIELD MAP",Vector2(x+13,y+205),14,h.BRASS,true)
+    h.label("N ↑",Vector2(x+149,y+205),14,h.PAPER,true)
+
+func overlay(h,game) -> void:
+    var x: float = roundf(h.area.x*.5-475)
+    var y: float = roundf(h.area.y*.5-310)
+    var s: float = h.units
+    var col := x+563.
+    var hover: Vector2 = h.get_viewport().get_mouse_position()/s
+    var site: Dictionary = game.field.sites[game.region]
+    h.box(0,0,h.area.x,h.area.y,Color("0610169e"))
+    h.plate(x,y,950,620)
+    h.label(site.title.to_upper(),Vector2(x+33,y+41),22,h.BRASS,true)
+    h.label("FIELD MAP    /    NORTH ↑",Vector2(x+320,y+40),15,h.DIM,true)
+    _draw_map(h,game,x+33,y+74,503.,true)
+    h.label("▲   Hull      ━   Gun      ●   Visible opponent      ▪   Landmark",Vector2(x+34,y+604),14,h.DIM)
+    h.label("CHANGE BATTLEFIELD",Vector2(col,y+41),17,h.PAPER,true)
+    h.label("PAUSED",Vector2(x+852,y+41),14,h.BRASS,true)
+    field_buttons.clear()
+    for i in range(CODE.size()):
+        var ry := y+60+i*47
+        var hit := Rect2(col,ry,354.,42.)
+        field_buttons.append(Rect2(hit.position*s,hit.size*s))
+        var selected: bool = CODE[i]==game.region
+        h.box(col,ry,354.,42.,Color("42535a") if hit.has_point(hover) else Color("24353b"))
+        h.label(str(i+1),Vector2(col+15,ry+28),16,h.BRASS,true)
+        h.label(game.field.sites[CODE[i]].title,Vector2(col+52,ry+28),18,h.PAPER,true)
+        if selected: h.label("HERE",Vector2(col+294,ry+27),13,h.BRASS,true)
+    h.label("CHOOSE A START",Vector2(col,y+237),17,h.PAPER,true)
+    route_buttons.clear()
+    for i in range(site.routes.size()):
+        var ry := y+254+i*56
+        var hit := Rect2(col,ry,354.,51.)
+        route_buttons.append(Rect2(hit.position*s,hit.size*s))
+        var selected: bool = game.choice==i or hit.has_point(hover)
+        h.box(col,ry,354.,51.,Color("4e493d") if selected else Color("213138"))
+        if selected: h.box(col,ry,3,51,h.BRASS)
+        h.label(KEYS[i] if site.routes.size()>1 else "CENTER",Vector2(col+15,ry+31),14,h.BRASS,true)
+        h.label(site.routes[i].name,Vector2(col+109,ry+32),18,h.PAPER,true)
+    h.label("↑ ↓   Select       Enter   Deploy",Vector2(col,y+454),16,h.DIM,true)
+    h.label("Changing maps or deploying restarts the round.",Vector2(col,y+487),15,h.DIM)
+    if game.region=="crossing":
+        h.label("Your tank and mode stay the same.",Vector2(col,y+511),15,h.DIM)
+    else:
+        h.label("Click the map to mark a point. Right-click clears it.",Vector2(col,y+511),15,h.BRASS)
+    back = Rect2(Vector2(col,y+541)*s,Vector2(354,50)*s)
+    h.box(col,y+541,354,50,Color("f3cc88") if back.has_point(hover*s) else Color("dbaf6b"))
+    h.label("M    RESUME",Vector2(col+176,y+572),17,INK,true,true)
+
+func _diamond(h,at: Vector2,r: float) -> void:
+    var shape:=PackedVector2Array()
+    for axis in [Vector2.UP,Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2.UP]:
+        shape.append(at+axis*r)
+    h.draw_polyline(shape,INK,5.33*scale,true)
+    h.draw_polyline(shape,h.BRASS,2.45*scale,true)
+    h.draw_circle(at,2.14*scale,h.BRASS)
+
+func bearing(h,game) -> void:
+    if not marker.is_finite(): return
+    var actual: Vector2 = game.field.vehicles[game.me].position
+    var goal := marker-Vector2(32,32)
+    var distance := actual.distance_to(goal)
+    if distance<1.21:
+        marker=Vector2.INF
+        return
+    var center: Vector2 = game.field.screen(actual,.36)/h.units
+    var dest: Vector2 = game.field.screen(goal,.11)/h.units
+    var delta := dest-center
+    var limit: float = minf(h.area.y*.304,h.area.x*.306)
+    var point := center+delta.limit_length(limit)
+    _diamond(h,point*h.units,11.*h.units)
+    if delta.length()>limit:
+        var axis := delta.normalized()
+        var tip := point+axis*22
+        var back_pt := tip-axis*7.28
+        var arrow := PackedVector2Array([(back_pt-axis.orthogonal()*7.36)*h.units,tip*h.units,(back_pt+axis.orthogonal()*7.36)*h.units])
+        h.draw_polyline(arrow,INK,5.67*h.units,true)
+        h.draw_polyline(arrow,h.BRASS,2.75*h.units,true)
+        var at := point+Vector2(0.,-27 if delta.y>0 else 28)
+        h.box(at.x-34,at.y-11,68,22,Color("0c181fce"))
+        h.label("%d tiles" % roundi(distance),at+Vector2(0,5),14,h.PAPER,true,true)

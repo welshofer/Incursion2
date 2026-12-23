@@ -8,6 +8,14 @@ its latest local changes, on September 6, 2026. It has independent Git history,
 an independent Xcode project, and bundle identifier `com.welshofer.incursion2`.
 The original `/Users/welshofer/Developer/incursion` project remains separate.
 
+## Play The Crossing
+
+[The Crossing](BridgeStudy/README.md) is a playable solo study with editable Blender
+models, three river bridges, three canyon routes, a tactical map and optional
+four-tank skirmishes. On an Apple silicon Mac with the tools below installed,
+run `bash BridgeStudy/build.sh` and open `BridgeStudy/Play The Crossing.command`.
+Press **M** to mark a route or change your starting point and **B** to face bots.
+
 ## Current battlefield
 
 - Godot Forward+ / Metal battlefield with authored class models, independently traversing

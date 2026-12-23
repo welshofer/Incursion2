@@ -1,0 +1,43 @@
+{
+  "river": {
+    "title":"River Valley",
+    "routes":[
+      {"name":"Mill Bridge", "span":"Trestle", "x":30, "y":50},
+      {"name":"Old Crossing", "span":"Span", "x":32, "y":32},
+      {"name":"Orchard Road", "span":"Causeway", "x":34, "y":14}
+    ],
+    "landmarks":[
+      {"model":"Windmill","x":24,"y":52,"turn":0},
+      {"model":"Barn","x":35,"y":44,"turn":2},
+      {"model":"Barn","x":28,"y":16,"turn":0},
+      {"model":"Windmill","x":40,"y":9,"turn":1},
+      {"model":"Barn","x":12,"y":36,"turn":0},
+      {"model":"Windmill","x":51,"y":27,"turn":2},
+      {"model":"Barn","x":43,"y":55,"turn":2},
+      {"model":"Barn","x":14,"y":7,"turn":1}
+    ]
+  },
+  "canyon": {
+    "title":"Canyon Pass",
+    "routes":[
+      {"name":"North Works", "rails":true, "x":32, "y":53},
+      {"name":"Red Cut", "x":32, "y":34},
+      {"name":"Miner’s Gate", "x":32, "y":16}
+    ],
+    "landmarks":[
+      {"model":"WaterTower","x":25,"y":36,"turn":0},
+      {"model":"Headframe","x":36,"y":55,"turn":2},
+      {"model":"Headframe","x":25,"y":18,"turn":0},
+      {"model":"WaterTower","x":38,"y":11,"turn":1},
+      {"model":"WaterTower","x":14,"y":29,"turn":0},
+      {"model":"WaterTower","x":46,"y":36,"turn":2},
+      {"model":"Headframe","x":6,"y":49,"turn":0},
+      {"model":"Headframe","x":56,"y":13,"turn":2}
+    ]
+  },
+  "crossing": {
+    "title":"The Crossing",
+    "routes":[{"name":"Bridge range","x":32,"y":32}],
+    "landmarks":[]
+  }
+}

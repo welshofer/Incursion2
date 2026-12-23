@@ -1,0 +1,229 @@
+extends Node3D
+## Orthographic presentation only. Coordinates in this file are relative to Swift tile (32, 32).
+
+const Fields = preload("res://fields.gd")
+const ELEVATION := deg_to_rad(47.0)
+const BEARING := deg_to_rad(27.0)
+const OFFSET := Vector2(1.25, -0.91)
+const CATALOG := {"Deck":1, "Masonry":2, "Boulder":2, "Waterline":2, "Ochre":3, "Wood":4,
+    "Straw":4, "Leaf":5, "Meadow":6, "Tracks":7, "Trunk":8,"Sandstone":9,"Needles":5}
+const ORIGIN := Vector2(32, 32)
+
+var camera := Camera3D.new()
+var focus := Vector2.ZERO
+var span := 24.0
+var magnification := 24.0
+var fog := ShaderMaterial.new()
+var atlas: Texture2D = preload("res://assets/terrain-albedo-v2.png")
+var panels: Texture2D = preload("res://assets/armor-surface-atlas-v1.png")
+var fog_texture: ImageTexture
+var cover := {}
+var finishes := {}
+var vehicles := {}
+var sites: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://fields.json"))
+var large: Fields
+var range_scene: Node3D
+var stage := ""
+var cutaways: Array[ShaderMaterial] = []
+var terrain := []
+var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://layout.json"))
+
+static func space(v: Vector2, h := 0.0) -> Vector3:
+    return Vector3(v.x, h, -v.y)
+
+func _ready() -> void:
+    var world := WorldEnvironment.new()
+    var env := Environment.new()
+    env.background_mode = Environment.BG_COLOR
+    env.background_color = Color("192631")
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color = Color("a6bdd4")
+    env.ambient_light_energy = 1.07
+    env.tonemap_mode = Environment.TONE_MAPPER_ACES
+    env.tonemap_exposure = .838
+    env.tonemap_white = 5.6
+    env.ssao_enabled = true
+    env.ssao_radius = .52
+    env.ssao_intensity = 2.25
+    env.ssao_power = 1.58
+    env.ssao_detail = 1.06
+    env.ssao_light_affect = .46
+    env.adjustment_enabled = true
+    env.adjustment_saturation = .956
+    env.adjustment_contrast = .934
+    world.environment = env
+    add_child(world)
+    var sun := DirectionalLight3D.new()
+    sun.light_color = Color("ffd597")
+    sun.light_energy = 1.62
+    sun.light_angular_distance = 0.0
+    sun.shadow_enabled = true
+    sun.shadow_bias = .024
+    sun.shadow_normal_bias = .58
+    sun.shadow_blur = 1.58
+    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+    sun.directional_shadow_max_distance = 76.0
+    add_child(sun)
+    sun.look_at_from_position(Vector3(-16.7, 9.6, -.92), Vector3.ZERO, Vector3.UP)
+    var fill := DirectionalLight3D.new()
+    fill.light_color = Color("cbdbff")
+    fill.light_energy = .184
+    fill.light_specular = .88
+    add_child(fill)
+    fill.look_at_from_position(Vector3(-8, 11, -10),Vector3.ZERO,Vector3.UP)
+    camera.keep_aspect = Camera3D.KEEP_WIDTH
+    camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+    camera.near = 1.0
+    camera.far = 75.0
+    add_child(camera)
+    camera.current = true
+    for i in range(4):
+        var spec: Dictionary = layout.tanks[i%2]
+        var chassis: Node3D = load("res://models/%s.glb" % spec.model).instantiate()
+        chassis.visible = i < 2
+        add_child(chassis)
+        _dress(chassis, i+1)
+        vehicles[i+1] = {
+            "root":chassis, "hull":chassis.find_child("Hull*", true, false),
+            "turret":chassis.find_child("Turret*", true, false),
+            "gun":chassis.find_child("Recoil*", true, false),
+            "position":Vector2(spec.x, spec.y), "hull_angle":spec.hull, "turret_angle":spec.turret,
+            "length":1.65 if i%2==0 else 1.511, "shot":0.0, "damage":0.0, "phase":0.0
+        }
+        pose(i+1)
+    var curtain := MeshInstance3D.new()
+    var quad := QuadMesh.new()
+    quad.size = Vector2(2.,2.)
+    curtain.mesh = quad
+    curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    curtain.extra_cull_margin = 390.
+    fog.shader = preload("res://shaders/mist.gdshader")
+    fog.render_priority = 120
+    curtain.material_override = fog
+    add_child(curtain)
+    follow(vehicles[1].position, 0.0, true)
+
+func load_field(code: String, grid: Array) -> void:
+    if stage==code: return
+    stage = code
+    fog.set_shader_parameter("high_ground",code!="crossing")
+    if large:
+        large.hide()
+        large.queue_free()
+        large = null
+    if range_scene: range_scene.hide()
+    cover = {}
+    if code == "crossing":
+        if not range_scene:
+            range_scene = load("res://models/crossing.glb").instantiate()
+            add_child(range_scene)
+            _dress(range_scene,0)
+        range_scene.show()
+        for item in range_scene.find_children("Cover_*","Node3D",true,false):
+            cover[int(item.name.get_slice("_",1))] = item
+    else:
+        var kit: Node3D = Fields.KIT.instantiate()
+        _dress(kit,0)
+        large = Fields.new()
+        add_child(large)
+        large.build(kit,sites[code],grid,code=="canyon")
+        cover = large.cover
+        kit.free()
+    for id in vehicles: pose(id)
+
+func on_soil(p: Vector3) -> bool:
+    if not large: return absf(p.x)>=2.61
+    var index := floori(32.-p.z)*64+floori(32.+p.x)
+    return index>=0 and index<terrain.size() and terrain[index] not in ["water","bridge","rock"]
+
+func _dress(asset: Node3D, identity: int) -> void:
+    for m: MeshInstance3D in asset.find_children("*", "MeshInstance3D", true, false):
+        var imported: StandardMaterial3D = m.mesh.surface_get_material(0)
+        var tag := imported.resource_name
+        if m.name.begins_with("Branchwork"): tag = "Trunk"
+        var key := str(identity) + tag
+        if not finishes.has(key):
+            var mat := ShaderMaterial.new()
+            if tag == "River":
+                mat.shader = preload("res://shaders/river.gdshader")
+            elif tag == "Spray":
+                mat.shader = preload("res://shaders/foam.gdshader")
+                mat.render_priority = 1
+            elif tag == "Soil":
+                mat.shader = preload("res://shaders/ground.gdshader")
+                mat.set_shader_parameter("earth",atlas)
+                mat.set_shader_parameter("bump",preload("res://assets/terrain-normal-v2.png"))
+            else:
+                mat.shader = preload("res://shaders/patina.gdshader")
+                mat.set_shader_parameter("earth",atlas)
+                mat.set_shader_parameter("steel",panels)
+                mat.set_shader_parameter("metal",imported.metallic)
+                mat.set_shader_parameter("rough",imported.roughness)
+                mat.set_shader_parameter("finish",CATALOG.get(tag,0))
+                mat.set_shader_parameter("armor",identity != 0)
+                if tag == "Enamel": mat.set_shader_parameter("livery",identity)
+                if identity==0 and tag in ["Leaf","Trunk","Needles","Sandstone","Boulder","Masonry","Wood","Foundry","Canvas","Straw"]:
+                    mat.set_shader_parameter("cutaway",true)
+                    cutaways.append(mat)
+            finishes[key] = mat
+        m.material_override = finishes[key]
+        if tag in ["Meadow", "River", "Spray", "Ruts", "Tar", "Ochre", "Soil"]:
+            m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func pose(id: int) -> void:
+    var vehicle: Dictionary = vehicles[id]
+    vehicle.root.position = space(vehicle.position, .018)
+    var anchor: String = ["blue","red","gold","green"][id-1]
+    var position3: Vector3 = vehicle.root.position
+    var tip: Vector3 = Vector3.FORWARD.rotated(Vector3.UP,vehicle.turret_angle)*vehicle.length
+    for foliage in cutaways:
+        foliage.set_shader_parameter(anchor,position3 if vehicle.root.visible else Vector3(90,0,90))
+        foliage.set_shader_parameter(anchor+"_bore", Vector2(tip.x-.134,tip.z-.266))
+    vehicle.hull.rotation.y = vehicle.hull_angle
+    vehicle.turret.rotation.y = vehicle.turret_angle
+    vehicle.gun.position.z = .184 * vehicle.shot
+    for finish in ["Foundry","Enamel","Tracks"]:
+        var mat: ShaderMaterial = finishes.get(str(id)+finish)
+        if mat:
+            mat.set_shader_parameter("hit",vehicle.damage)
+    var tracks: ShaderMaterial = finishes.get(str(id)+"Tracks")
+    if tracks:
+        tracks.set_shader_parameter("tread_phase",vehicle.phase)
+
+func follow(at: Vector2, dt: float, instant := false) -> void:
+    var blend := 1.0 if instant else 1.0 - exp(-dt*8.5)
+    span = lerpf(span,magnification,blend)
+    focus = focus.lerp(at+OFFSET,blend)
+    if large:
+        var viewport := get_viewport().get_visible_rect().size
+        large.center_on(focus,span,viewport.x/maxf(viewport.y,1.))
+        large.animate(dt)
+    var axis := Vector3(sin(BEARING)*cos(ELEVATION),sin(ELEVATION),cos(BEARING)*cos(ELEVATION))
+    camera.size = span
+    camera.look_at_from_position(space(focus) + axis*40,space(focus),Vector3.UP)
+
+
+func set_mask(data: PackedByteArray) -> void:
+    if data.size()!=4096:
+        return
+    var img := Image.create_from_data(64,64,false,Image.FORMAT_R8,data)
+    if not fog_texture:
+        fog_texture = ImageTexture.create_from_image(img)
+        fog.set_shader_parameter("memory",fog_texture)
+    else:
+        fog_texture.update(img)
+
+func update_terrain(grid: Array) -> void:
+    if grid.size() != 4096: return
+    terrain = grid
+    for index in cover:
+        cover[index].visible = grid[index] in ["barricade","wall"]
+
+func screen(pos: Vector2, height := .0) -> Vector2:
+    return camera.unproject_position(space(pos,height))
+
+func ground(mouse: Vector2) -> Vector2:
+    var origin := camera.project_ray_origin(mouse)
+    var ray := camera.project_ray_normal(mouse)
+    var p := origin - ray * (origin.y / ray.y)
+    return Vector2(p.x,-p.z)

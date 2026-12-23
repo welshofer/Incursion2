@@ -1,0 +1,233 @@
+import Foundation
+
+// The coordinates use the same tile origin as the editable Blender scene.
+struct Crossing: Decodable {
+    struct Spawn: Decodable {
+        var model: String
+        var x: Double
+        var y: Double
+        var hull: Double
+        var turret: Double
+        var point: TankArenaVector2 { .init(x: 32 + x, y: 32 + y) }
+    }
+    var width: Int
+    var height: Int
+    var channel: Int
+    var crossing: Int
+    var tanks: [Spawn]
+    var crates: [[Int]]
+    var straw: [[Int]]
+    var stone: [[Int]]
+    var oak: [[Int]]
+
+    static func read() throws -> Self {
+        guard let url = Bundle.main.resourceURL?.appendingPathComponent("GodotGame/layout.json")
+        else { throw CocoaError(.fileNoSuchFile) }
+        let layout = try JSONDecoder().decode(Self.self, from: Data(contentsOf: url))
+        guard layout.tanks.map(\.model) == ["vanguard", "juggernaut"],
+              [layout.width, layout.height, layout.channel, layout.crossing].allSatisfy({
+                  (2...60).contains($0) && $0.isMultiple(of: 2)
+              }) else { throw CocoaError(.fileReadCorruptFile) }
+        return layout
+    }
+
+    private func originalTerrain() throws -> [TankArenaTileType] {
+        var tiles = Array(repeating: TankArenaTileType.rock, count: 4096)
+        for y in (-height/2)..<(height/2) {
+            for x in (-width/2)..<(width/2) {
+                let road = (-crossing/2..<crossing/2).contains(y)
+                let bank = x < 0 ? -4.74 : (y < 0 ? 5.63 : 9.41)
+                let sideRoad = abs(Double(x) + 0.5 - bank) < 1.32
+                let river = (-channel/2..<channel/2).contains(x)
+                tiles[(32 + y)*64 + 32 + x] = river ? (road ? .bridge : .water) :
+                    (road || sideRoad ? .road : .groundC)
+            }
+        }
+        for (cells, kind) in [(crates + straw + stone, TankArenaTileType.barricade), (oak, .forest)] {
+            for pair in cells {
+                guard pair.count == 2, (-width/2..<width/2).contains(pair[0]),
+                      (-height/2..<height/2).contains(pair[1]) else { throw CocoaError(.fileReadCorruptFile) }
+                let i = (32 + pair[1])*64 + 32 + pair[0]
+                guard tiles[i] == .groundC || tiles[i] == .road else { throw CocoaError(.fileReadCorruptFile) }
+                tiles[i] = kind
+            }
+        }
+        return tiles
+    }
+
+    enum Field: String, CaseIterable {
+        case river, canyon, crossing
+        var base: TankArenaMapSelection { self == .canyon ? .canyonPass : .riverValley }
+        var playerCount: Int { self == .crossing ? 2 : 4 }
+        var center: Int { self == .crossing ? 0 : 1 }
+    }
+
+    struct Site: Decodable {
+        struct Route: Decodable { let x, y: Int }
+        struct Landmark: Decodable { let x, y: Int }
+        let routes: [Route]
+        let landmarks: [Landmark]
+
+        static func read(_ field: Field) throws -> Self {
+            guard let url = Bundle.main.resourceURL?.appendingPathComponent("GodotGame/fields.json"),
+                  let site = try JSONDecoder().decode([String: Site].self, from: Data(contentsOf: url))[field.rawValue],
+                  site.routes.count == (field == .crossing ? 1 : 3),
+                  site.routes.allSatisfy({ (8..<56).contains($0.x) && (3..<61).contains($0.y) }),
+                  site.landmarks.allSatisfy({ (1..<62).contains($0.x) && (1..<62).contains($0.y) })
+            else { throw CocoaError(.fileReadCorruptFile) }
+            return site
+        }
+    }
+
+    struct Deployment {
+        let field: Field
+        let lane: Int
+        let heavy: Bool
+        let duel: Bool
+
+        init?(_ code: String) {
+            let parts = code.split(separator: "/", omittingEmptySubsequences: false)
+            guard parts.count == 4, let field = Field(rawValue: String(parts[0])),
+                  let lane = Int(parts[1]), (0...(field == .crossing ? 0 : 2)).contains(lane),
+                  ["vanguard", "juggernaut"].contains(parts[2]), ["range", "duel"].contains(parts[3])
+            else { return nil }
+            self.field = field
+            self.lane = lane
+            heavy = parts[2] == "juggernaut"
+            duel = parts[3] == "duel"
+        }
+    }
+
+    // The Swift playfield is the source of both collisions and render geometry. Nothing
+    // in the renderer can move an obstacle, determine line of sight, or deal damage.
+    func terrain(for field: Field, site: Site) throws -> [TankArenaTileType] {
+        if field == .crossing { return try originalTerrain() }
+        var tiles = try field.base.makeMap().terrain
+        func set(_ x: Int, _ y: Int, _ kind: TankArenaTileType) {
+            tiles[y * 64 + x] = kind
+        }
+        func scatter(_ cells: [(Int, Int)], _ kind: TankArenaTileType) {
+            for (x,y) in cells {
+                let old = tiles[y * 64 + x]
+                if old != .water && old != .bridge && old != .rock { set(x, y, kind) }
+            }
+        }
+        if field == .river {
+            // Keep a continuous four-tile channel. Cross streets and supply pads in
+            // the original layout occasionally paint over an outside bend.
+            for y in 1..<63 {
+                let route = site.routes.first { ($0.y-2..<$0.y+2).contains(y) }
+                // Straight quays at each bridge, with the bends between crossings.
+                let spacing = min(y,64-y,abs(y-32))
+                let offset = spacing <= 6 ? 0 : (spacing <= 9 ? 1 : 2)
+                let center = route?.x ?? (32 + (y < 32 ? offset : -offset))
+                for x in 27...36 where tiles[y*64+x] == .water || tiles[y*64+x] == .bridge {
+                    set(x, y, .groundC)
+                }
+                for x in (center-2)..<(center+2) { set(x,y,route == nil ? .water : .bridge) }
+            }
+            // Preserve the near-bank sightlines and familiar hay, crates and orchard.
+            for (cells, kind) in [(crates, TankArenaTileType.barricade), (straw, .barricade),
+                                  (stone, .wall), (oak, .forest)] {
+                scatter(cells.filter { abs($0[0]) <= 11 && abs($0[1]) <= 8 }
+                    .map { (32 + $0[0],32 + $0[1]) }, kind)
+            }
+            scatter([(26,52),(24,47),(25,47),(25,46),(33,52),(34,52),(33,47),
+                     (30,11),(31,11),(36,16),(39,11),(40,11)], .barricade)
+            scatter([(25,53),(26,53),(26,54),(34,46),(34,45),(29,11),(29,10),(38,18),(39,18),
+                     (39,17),(39,16),(43,45),(42,45),(41,45)], .wall)
+            scatter([(24,54),(25,54),(23,46),(35,53),(34,54),(35,55),(36,54),(37,55),
+                     (29,18),(30,19),(30,9),(31,9),(37,10),(38,10),(40,18),(40,19)], .forest)
+        } else {
+            // Quarry cuts, short parapets and a few islands of cover in the open.
+            scatter([(25,36),(24,36),(23,36),(28,31),(28,30),(34,36),(35,36),(36,36),
+                     (26,50),(27,50),(27,49),(34,50),(34,49),(38,55),(28,18),(27,18),
+                     (25,13),(26,13),(26,12),(35,13),(36,13),(37,13)], .barricade)
+            scatter([(23,37),(23,38),(24,38),(36,31),(37,31),(38,31),(38,30),
+                     (21,55),(22,55),(23,55),(23,56),(36,49),(37,49),(37,48),
+                     (37,18),(38,18),(39,18),(39,19),(22,13),(22,12),(21,12)], .wall)
+            for (x,y) in [(19,6),(5,8),(28,7),(48,23),(16,40),(6,55),(17,19),(21,39),(26,59),(4,21)] {
+                for (dx,dy) in [(0,0),(0,1),(1,0),(1,1),(2,0),(1,-1)] {
+                    for index in [(y+dy)*64+x+dx, (63-y-dy)*64+(63-x-dx)] where tiles[index] == .groundB {
+                        tiles[index] = .rock
+                    }
+                }
+            }
+            scatter([(24,39),(25,39),(26,40),(24,40),(41,30),(42,30),(43,29),
+                     (26,55),(27,56),(24,55),(23,49),(24,49),(37,50),
+                     (27,13),(28,12),(36,19),(37,20),(35,11),(34,10),(38,19)], .forest)
+        }
+        // Architectural footprints are solid and use the same two-by-two base as the kit.
+        for landmark in site.landmarks {
+            for dy in 0...1 { for dx in 0...1 {
+                let x = landmark.x + dx, y = landmark.y + dy
+                guard ![TankArenaTileType.water, .bridge].contains(tiles[y * 64 + x])
+                    else { throw CocoaError(.fileReadCorruptFile) }
+                set(x, y, .rock)
+            } }
+        }
+        for route in site.routes {
+            for y in (route.y-2)..<(route.y+2) { for x in (route.x-7)..<(route.x+7) {
+                let deck = field == .river && (route.x-2..<route.x+2).contains(x)
+                set(x,y,deck ? .bridge : .road)
+            } }
+        }
+        // The middle route stays entirely open. Staggered screens at the other
+        // approaches give a reversing hull a place to wait out its reload.
+        if field == .river {
+            scatter([(24,51),(25,51),(33,48),(34,48),(26,12),(27,12),(40,15),(41,15)], .barricade)
+            // The river narrows the original longitudinal roads at the two outer bends.
+            // Give both hulls room to drive the winding bank without scraping a quay.
+            for y in 40...55 where !(48...51).contains(y) {
+                for x in 26...27 {
+                    set(x,y,.road)
+                    set(63-x,63-y,.road)
+                }
+            }
+        } else {
+            scatter([(28,54),(29,54),(35,51),(36,51),(24,14),(25,14),(38,17),(39,17)], .wall)
+        }
+        return tiles
+    }
+
+    func simulation(heavy: Bool, duel: Bool, field: Field = .crossing, lane: Int = 0) throws -> TankArenaSimulation {
+        let site = try Site.read(field)
+        guard site.routes.indices.contains(lane) else { throw CocoaError(.fileReadCorruptFile) }
+        let tiles = try terrain(for: field, site: site)
+        func placed(_ index: Int, at route: Site.Route) -> Spawn {
+            var spawn = tanks[index]
+            spawn.x += Double(route.x - 32)
+            spawn.y += Double(route.y - 32)
+            return spawn
+        }
+        var spawns = [placed(heavy ? 1 : 0, at: site.routes[lane]), placed(heavy ? 0 : 1, at: site.routes[lane])]
+        for (index, route) in site.routes.enumerated() where index != lane {
+            spawns.append(placed(spawns.count == 2 ? 0 : 1, at: route))
+        }
+        let map = TankArenaMapGenerator.GeneratedMap(terrain: tiles, width: 64, height: 64,
+            spawnPoints: spawns.map(\.point), pickupSpawnPoints: [], pillboxSpawnPoints: [])
+        var config = field.base.config
+        config.rules.maxPlayers = field.playerCount
+        // A shell stops at the tile boundary. Cover damage is sampled at the tile center,
+        // 0.5 to 0.707 tiles away. Only this range uses breakable field cover tuning.
+        config.physics.projectileWallSplashRadiusTiles = 0.76
+        config.physics.destructibleWallMaxHealth = 22
+        let people: Set<Int> = duel ? [1] : Set(1...field.playerCount)
+        let classes: [Int: TankClass] = Dictionary(uniqueKeysWithValues: spawns.enumerated().map {
+            ($0.offset + 1, $0.element.model == "vanguard" ? TankClass.medium : .heavy)
+        })
+        let sim = try TankArenaSimulation(config: config, humanPlayerCount: people.count,
+            arenaWidthTiles: 64, arenaHeightTiles: 64, randomSeed: 0xB41D6E, humanPlayerIndices: people,
+            classSelections: classes, battlefield: map)
+        var state = sim.snapshot()
+        for i in state.tanks.indices {
+            let spawn = spawns[state.tanks[i].playerIndex - 1]
+            state.tanks[i].bodyAngle = spawn.hull
+            state.tanks[i].turretAngle = spawn.turret
+            // The opponent in the range never fires. Let the first practice shot register.
+            if !duel { state.tanks[i].invulnerabilityTicksRemaining = 0 }
+        }
+        sim.restoreState(from: state)
+        return sim
+    }
+}

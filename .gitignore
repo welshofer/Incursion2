@@ -21,3 +21,13 @@ GodotGame/.godot/
 
 Distribution/builds/
 Benchmarks/.verification/
+
+# Apple signing and local release credentials
+*.p8
+*.p12
+*.pfx
+*.provisionprofile
+*.mobileprovision
+*.xcarchive/
+*.keychain-db
+.asc/
