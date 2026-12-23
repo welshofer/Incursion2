@@ -6,7 +6,7 @@ uniform sampler2D bump : hint_normal,filter_linear_mipmap_anisotropic;
 varying vec2 p;
 
 void vertex() {
-    vec3 w = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
+    vec3 w=mat3(MODEL_MATRIX)*VERTEX;
     p=vec2(w.x,-w.z);
 }
 vec3 quad(vec2 at, vec2 uv) {

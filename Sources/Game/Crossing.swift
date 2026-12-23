@@ -83,17 +83,19 @@ struct Crossing: Decodable {
         let field: Field
         let lane: Int
         let heavy: Bool
+        let scout: Bool
         let duel: Bool
 
         init?(_ code: String) {
             let parts = code.split(separator: "/", omittingEmptySubsequences: false)
             guard parts.count == 4, let field = Field(rawValue: String(parts[0])),
                   let lane = Int(parts[1]), (0...(field == .crossing ? 0 : 2)).contains(lane),
-                  ["vanguard", "juggernaut"].contains(parts[2]), ["range", "duel"].contains(parts[3])
+                  ["scout", "vanguard", "juggernaut"].contains(parts[2]), ["range", "duel"].contains(parts[3])
             else { return nil }
             self.field = field
             self.lane = lane
             heavy = parts[2] == "juggernaut"
+            scout = parts[2] == "scout"
             duel = parts[3] == "duel"
         }
     }
@@ -102,7 +104,7 @@ struct Crossing: Decodable {
     // in the renderer can move an obstacle, determine line of sight, or deal damage.
     func terrain(for field: Field, site: Site) throws -> [TankArenaTileType] {
         if field == .crossing { return try originalTerrain() }
-        var tiles = try field.base.makeMap().terrain
+        var tiles = try field.base.sourceMap().terrain
         func set(_ x: Int, _ y: Int, _ kind: TankArenaTileType) {
             tiles[y * 64 + x] = kind
         }
@@ -190,7 +192,26 @@ struct Crossing: Decodable {
         return tiles
     }
 
-    func simulation(heavy: Bool, duel: Bool, field: Field = .crossing, lane: Int = 0) throws -> TankArenaSimulation {
+    // Positions are tile centers. Each side has all six supply types in config order.
+    // The main-road guns defend the flanks, outside the opening engagement.
+    private func objectives(for field: Field) -> (supplies: [(Int, Int)], guns: [(Int, Int)]) {
+        switch field {
+        case .river:
+            return ([(14,13), (26,29), (14,50), (27,23), (27,40), (5,32),
+                     (49,50), (37,34), (49,13), (36,40), (36,23), (58,31)],
+                    [(14,20), (49,43), (12,40), (51,23)])
+        case .canyon:
+            return ([(16,16), (26,32), (16,52), (23,24), (23,43), (5,34),
+                     (47,52), (37,35), (47,16), (40,39), (40,20), (58,33)],
+                    [(10,22), (53,41), (10,41), (53,22)])
+        case .crossing:
+            return ([(25,25), (26,29), (20,31), (38,29), (41,36), (27,40)],
+                    [(20,39), (44,24)])
+        }
+    }
+
+    func battlefield(for field: Field, lane: Int = 1, heavyFirst: Bool = false,
+                     equipped: Bool = true) throws -> TankArenaMapGenerator.GeneratedMap {
         let site = try Site.read(field)
         guard site.routes.indices.contains(lane) else { throw CocoaError(.fileReadCorruptFile) }
         let tiles = try terrain(for: field, site: site)
@@ -200,34 +221,50 @@ struct Crossing: Decodable {
             spawn.y += Double(route.y - 32)
             return spawn
         }
-        var spawns = [placed(heavy ? 1 : 0, at: site.routes[lane]), placed(heavy ? 0 : 1, at: site.routes[lane])]
+        var spawns = [placed(heavyFirst ? 1 : 0, at: site.routes[lane]), placed(heavyFirst ? 0 : 1, at: site.routes[lane])]
         for (index, route) in site.routes.enumerated() where index != lane {
             spawns.append(placed(spawns.count == 2 ? 0 : 1, at: route))
         }
-        let map = TankArenaMapGenerator.GeneratedMap(terrain: tiles, width: 64, height: 64,
-            spawnPoints: spawns.map(\.point), pickupSpawnPoints: [], pillboxSpawnPoints: [])
-        var config = field.base.config
+        func points(_ cells: [(Int, Int)]) throws -> [TankArenaVector2] {
+            try cells.map { x, y in
+                guard (1..<63).contains(x), (1..<63).contains(y),
+                      tiles[y * 64 + x].isPassable else { throw CocoaError(.fileReadCorruptFile) }
+                return .init(x: Double(x) + 0.5, y: Double(y) + 0.5)
+            }
+        }
+        let pads = objectives(for: field)
+        return try .init(terrain: tiles, width: 64, height: 64, spawnPoints: spawns.map(\.point),
+            pickupSpawnPoints: equipped ? points(pads.supplies) : [],
+            pillboxSpawnPoints: equipped ? points(pads.guns) : [],
+            facing: spawns.map { ($0.hull, $0.turret) })
+    }
+
+    func simulation(heavy: Bool, duel: Bool, field: Field = .crossing, lane: Int = 0,
+                    scout: Bool = false, equipped: Bool = false,
+                    battleLength: TankArenaBattleLength = .short) throws -> TankArenaSimulation {
+        let map = try battlefield(for: field, lane: lane, heavyFirst: heavy, equipped: equipped)
+        var config = field.base.config(battleLength: battleLength)
+        if equipped && !duel {
+            // Practice has no competitive score or short-round countdown.
+            config.rules.killTarget = 100_000
+            config.rules.timeLimitSeconds = 86_400
+        }
         config.rules.maxPlayers = field.playerCount
-        // A shell stops at the tile boundary. Cover damage is sampled at the tile center,
-        // 0.5 to 0.707 tiles away. Only this range uses breakable field cover tuning.
-        config.physics.projectileWallSplashRadiusTiles = 0.76
-        config.physics.destructibleWallMaxHealth = 22
+        config.pillbox.count = map.pillboxSpawnPoints.count
+        config.pickups.spawnPointCount = map.pickupSpawnPoints.count
         let people: Set<Int> = duel ? [1] : Set(1...field.playerCount)
-        let classes: [Int: TankClass] = Dictionary(uniqueKeysWithValues: spawns.enumerated().map {
-            ($0.offset + 1, $0.element.model == "vanguard" ? TankClass.medium : .heavy)
-        })
+        let classes: [Int: TankClass] = [
+            1: scout ? .light : (heavy ? .heavy : .medium),
+            2: heavy ? .medium : .heavy, 3: equipped ? .light : .medium, 4: .heavy
+        ]
         let sim = try TankArenaSimulation(config: config, humanPlayerCount: people.count,
             arenaWidthTiles: 64, arenaHeightTiles: 64, randomSeed: 0xB41D6E, humanPlayerIndices: people,
             classSelections: classes, battlefield: map)
-        var state = sim.snapshot()
-        for i in state.tanks.indices {
-            let spawn = spawns[state.tanks[i].playerIndex - 1]
-            state.tanks[i].bodyAngle = spawn.hull
-            state.tanks[i].turretAngle = spawn.turret
-            // The opponent in the range never fires. Let the first practice shot register.
-            if !duel { state.tanks[i].invulnerabilityTicksRemaining = 0 }
+        if !duel {
+            var state = sim.snapshot()
+            for i in state.tanks.indices { state.tanks[i].invulnerabilityTicksRemaining = 0 }
+            sim.restoreState(from: state)
         }
-        sim.restoreState(from: state)
         return sim
     }
 }

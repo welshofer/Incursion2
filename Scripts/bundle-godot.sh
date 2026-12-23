@@ -23,7 +23,10 @@ mkdir -p "$incursion_resources/GodotGame"
 
 # The standalone Crossing host already stages its own complete Godot project.
 if [[ -d "$SRCROOT/BridgeStudy" ]]; then
-    crossing_stage="$DERIVED_FILE_DIR/IncursionCrossing"
+    # A renamed script can leave a .gd.remap in an incremental pack and
+    # override the match at load time. Export only from a fresh staging tree.
+    crossing_stage="$(mktemp -d "$DERIVED_FILE_DIR/IncursionCrossing.XXXXXX")"
+    trap 'rm -rf -- "$crossing_stage"' EXIT
     CROSSING_STAGE="$crossing_stage" bash "$SRCROOT/BridgeStudy/stage.sh" --pack
     run_godot_stage crossing-import --editor --path "$crossing_stage/GodotGame" --import
     run_godot_stage crossing-pack --path "$crossing_stage/GodotGame" --export-pack "macOS Runtime" "$incursion_resources/Crossing.pck"
@@ -32,7 +35,7 @@ python3 "$SRCROOT/Scripts/build-content-manifest.py" "$incursion_resources/conte
 
 if [[ "${INCURSION_TESTFLIGHT:-NO}" == YES ]]; then
     # Both native executables live in Contents/MacOS. The signed, sandbox-inheriting
-    # template opens its namesake PCK from Contents/Resources, then selects the scene.
+    # template opens its namesake PCK and mounts the shared field art from Contents/Resources.
     incursion_helper="$TARGET_BUILD_DIR/$EXECUTABLE_FOLDER_PATH/IncursionBattlefield"
     : "${EXPANDED_CODE_SIGN_IDENTITY:?TestFlight archives need a signing identity}"
     run_godot_stage battlefield-pack --path "$SRCROOT/GodotGame" --export-pack "macOS Runtime" "$incursion_resources/IncursionBattlefield.pck"

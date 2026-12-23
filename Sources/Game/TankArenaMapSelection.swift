@@ -40,11 +40,22 @@ enum TankArenaMapSelection: String, CaseIterable, Codable, Sendable {
             value.rules.killTarget = 100_000; value.rules.timeLimitSeconds = 86_400
             value.pillbox.count = 1; value.pillbox.maxHealth = 35
             value.bots.fillOpenSlots = false
+        } else {
+            // Hits are resolved on the tile edge, up to √0.5 from its center.
+            value.physics.projectileWallSplashRadiusTiles = 0.76
+            value.physics.destructibleWallMaxHealth = 22
+            value.pickups.spawnPointCount = 12
         }
         return value
     }
 
     func makeMap() throws -> TankArenaMapGenerator.GeneratedMap {
+        if isTraining { return try sourceMap() }
+        return try Crossing.read().battlefield(for: self == .riverValley ? .river : .canyon)
+    }
+
+    // Crossing adds the bridge approaches, buildings, objectives and vehicle headings.
+    func sourceMap() throws -> TankArenaMapGenerator.GeneratedMap {
         if self == .riverValley { return Incursion2Battlefield.generate() }
         guard let url = Bundle.main.resourceURL?.appendingPathComponent("GodotGame/maps/\(rawValue).json") else {
             throw CocoaError(.fileNoSuchFile)

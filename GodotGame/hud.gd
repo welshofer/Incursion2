@@ -1,5 +1,6 @@
 extends CanvasLayer
 var root: Control
+var field_sights: Control
 var score: Label
 var map_name="RIVER VALLEY"
 var match_rules: Dictionary={}
@@ -107,7 +108,20 @@ func _ready():
 	menu_scroll=ScrollContainer.new();center.add_child(menu_scroll);menu_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	var card=panel();menu_scroll.add_child(card);card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	var stack=VBoxContainer.new();menu_stack=stack;stack.add_theme_constant_override("separation",12);card.add_child(stack)
-	stack.add_child(label("FIELD SETTINGS",28))
+	var title=label("THE CROSSING",26)
+	title.modulate=Color("f4c373");stack.add_child(title)
+	var actions=HBoxContainer.new();stack.add_child(actions)
+	var resume=Button.new();resume.text="RESUME";actions.add_child(resume);resume.pressed.connect(toggle_pause)
+	var leave=Button.new();leave.text="LOBBY  /  FRIENDS";actions.add_child(leave);leave.pressed.connect(func():leave_requested.emit())
+	for button in [resume,leave]:
+		button.custom_minimum_size.y=38
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	var shortcuts=label("Free Drive     B   Battle     T   Tank     N   Next start     R   Reset",13)
+	shortcuts.name="FreeDrive"
+	shortcuts.modulate=Color("96dfef")
+	shortcuts.hide()
+	stack.add_child(shortcuts)
+	stack.add_child(label("FIELD SETTINGS",17))
 	for setting in [["Aim with mouse",mouse_aim,"mouse"],["Show tactical map",show_map,"map"],["Reduce effects",reduced,"reduced"]]:
 		var toggle=CheckButton.new();toggle.text=setting[0];toggle.button_pressed=setting[1];stack.add_child(toggle)
 		toggle.toggled.connect(func(value):
@@ -131,8 +145,6 @@ func _ready():
 	restart_button=Button.new();restart_button.text="RESTART TRAINING";stack.add_child(restart_button);restart_button.hide();restart_button.pressed.connect(func():restart_requested.emit())
 	var reset=Button.new();reset.text="RESET CONTROLS";stack.add_child(reset);reset.pressed.connect(func():bindings.reset();update_hints();save_settings())
 	resize()
-	var resume=Button.new();resume.text="RESUME";stack.add_child(resume);resume.pressed.connect(toggle_pause)
-	var leave=Button.new();leave.text="LEAVE MATCH";stack.add_child(leave);leave.pressed.connect(func(): leave_requested.emit())
 	settings_notice=HBoxContainer.new();root.add_child(settings_notice);settings_notice.position=Vector2(20,156)
 	var save_message=label("Settings or lobby hints could not be saved. Retry to keep them in sync.",12);save_message.modulate=Color(1,0.78,0.35);settings_notice.add_child(save_message)
 	retry_settings_button=Button.new();retry_settings_button.text="RETRY SAVE";settings_notice.add_child(retry_settings_button)
@@ -158,9 +170,25 @@ func resize():
 		menu_scroll.custom_minimum_size=Vector2(minf(480,root.size.x-40),maxf(150,root.size.y-48))
 		menu_stack.custom_minimum_size.x=maxf(240,menu_scroll.custom_minimum_size.x-48)
 
+func install_sights(instruments: Control):
+	field_sights=instruments
+	add_child(instruments)
+	move_child(instruments,0)
+	instruments.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	score.get_parent().hide()
+	health.get_parent().get_parent().hide()
+	tank_layer.hide()
+	map.hide()
+	direction_cues.compass=false
+	connection_status.position=Vector2(20,115)
+	diagnostics.position=Vector2(20,155)
+
 func toggle_pause():
 	waiting_binding=""
 	menu.visible=not menu.visible;pause_changed.emit(menu.visible)
+	if menu.visible:
+		menu_scroll.scroll_vertical=0
+		menu_stack.get_node("FreeDrive").visible=field_sights!=null and not field_sights.game.variant.is_empty()
 	save_settings()
 
 func save_settings() -> Error:
@@ -200,6 +228,7 @@ func update_frame(snapshot: Dictionary, player: int, terrain: Array, fog: Packed
 		effects_status.text=" · ".join(buffs);effects_status.visible=not buffs.is_empty()
 		equipment.text="%s  %s %s     %s  MINES %d" % [bindings.title("ability"),{"light":"SMOKE","medium":"RADAR","heavy":"ARTILLERY"}[tank.tankClass],"READY" if tank.abilityCooldownTicksRemaining<=0 else "%ds"%int(ceil(tank.abilityCooldownTicksRemaining/30.0)),bindings.title("mine"),tank.minesRemaining]
 		if not alive:equipment.text="ABILITY UNAVAILABLE · MINES UNAVAILABLE"
+	if field_sights!=null:return
 	map.visible=show_map
 	if not show_map or terrain.size()!=4096 or fog.size()!=4096:return
 	if map_base==null or map_terrain!=terrain or map_fog!=fog:
@@ -282,7 +311,7 @@ func position_tank_indicators(models: Dictionary, camera: Camera3D):
 
 func update_hints():
 	if mine_help!=null:
-		mine_help.text="Destroy a pillbox to capture it.\n%s drops a mine; it arms shortly after placement.\nSolo pauses here. Online matches continue."%bindings.title("mine")
+		mine_help.text="Destroy a turret to capture it. It rebuilds and fights for you.\n%s drops a mine behind you. Move clear before it arms.\nDrive over crates for power-ups. Online matches stay live."%bindings.title("mine")
 	if control_hint!=null:
 		control_hint.text="%s %s DRIVE · %s %s TURN · MOUSE AIM\nCLICK / %s FIRE · %s INSPECT · ESC MENU"%[bindings.title("drive_forward"),bindings.title("drive_back"),bindings.title("turn_left"),bindings.title("turn_right"),bindings.title("fire"),bindings.title("inspect")]
 	for action in binding_buttons:binding_buttons[action].text=bindings.title(action)
@@ -330,5 +359,5 @@ func set_host_stalled(stalled: bool):
 	host_leave_button.visible=stalled
 
 func update_direction_cues(camera: Camera3D, focus: Vector3):
-	direction_cues.visible=not menu.visible
+	direction_cues.visible=not menu.visible and (field_sights==null or (training_lane_active and not field_sights.game.map_open))
 	direction_cues.update_camera(camera,focus,root.scale,training_lane_active)

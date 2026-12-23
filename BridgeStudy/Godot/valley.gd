@@ -9,6 +9,7 @@ const CATALOG := {"Deck":1, "Masonry":2, "Boulder":2, "Waterline":2, "Ochre":3, 
     "Straw":4, "Leaf":5, "Meadow":6, "Tracks":7, "Trunk":8,"Sandstone":9,"Needles":5}
 const ORIGIN := Vector2(32, 32)
 
+var match_mode := false
 var camera := Camera3D.new()
 var focus := Vector2.ZERO
 var span := 24.0
@@ -77,20 +78,19 @@ func _ready() -> void:
     camera.far = 75.0
     add_child(camera)
     camera.current = true
-    for i in range(4):
-        var spec: Dictionary = layout.tanks[i%2]
-        var chassis: Node3D = load("res://models/%s.glb" % spec.model).instantiate()
-        chassis.visible = i < 2
-        add_child(chassis)
-        _dress(chassis, i+1)
-        vehicles[i+1] = {
-            "root":chassis, "hull":chassis.find_child("Hull*", true, false),
-            "turret":chassis.find_child("Turret*", true, false),
-            "gun":chassis.find_child("Recoil*", true, false),
-            "position":Vector2(spec.x, spec.y), "hull_angle":spec.hull, "turret_angle":spec.turret,
-            "length":1.65 if i%2==0 else 1.511, "shot":0.0, "damage":0.0, "phase":0.0
-        }
-        pose(i+1)
+    if match_mode:
+        sites["training"] = {"title":"Training Ground", "routes":[], "landmarks":[]}
+    else:
+        for i in range(4):
+            var spec: Dictionary = layout.tanks[i%2]
+            var vehicle := make_vehicle(i+1,spec.model)
+            vehicle.root.visible = i < 2
+            add_child(vehicle.root)
+            vehicle.position = Vector2(spec.x, spec.y)
+            vehicle.hull_angle = spec.hull
+            vehicle.turret_angle = spec.turret
+            vehicles[i+1] = vehicle
+            pose(i+1)
     var curtain := MeshInstance3D.new()
     var quad := QuadMesh.new()
     quad.size = Vector2(2.,2.)
@@ -98,10 +98,23 @@ func _ready() -> void:
     curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     curtain.extra_cull_margin = 390.
     fog.shader = preload("res://shaders/mist.gdshader")
+    fog.set_shader_parameter("field_origin",Vector2(global_position.x,-global_position.z))
     fog.render_priority = 120
     curtain.material_override = fog
     add_child(curtain)
-    follow(vehicles[1].position, 0.0, true)
+    if not match_mode: follow(vehicles[1].position, 0.0, true)
+
+func make_vehicle(id: int, model: String) -> Dictionary:
+    var chassis: Node3D = load("res://models/%s.glb" % model).instantiate()
+    _dress(chassis,id)
+    return {
+        "root":chassis, "hull":chassis.find_child("Hull*", true, false),
+        "turret":chassis.find_child("Turret*", true, false),
+        "gun":chassis.find_child("Recoil*", true, false),
+        "length":{"scout":1.32,"vanguard":1.65,"juggernaut":1.511}[model],
+        "shot":0.0, "damage":0.0, "phase":0.0
+    }
+
 
 func load_field(code: String, grid: Array) -> void:
     if stage==code: return
@@ -173,15 +186,18 @@ func _dress(asset: Node3D, identity: int) -> void:
 func pose(id: int) -> void:
     var vehicle: Dictionary = vehicles[id]
     vehicle.root.position = space(vehicle.position, .018)
-    var anchor: String = ["blue","red","gold","green"][id-1]
-    var position3: Vector3 = vehicle.root.position
-    var tip: Vector3 = Vector3.FORWARD.rotated(Vector3.UP,vehicle.turret_angle)*vehicle.length
-    for foliage in cutaways:
-        foliage.set_shader_parameter(anchor,position3 if vehicle.root.visible else Vector3(90,0,90))
-        foliage.set_shader_parameter(anchor+"_bore", Vector2(tip.x-.134,tip.z-.266))
     vehicle.hull.rotation.y = vehicle.hull_angle
     vehicle.turret.rotation.y = vehicle.turret_angle
     vehicle.gun.position.z = .184 * vehicle.shot
+    paint_vehicle(id,vehicle)
+
+func paint_vehicle(id: int, vehicle: Dictionary) -> void:
+    var anchor: String = ["blue","red","gold","green"][id-1]
+    var position3: Vector3 = vehicle.root.global_position if vehicle.root.visible else Vector3(90,0,90)
+    var tip: Vector3 = -vehicle.turret.global_basis.z * vehicle.length
+    for foliage in cutaways:
+        foliage.set_shader_parameter(anchor,position3)
+        foliage.set_shader_parameter(anchor+"_bore", Vector2(tip.x-.134,tip.z-.266))
     for finish in ["Foundry","Enamel","Tracks"]:
         var mat: ShaderMaterial = finishes.get(str(id)+finish)
         if mat:
@@ -200,7 +216,8 @@ func follow(at: Vector2, dt: float, instant := false) -> void:
         large.animate(dt)
     var axis := Vector3(sin(BEARING)*cos(ELEVATION),sin(ELEVATION),cos(BEARING)*cos(ELEVATION))
     camera.size = span
-    camera.look_at_from_position(space(focus) + axis*40,space(focus),Vector3.UP)
+    var center := to_global(space(focus))
+    camera.look_at_from_position(center + axis*40,center,Vector3.UP)
 
 
 func set_mask(data: PackedByteArray) -> void:
@@ -220,10 +237,10 @@ func update_terrain(grid: Array) -> void:
         cover[index].visible = grid[index] in ["barricade","wall"]
 
 func screen(pos: Vector2, height := .0) -> Vector2:
-    return camera.unproject_position(space(pos,height))
+    return camera.unproject_position(to_global(space(pos,height)))
 
 func ground(mouse: Vector2) -> Vector2:
     var origin := camera.project_ray_origin(mouse)
     var ray := camera.project_ray_normal(mouse)
-    var p := origin - ray * (origin.y / ray.y)
+    var p := to_local(origin - ray * (origin.y / ray.y))
     return Vector2(p.x,-p.z)

@@ -9,7 +9,7 @@ settings:
     SWIFT_VERSION: 6.0
     MACOSX_DEPLOYMENT_TARGET: 15.0
     PRODUCT_BUNDLE_IDENTIFIER: com.welshofer.incursion2
-    CURRENT_PROJECT_VERSION: 3
+    CURRENT_PROJECT_VERSION: 4
     MARKETING_VERSION: 0.1.0
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: QGNJVQUKK7
@@ -31,6 +31,8 @@ targets:
       path: Incursion2.entitlements
     sources:
       - path: Sources
+      - path: GodotGame/assets/crossing.png
+        buildPhase: resources
       - path: Resources
         excludes:
           - Sprites/TankArena/**

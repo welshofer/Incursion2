@@ -4,6 +4,7 @@ final class TankArenaSimulation {
     static var ticksPerSecond: Int { TankArenaPhysicsConfig.v1.ticksPerSecond }
 
     private let config: TankArenaV1Config
+    var matchRules: TankArenaMatchRules { config.rules }
     private let arenaSize: TankArenaVector2
     private let battlefield: TankArenaMapGenerator.GeneratedMap?
     private let usesCanalArena: Bool
@@ -509,7 +510,9 @@ final class TankArenaSimulation {
             guard let tuning = config.classTuning[tankClass] ?? config.classTuning[.medium] else {
                 continue
             }
-            let angle = 0.0
+            let facing = battlefield.flatMap { map in
+                map.facing.indices.contains(playerIndex - 1) ? map.facing[playerIndex - 1] : nil
+            }
 
             let tank = TankArenaTankState(
                 id: nextTankID,
@@ -518,8 +521,8 @@ final class TankArenaSimulation {
                 playerColor: tankColor(forPlayerIndex: playerIndex),
                 tankClass: tankClass,
                 position: spawnPos,
-                bodyAngle: angle,
-                turretAngle: angle,
+                bodyAngle: facing?.hull ?? 0,
+                turretAngle: facing?.turret ?? 0,
                 health: tuning.maxHealth,
                 maxHealth: tuning.maxHealth,
                 kills: 0,

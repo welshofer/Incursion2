@@ -8,6 +8,7 @@ enum TankArenaMapGenerator {
         var spawnPoints: [TankArenaVector2]
         var pickupSpawnPoints: [TankArenaVector2]
         var pillboxSpawnPoints: [TankArenaVector2]
+        var facing: [(hull: Double, turret: Double)] = []
     }
 
     static func generate(

@@ -6,7 +6,15 @@ root="$(cd "$study/.." && pwd)"
 stage="${CROSSING_STAGE:-$root/DerivedData/BridgeStudy/Stage}"
 game="$stage/GodotGame"
 mkdir -p "$game/maps" "$game/assets/audio" "$game/models" "$stage/Sources" "$stage/Scripts"
-rsync -a "$study/Godot/" "$game/"
+if [[ "${1:-}" == "--pack" ]]; then
+    # The Mac game owns the session, controls and audio. Its art pack has
+    # only shared scripts and assets, with no standalone simulator or probe.
+    cp -p "$study/Godot/"{valley,fields,sights,match_sights,chart}.gd "$game/"
+    rsync -a "$study/Godot/"{charts,shaders} "$game/"
+    sed '/^run\/main_scene=/d' "$study/Godot/project.godot" > "$game/project.godot"
+else
+    rsync -a "$study/Godot/" "$game/"
+fi
 cp -p "$study/Art/layout.json" "$study/Art/fields.json" "$game/"
 cp -p "$root/GodotGame/maps/canyon_pass.json" "$game/maps/"
 cp -p "$root/GodotGame/export_presets.cfg" "$game/"

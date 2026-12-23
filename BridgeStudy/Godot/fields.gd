@@ -9,6 +9,7 @@ const AXES := [Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]
 const BLOCK := 5.0
 var data: Dictionary
 var canyon: bool
+var river: bool
 var tiles: Array
 var specimens := {}
 var placements := {}
@@ -25,6 +26,7 @@ func build(assets: Node3D, definition: Dictionary, ground: Array, desert: bool) 
     var start := Time.get_ticks_msec()
     data = definition
     canyon = desert
+    river = not canyon and not data.routes.is_empty()
     tiles = ground.duplicate()
     rng.seed = 214910 if desert else 23462
     for a in assets.find_children("*","Node3D",true,false):
@@ -68,7 +70,7 @@ func _surface() -> void:
             if x<64:
                 stamp.set_pixel(x,y,Color(float(t=="road" or t=="bridge"),float(t=="mud"),
                     float(t=="groundA" or t=="wall"),float(t=="forest")))
-            if not canyon and y>0 and y<63: continue
+            if river and y>0 and y<63: continue
             if t != "water" and t != "bridge":
                 if start == -1: start = x
             elif start >= 0:
@@ -77,7 +79,7 @@ func _surface() -> void:
                 for v in [a,a+Vector3.FORWARD,b,b,a+Vector3.FORWARD,b+Vector3.FORWARD]:
                     geo.add_vertex(v)
                 start = -1
-    if not canyon: _quays(geo)
+    if river: _quays(geo)
     var top := MeshInstance3D.new()
     top.mesh = geo.commit()
     var material := ShaderMaterial.new()
@@ -92,7 +94,7 @@ func _surface() -> void:
     var water := ShaderMaterial.new()
     water.shader = WATER_SHADER
     water.set_shader_parameter("open_water",true)
-    water.set_shader_parameter("still_water",canyon)
+    water.set_shader_parameter("still_water",not river)
     _plane(-.474,water)
     var bed := StandardMaterial3D.new()
     bed.albedo_color = Color("625641")
@@ -190,7 +192,7 @@ func _cell(x: int,y: int) -> void:
             for j in range(4):
                 var shift: Vector2i = AXES[j]
                 if _tile(x-shift.x,y-shift.y) in ["water","bridge"]: continue
-                if canyon: _place(_variant("Shore"),point-Vector2(shift)*.5,j*PI*.5)
+                if not river: _place(_variant("Shore"),point-Vector2(shift)*.5,j*PI*.5)
                 banks += 1
             if banks==0 and rng.randf()<.171: _place(_variant("Eddy"),point)
             return

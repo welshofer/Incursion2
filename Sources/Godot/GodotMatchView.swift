@@ -21,21 +21,32 @@ struct GodotMatchView: View {
     @State private var failure: String?
 
     var body: some View {
-        VStack(spacing: 22) {
-            Text("INCURSION 2").font(ArenaStyle.heading(42))
-            if let message = failure ?? bridge?.failure {
-                Text(message).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            } else if bridge?.connected == true {
-                Text("Your battlefield is open.").font(.title3)
-                Button("RETURN TO BATTLEFIELD") { bridge?.showBattlefield() }
-                    .buttonStyle(ArenaButtonStyle(prominent: true))
-            } else {
-                ProgressView("Preparing \(map.title)…")
-            }
-            Button("LEAVE MATCH", action: onLeave).buttonStyle(ArenaButtonStyle())
+        ZStack(alignment: .bottomLeading) {
+            CrossingBackdrop()
+            LinearGradient(colors: [.clear, ArenaStyle.ink.opacity(0.95)], startPoint: .center, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 12) {
+                Text("INCURSION  2").tracking(4).font(ArenaStyle.label(13)).foregroundStyle(ArenaStyle.gold)
+                Text("THE CROSSING").font(ArenaStyle.heading(44)).tracking(-1)
+                if let message = failure ?? bridge?.failure {
+                    Text(message).frame(maxWidth: 600, alignment: .leading)
+                    Button("RETURN TO LOBBY", action: onLeave).buttonStyle(ArenaButtonStyle())
+                } else if bridge?.connected == true {
+                    HStack {
+                        Button("RETURN TO BATTLEFIELD") { bridge?.showBattlefield() }
+                            .buttonStyle(ArenaButtonStyle(prominent: true))
+                        Button("RETURN TO LOBBY", action: onLeave).buttonStyle(ArenaButtonStyle())
+                    }
+                } else {
+                    HStack(spacing: 12) {
+                        ProgressView().controlSize(.small)
+                        Text("Deploying to \(map.title)…").font(ArenaStyle.label(14))
+                        Button("Cancel", action: onLeave).buttonStyle(.plain).foregroundStyle(.secondary)
+                    }
+                }
+            }.padding(40)
         }
-        .padding(40).frame(maxWidth: .infinity, maxHeight: .infinity)
-        .foregroundStyle(ArenaStyle.cream).background(ArenaStyle.ink)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .foregroundStyle(ArenaStyle.cream)
         .background(GodotWindowHandoff(active: bridge?.connected == true && bridge?.failure == nil,
                                        showBattlefield: { bridge?.showBattlefield() }))
         .task {

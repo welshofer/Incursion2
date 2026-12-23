@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled, depth_draw_
 
 uniform sampler2D memory : filter_linear, repeat_disable;
 uniform sampler2D depth_map : hint_depth_texture, filter_nearest, repeat_disable;
+uniform vec2 field_origin=vec2(0.);
 uniform bool high_ground=false;
 uniform float vignette = 1.0;
 
@@ -14,7 +15,7 @@ void fragment() {
     vec4 screen=vec4(SCREEN_UV*2.-1.,textureLod(depth_map,SCREEN_UV,0.).r,1.);
     vec4 view=INV_PROJECTION_MATRIX*screen;
     vec3 world=(INV_VIEW_MATRIX*vec4(view.xyz/view.w,1.)).xyz;
-    vec2 surface=vec2(world.x,-world.z);
+    vec2 surface=vec2(world.x,-world.z)-field_origin;
     vec2 p=surface-vec2(.42334,-.8309)*world.y;
     vec2 tex=mix(p,surface,smoothstep(.64,2.12,world.y)*.78)/64.+.5;
     float m=texture(memory,tex).r;

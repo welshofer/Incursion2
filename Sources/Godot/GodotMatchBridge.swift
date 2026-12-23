@@ -153,7 +153,7 @@ final class GodotMatchBridge {
         let hasHelper = FileManager.default.isExecutableFile(atPath: helper.path)
         let executable = hasHelper ? helper : resources.appendingPathComponent("GodotRuntime/Godot.app/Contents/MacOS/Godot")
         let project = resources.appendingPathComponent("GodotGame")
-        let needsCrossingPack = studyVariant != nil && Bundle.main.bundleIdentifier != "com.welshofer.incursion2.crossing"
+        let needsCrossingPack = Bundle.main.bundleIdentifier != "com.welshofer.incursion2.crossing"
         let packs = executable.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources")
         let exported = FileManager.default.fileExists(atPath: packs.appendingPathComponent(executable.lastPathComponent + ".pck").path)
         let crossingPack = (exported ? packs : resources).appendingPathComponent("Crossing.pck")
@@ -165,14 +165,13 @@ final class GodotMatchBridge {
         }
         let p = Process(); p.executableURL = executable
         // Release templates select the PCK matching their executable name. Only the
-        // development editor accepts --path or --main-pack on the command line.
+        // development editor accepts --path on the command line.
         p.arguments = ["--rendering-method", "forward_plus", "--rendering-driver", "metal"]
         if !exported {
-            p.arguments? += needsCrossingPack ? ["--main-pack", crossingPack.path] : ["--path", project.path]
+            p.arguments? += ["--path", project.path]
         }
         if headless { p.arguments?.append("--headless") }
         p.arguments? += ["--", "--port", String(port), "--token", token, "--map", driver.mapSelection.rawValue]
-        if exported && needsCrossingPack { p.arguments?.append("--crossing") }
         if let testOutput { p.arguments? += ["--test-output", testOutput] }
         if let benchmarkOutput { p.arguments? += ["--playable-benchmark", benchmarkOutput] }
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]

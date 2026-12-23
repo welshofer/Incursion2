@@ -1,0 +1,99 @@
+extends SceneTree
+## Driven from CrossingMatchTests with native snapshots and the bundled art pack.
+var failures := []
+var checks := 0
+
+func check(ok: bool, message: String):
+	checks += 1
+	if not ok:
+		failures.append(message)
+		printerr(message)
+
+func key(game, code: int):
+	var event=InputEventKey.new()
+	event.pressed=true
+	event.physical_keycode=code
+	game._unhandled_input(event)
+
+func _initialize():run.call_deferred()
+
+func run():
+	var frames=JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))
+	change_scene_to_file("res://launch.tscn")
+	for i in 20:
+		await process_frame
+		if current_scene and current_scene.name=="Battlefield":break
+	var game=current_scene
+	if game==null or game.name!="Battlefield" or game.sights==null:
+		printerr("No live match renderer")
+		quit(1)
+		return
+	game.set_process(false)
+	game.hud.bindings.reset()
+	game.hud.show_map=true
+	game.consume(frames[0])
+	await process_frame
+	check(game.field.stage=="river","Cold start missed River Valley")
+	check(game.field.large!=null and game.field.large.position_count>1000,"The Crossing scenery is absent")
+	check(game.sights.get_script().resource_path.contains("match_sights"),"Wrong HUD")
+	check(game.camera==game.field.camera and is_equal_approx(game.camera.size,24.),"Wrong opening camera")
+	check(game.tanks[1].root.find_child("Glacis*",true,false)!=null,"Wrong Vanguard model")
+	check(not game.hud.health.get_parent().get_parent().visible,"Legacy panel visible")
+	check(game.equipment.scenes.size()==3,"Missing field equipment")
+	key(game,KEY_M)
+	check(game.mine_pressed and not game.map_open,"M should queue one mine")
+	key(game,KEY_TAB)
+	game.sights.queue_redraw()
+	await process_frame
+	await process_frame
+	check(game.map_open and not game.mine_pressed and not game.fire_pressed,"Map failed to clear weapons")
+	check(game.sights.chart.field_buttons.size()==3 and game.sights.chart.route_buttons.size()==3,"Missing field controls")
+	key(game,KEY_ESCAPE)
+	check(not game.map_open and not game.paused,"Map escape failed")
+	key(game,KEY_B)
+	check(game.pending,"No skirmish requested")
+	game.consume(frames[1])
+	await process_frame
+	check(not game.pending and game.duel and game.region=="river","No skirmish started")
+	check(game.objects.has("mine1") and game.objects.mine1.primer!=null,"Dropped mine missing")
+	check(game.guns.size()==4 and game.objects.pillbox1.turret!=null,"Stationary turrets missing")
+	check(game.objects.pillbox1.intact.visible and not game.objects.pillbox1.damaged.visible,"Wrong turret condition")
+	check(is_equal_approx(game.objects.pillbox1.turret.rotation.y,.6),"Wrong turret heading")
+	var kinds: Array=[]
+	for pickup in game.frame.pickups:
+		var item=game.objects["pickup%d"%int(pickup.id)].node
+		var marks=item.find_children("Mark_*","MeshInstance3D",true,false).filter(func(m):return m.visible)
+		check(marks.size()==1 and marks[0].name=="Mark_"+pickup.type,"Bad supply badge for "+pickup.type)
+		if pickup.type not in kinds:kinds.append(pickup.type)
+	check(kinds.size()==6,"Missing supply type")
+	key(game,KEY_2)
+	check(game.pending,"Canyon switch failed")
+	game.consume(frames[2])
+	await process_frame
+	check(game.field.stage=="canyon" and game.field.large.canyon,"No canyon")
+	check(not game.objects.has("mine1"),"Mine survived map change")
+	check(game.tanks[1].root.find_child("Quickfire*",true,false)!=null,"Missing Scout")
+	key(game,KEY_3)
+	game.consume(frames[3])
+	await process_frame
+	check(game.field.stage=="crossing" and game.field.range_scene.visible,"No bridge range")
+	check(game.field.large==null and game.tanks.size()==2,"Previous field survived range switch")
+	key(game,KEY_T)
+	check(game.pending,"Tank switch failed")
+	game.consume(frames[4])
+	await process_frame
+	check(game.variant.is_empty() and not game.solo,"Missing multiplayer fixture")
+	key(game,KEY_B);key(game,KEY_2);key(game,KEY_T);key(game,KEY_R)
+	check(not game.pending and not game.map_open,"Network client requested range deployment")
+	key(game,KEY_TAB)
+	game.sights.queue_redraw()
+	await process_frame
+	await process_frame
+	check(game.sights.chart.field_buttons.is_empty() and game.sights.chart.route_buttons.is_empty(),"Remote game exposes deployment controls")
+	key(game,KEY_TAB)
+	key(game,KEY_ESCAPE)
+	check(game.paused and game.hud.menu.visible,"Missing match menu")
+	key(game,KEY_ESCAPE)
+	check(not game.paused and not game.hud.menu.visible,"Resume failed")
+	print("FIELD CONTROLS: ",checks," checks, ",failures.size()," failures")
+	quit(0 if failures.is_empty() else 1)

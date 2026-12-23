@@ -80,12 +80,15 @@ void fragment() {
         NORMAL=normalize(mix(NORMAL,up,.48));
         col*=shade*(finish==5 ? 1.147 : 1.001);
     } else if(armor) {
-        // Two other hulls share geometry, with their own easily identifiable enamel.
-        if(livery==3 && col.b>col.r*1.64 && col.b>col.g*1.35) {
-            col=vec3(col.b*1.41,col.b*.719,col.r*.751);
-        }
-        if(livery==4 && col.r>col.b*2. && col.r>col.g*1.88) {
-            col=vec3(col.b*1.426,col.r*.764,col.r*.425);
+        // Paint belongs to the commander. Each vehicle can occupy any player slot.
+        bool blue_paint=col.b>col.r*1.64 && col.b>col.g*1.35;
+        bool red_paint=col.r>col.b*2. && col.r>col.g*1.88;
+        if(livery!=0 && (blue_paint || red_paint)) {
+            float pigment=blue_paint ? col.b : col.r*.94;
+            if(livery==1 && red_paint) col=vec3(.077,.376,1.)*pigment;
+            if(livery==2 && blue_paint) col=vec3(1.065,.122,.064)*pigment;
+            if(livery==3) col=vec3(1.41,.719,.062)*pigment;
+            if(livery==4) col=vec3(.12,.813,.452)*pigment;
         }
         vec2 sample_uv=fract((uv+vec2(p.y,p.z)*.11)*.638+.49)*.487+.006;
         vec3 tex=texture(steel,sample_uv).rgb;

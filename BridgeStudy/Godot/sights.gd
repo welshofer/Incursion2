@@ -66,7 +66,7 @@ func _draw() -> void:
     var hp: float = t.health / float(t.maxHealth)
     var time: float = t.reloadTicksRemaining / 30.
     var pct: float = game.snapshot.get("reloadProgressByPlayerIndex",{}).get("1",1.)
-    var color := CYAN if game.me==1 else RED
+    var color: Color = chart.MARKS[game.me-1]
     plate(x,y,403,79)
     box(x+15,y+16,3,48,color)
     label("VANGUARD" if game.me==1 else "JUGGERNAUT",Vector2(x+32,y+31),20,PAPER,true)
@@ -125,18 +125,19 @@ func _bearing(t: Dictionary) -> void:
     var at: Vector2 = v.position
     var hull: Vector2 = game.forward(v.hull_angle)
     var side := hull.orthogonal()
-    var ahead := at+hull*(1.216 if game.me==1 else 1.348)
+    var ahead := at+hull*float({"light":1.076,"medium":1.216,"heavy":1.348}[t.tankClass])
     var a: Vector2 = field.screen(ahead-hull*.121+side*.149)
     var b: Vector2 = field.screen(ahead)
     var c: Vector2 = field.screen(ahead-hull*.121-side*.149)
-    var color := CYAN if game.me==1 else RED
+    var color: Color = chart.MARKS[game.me-1]
     draw_polyline(PackedVector2Array([a,b,c]),SHADE,5.1*units,true)
     draw_polyline(PackedVector2Array([a,b,c]),color,2.4*units,true)
     var bearing: Vector2 = game.forward(t.turretAngle)
+    var height := .72 if field.match_mode else .48
     if not game.show_aim:
-        if game.held.has(KEY_Q) or game.held.has(KEY_E):
-            var start: Vector2 = field.screen(at+bearing*(v.length+.23),.48)
-            var end: Vector2 = field.screen(at+bearing*5.8,.48)
+        if game.traversing() if field.match_mode else (game.held.has(KEY_Q) or game.held.has(KEY_E)):
+            var start: Vector2 = field.screen(at+bearing*(v.length+.23),height)
+            var end: Vector2 = field.screen(at+bearing*5.8,height)
             draw_dashed_line(start,end,SHADE,3.2*units,7.*units)
             draw_dashed_line(start,end,BRASS,1.45*units,7.*units)
             draw_circle(end,4.0*units,BRASS)
@@ -144,7 +145,7 @@ func _bearing(t: Dictionary) -> void:
     var goal: Vector2 = game.requested()
     var distance := at.distance_to(goal)
     var barrel: Vector2 = bearing
-    var aim: Vector2 = field.screen(at+barrel*distance,.48)
+    var aim: Vector2 = field.screen(at+barrel*distance,height)
     var mouse: Vector2 = game.cursor
     var armed: bool = t.reloadTicksRemaining <= 0
     var locked: bool = aim.distance_to(mouse)<10.*units and armed
@@ -153,14 +154,14 @@ func _bearing(t: Dictionary) -> void:
         var begin := PI*.5*j+.271
         draw_arc(mouse,14.*units,begin,begin+1.024,11,SHADE,4.*units,true)
         draw_arc(mouse,14.*units,begin,begin+1.024,11,PAPER if not locked else BRASS,2.*units,true)
-    var muzzle: Vector2 = field.screen(at+barrel*(v.length+.18),.48)
+    var muzzle: Vector2 = field.screen(at+barrel*(v.length+.18),height)
     if distance>v.length+.54:
         draw_dashed_line(muzzle,aim,SHADE,2.9*units,7.*units)
         draw_dashed_line(muzzle,aim,Color(ring,.72),1.35*units,7.*units)
     draw_circle(aim,5.2*units,SHADE)
     draw_circle(aim,3.25*units,ring)
     if not armed:
-        draw_arc(mouse,19.*units,-PI*.5,-PI*.5+TAU*game.snapshot.reloadProgressByPlayerIndex.get("1",0.),48,BRASS,1.8*units,true)
+        draw_arc(mouse,19.*units,-PI*.5,-PI*.5+TAU*game.snapshot.reloadProgressByPlayerIndex.get(str(game.me),0.),48,BRASS,1.8*units,true)
 
 func _pause_card() -> void:
     box(0,0,area.x,area.y,Color("07111d70"))

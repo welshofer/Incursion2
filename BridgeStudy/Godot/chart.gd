@@ -121,6 +121,8 @@ func _draw_map(h,game,x: float,y: float,side: float,large: bool) -> void:
             h.draw_arc(pt,11.9*scale,0.,TAU,28,color,1.51*scale,true)
             var letter: String = KEYS[i].left(1) if routes.size()>1 else "C"
             h.label(letter,pt/scale+Vector2(0,4),13,color,true,true)
+    if game.field.match_mode:
+        _objectives(h,game,large)
     if marker.is_finite() and game.by_model.has(game.me):
         var pos: Dictionary = game.by_model[game.me].position
         var origin := _point(Vector2(pos.x,pos.y))
@@ -158,7 +160,7 @@ func small(h,game) -> void:
     h.plate(x,y,191.,217.)
     small_button = Rect2(Vector2(x,y)*h.units,Vector2(191.,217.)*h.units)
     _draw_map(h,game,x+9,y+9,173.,false)
-    h.label("M    FIELD MAP",Vector2(x+13,y+205),14,h.BRASS,true)
+    h.label((h.key("tactical_map") if game.field.match_mode else "M")+"   FIELD MAP",Vector2(x+13,y+205),14,h.BRASS,true)
     h.label("N ↑",Vector2(x+149,y+205),14,h.PAPER,true)
 
 func overlay(h,game) -> void:
@@ -174,6 +176,9 @@ func overlay(h,game) -> void:
     h.label("FIELD MAP    /    NORTH ↑",Vector2(x+320,y+40),15,h.DIM,true)
     _draw_map(h,game,x+33,y+74,503.,true)
     h.label("▲   Hull      ━   Gun      ●   Visible opponent      ▪   Landmark",Vector2(x+34,y+604),14,h.DIM)
+    if game.field.match_mode and game.variant.is_empty():
+        _orders(h,game,site,col,y,s,hover)
+        return
     h.label("CHANGE BATTLEFIELD",Vector2(col,y+41),17,h.PAPER,true)
     h.label("PAUSED",Vector2(x+852,y+41),14,h.BRASS,true)
     field_buttons.clear()
@@ -205,7 +210,7 @@ func overlay(h,game) -> void:
         h.label("Click the map to mark a point. Right-click clears it.",Vector2(col,y+511),15,h.BRASS)
     back = Rect2(Vector2(col,y+541)*s,Vector2(354,50)*s)
     h.box(col,y+541,354,50,Color("f3cc88") if back.has_point(hover*s) else Color("dbaf6b"))
-    h.label("M    RESUME",Vector2(col+176,y+572),17,INK,true,true)
+    h.label((h.key("tactical_map") if game.field.match_mode else "M")+"   RESUME",Vector2(col+176,y+572),17,INK,true,true)
 
 func _diamond(h,at: Vector2,r: float) -> void:
     var shape:=PackedVector2Array()
@@ -239,3 +244,55 @@ func bearing(h,game) -> void:
         var at := point+Vector2(0.,-27 if delta.y>0 else 28)
         h.box(at.x-34,at.y-11,68,22,Color("0c181fce"))
         h.label("%d tiles" % roundi(distance),at+Vector2(0,5),14,h.PAPER,true,true)
+
+func _objectives(h,game,large: bool) -> void:
+    var w: float = (6.5 if large else 2.68)*scale
+    for gun in game.guns:
+        var center := _point(Vector2(gun.position.x,gun.position.y))
+        var owner := int(gun.ownerPlayerIndex)
+        var color: Color = MARKS[owner-1] if owner else h.BRASS
+        h.draw_circle(center,w*1.5,INK)
+        h.draw_arc(center,w,0.,TAU,14,color,maxf(1.,w*.4),true)
+        if gun.health>0:
+            h.draw_circle(center,w*.45,color)
+            var barrel: Vector2 = game.forward(gun.turretAngle)*Vector2(1,-1)
+            h.draw_line(center,center+barrel*w*2.,color,w*.39,true)
+    for item in game.frame.pickups:
+        if not item.isActive: continue
+        var center := _point(Vector2(item.position.x,item.position.y))
+        var color: Color = game.equipment.SUPPLIES[item.type]
+        h.draw_rect(Rect2(center-Vector2.ONE*w,Vector2.ONE*w*2.),INK)
+        h.draw_rect(Rect2(center-Vector2.ONE*w*.7,Vector2.ONE*w*1.4),color)
+    for mine in game.frame.mines:
+        var center := _point(Vector2(mine.position.x,mine.position.y))
+        h.draw_circle(center,w,INK)
+        h.draw_circle(center,w*.69,h.RED)
+
+func _orders(h,game,site: Dictionary,col: float,y: float,s: float,hover: Vector2) -> void:
+    field_buttons.clear()
+    route_buttons.clear()
+    h.label("BATTLEFIELD",Vector2(col,y+41),17,h.PAPER,true)
+    h.label("PAUSED" if game.solo else "LIVE",Vector2(col+276,y+41),14,h.BRASS,true)
+    for i in range(site.routes.size()):
+        var ry := y+66+i*41
+        h.box(col,ry,354.,37.,Color("24353b"))
+        h.label(KEYS[i],Vector2(col+15,ry+24),14,h.BRASS,true)
+        h.label(site.routes[i].name,Vector2(col+109,ry+25),17,h.PAPER,true)
+    if not site.routes:
+        h.label("Training targets stay put and hold fire.",Vector2(col,y+102),16,h.DIM)
+    h.label("TURRETS   /   MINES",Vector2(col,y+226),15,h.BRASS,true)
+    h.label("◎    Destroy a turret to capture it.",Vector2(col,y+256),16,h.PAPER)
+    h.label("●    %s drops a mine behind your tracks."%h.key("mine"),Vector2(col,y+282),16,h.PAPER)
+    h.label("POWER-UPS",Vector2(col,y+326),15,h.BRASS,true)
+    var i := 0
+    for kind in ["health","shield","speed","ammo","attackBoost","nuke"]:
+        var cx := col+183.*(i%2)
+        var cy := y+346+floori(i/2.)*31
+        h.box(cx,cy,11,11,game.equipment.SUPPLIES[kind])
+        h.label(game.hud.pickup_guide[kind].get_slice("\n",0),Vector2(cx+20,cy+11),14,h.PAPER,true)
+        i+=1
+    h.label("Click to place a waypoint. Right-click to clear.",Vector2(col,y+478),15,h.DIM)
+    h.label("Solo pauses here. Online battles stay live.",Vector2(col,y+504),15,h.DIM)
+    back=Rect2(Vector2(col,y+541)*s,Vector2(354,50)*s)
+    h.box(col,y+541,354,50,Color("f3cc88") if back.has_point(hover*s) else Color("dbaf6b"))
+    h.label(h.key("tactical_map")+"   RESUME",Vector2(col+176,y+572),17,INK,true,true)

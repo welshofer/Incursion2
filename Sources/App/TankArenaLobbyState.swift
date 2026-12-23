@@ -186,6 +186,14 @@ final class TankArenaLobbyState {
         !lobbyPlayers.isEmpty && lobbyPlayers.allSatisfy(\.isReady)
     }
 
+    // First launch is a playable deployment. Returning from the field leaves the
+    // native lobby open until the player chooses a game or accepts an invitation.
+    static func opening() -> TankArenaLobbyState {
+        let lobby = TankArenaLobbyState()
+        lobby.startCrossing()
+        return lobby
+    }
+
     // MARK: - Solo Match
 
     func startSoloMatch() {
@@ -205,7 +213,7 @@ final class TankArenaLobbyState {
         guard phase == .idle, networkSession == nil else { return }
         startSoloMatch()
         let region = selectedMap == .canyonPass ? "canyon" : "river"
-        let hull = selectedClass == .heavy ? "juggernaut" : "vanguard"
+        let hull = selectedClass == .light ? "scout" : selectedClass == .heavy ? "juggernaut" : "vanguard"
         crossingDeployment = "\(region)/1/\(hull)/range"
     }
 

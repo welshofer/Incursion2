@@ -24,7 +24,7 @@ var artillery_aim=false
 var training_preview_reported=false
 var artillery_preview: Node3D
 var requested_target=null
-var suppress_fire=false
+var suppress_fire=true
 var shot_continuity=false
 var reticle_material=StandardMaterial3D.new()
 var frame_logic=preload("res://frame_logic.gd")
@@ -35,13 +35,36 @@ var assets=preload("res://scene_assets.gd").new()
 var camera=Camera3D.new()
 var audio_listener=AudioListener3D.new()
 var target=Vector3(8,0,-8)
-var span=36.0
+var span=24.0
+var field
+var equipment
+var region=""
+var variant=""
+var round_id=0
+var pending=false
+const REGIONS={"river_valley":"river", "canyon_pass":"canyon", "training_ground":"training"}
+const MODELS={"light":"scout","medium":"vanguard","heavy":"juggernaut"}
 var tanks: Dictionary={}
 var objects: Dictionary={}
 var impacts: Dictionary={}
 var fx: Node3D
 var ground_fx: Node3D
 var hud: CanvasLayer
+var sights
+var guns: Array=[]
+var by_model: Dictionary={}
+var choice=1
+var map_open=false
+var me: int:
+	get:return player
+var duel: bool:
+	get:return variant.ends_with("/duel")
+var show_aim: bool:
+	get:return hud.mouse_aim and pointer_valid and not inspecting and not traversing()
+var cursor: Vector2:
+	get:return pointer
+var snapshot: Dictionary:
+	get:return frame
 var reticle: Node3D
 var focused=true
 var paused=false
@@ -77,8 +100,9 @@ var test_port=0
 var heartbeat_pongs=0
 
 func _ready():
-	Engine.max_fps=60
+	Engine.max_fps=90
 	get_tree().auto_accept_quit=false
+	get_window().min_size=Vector2i(810,520)
 	get_window().close_requested.connect(leave)
 	get_window().focus_entered.connect(func(): set_activity(true))
 	get_window().focus_exited.connect(func(): set_activity(false))
@@ -92,24 +116,24 @@ func _ready():
 		elif args[i]=="--playable-benchmark":benchmark_output=args[i+1]
 	mask.resize(4096);mask.fill(255)
 	fog_texture=ImageTexture.create_from_image(Image.create_from_data(64,64,false,Image.FORMAT_R8,mask))
-	if not assets.load_world(self,fog_texture,map_name):get_tree().quit(2);return
-	terrain=assets.original_terrain.duplicate()
-	add_child(camera);camera.projection=Camera3D.PROJECTION_ORTHOGONAL;camera.keep_aspect=Camera3D.KEEP_WIDTH
-	camera.size=span;camera.near=0.1;camera.far=180;camera.current=true
+	assets.fog_texture=fog_texture
+	field=load("res://valley.gd").new()
+	field.match_mode=true
+	field.position=Vector3(32,0,-32)
+	add_child(field)
+	camera.free()
+	camera=field.camera
+	equipment=preload("res://field_equipment.gd").new(field)
 	add_child(audio_listener);audio_listener.make_current()
-	var sun=DirectionalLight3D.new();add_child(sun);sun.position=Vector3(9,35,-10);sun.look_at(Vector3(32,0,-32))
-	sun.light_color=Color(1,0.91,0.75);sun.light_energy=1.5;sun.shadow_enabled=true;sun.directional_shadow_max_distance=70
-	var fill=DirectionalLight3D.new();add_child(fill);fill.position=Vector3(10,12,-15);fill.look_at(Vector3.ZERO)
-	fill.light_color=Color(0.65,0.78,1);fill.light_energy=0.15
-	var environment=WorldEnvironment.new();environment.environment=Environment.new()
-	environment.environment.background_mode=Environment.BG_COLOR;environment.environment.background_color=Color.BLACK
-	environment.environment.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
-	environment.environment.ambient_light_color=Color(0.6,0.65,0.7);environment.environment.ambient_light_energy=0.5;add_child(environment)
 	fx=preload("res://effects.gd").new();add_child(fx)
 	ground_fx=preload("res://ground_effects.gd").new(assets);add_child(ground_fx)
 	hud=preload("res://hud.gd").new();add_child(hud)
+	sights=load("res://match_sights.gd").new()
+	sights.game=self
+	hud.install_sights(sights)
 	hud.pause_changed.connect(func(value):
 		paused=value
+		release_controls()
 		if value:fx.suspend();ground_fx.suspend()
 		send_activity()
 	)
@@ -124,7 +148,7 @@ func _ready():
 	update_camera(0)
 	pointer_window_rect=Rect2i(get_window().position,get_window().size)
 	if port<=0:
-		hud.score.text="Open Incursion 2 and choose Deploy Solo to start a match."
+		hud.score.text="Open Incursion 2 and choose Play Solo to start a match."
 	else:
 		if not test_output.is_empty():
 			test_port=port;test_stray=StreamPeerTCP.new();test_stray.connect_to_host("127.0.0.1",port)
@@ -186,7 +210,7 @@ func set_activity(value: bool):
 	if benchmark!=null:value=true
 	if not test_output.is_empty() and (DisplayServer.get_name()=="headless") and not test_pause_sent:value=true
 	focused=value
-	Engine.max_fps=60 if value else 5
+	Engine.max_fps=90 if value else 5
 	RenderingServer.render_loop_enabled=value
 	if fx!=null and not value:
 		fx.suspend();ground_fx.suspend()
@@ -196,8 +220,8 @@ func set_activity(value: bool):
 	send_activity()
 
 func send_activity():
-	if paused or not focused:reset_recoil()
-	send({"type":"activity","focused":focused,"paused":paused})
+	if paused or not focused or map_open or pending:reset_recoil()
+	send({"type":"activity","focused":focused,"paused":paused or map_open or pending})
 
 func reset_recoil():
 	shot_continuity=false
@@ -225,6 +249,7 @@ func _process(delta):
 		if test_stray_sent and test_stray.get_status()!=StreamPeerTCP.STATUS_CONNECTED:
 			test_stray_rejected=true;test_stray=null;peer.connect_to_host("127.0.0.1",test_port)
 	network_poll()
+	sights.queue_redraw()
 	if benchmark!=null:benchmark.step()
 	if get_window().mode!=Window.MODE_MINIMIZED:restore_window_mode=get_window().mode
 	if not test_output.is_empty() and not frame.is_empty():test_step()
@@ -246,28 +271,22 @@ func _process(delta):
 			advance_recoil(model,delta)
 			if not model.node.visible:continue
 			var state=model.state
-			model.node.position=model.from_position.lerp(point(state.position),fraction)
+			model.node.position=model.from_position.lerp(point(state.position,.018),fraction)
 			var hull=model.hull
 			var angle=lerp_angle(model.from_angle,state.bodyAngle,fraction)
-			var turn=angle_difference(hull.rotation.y,angle)
 			hull.rotation.y=angle
 			var cell_index=int(clampf(-model.node.position.z,0,63))*64+int(clampf(model.node.position.x,0,63))
 			ground_fx.observe(id,model.node.position,angle,terrain[cell_index])
 			model.turret.rotation.y=lerp_angle(model.from_turret,state.turretAngle,fraction)
-			model.left+=state.currentSpeed*delta-turn*0.5;model.right+=state.currentSpeed*delta+turn*0.5
-			for j in 52:
-				var side=-1.0 if j<26 else 1.0
-				var travel=model.left if side<0 else model.right
-				var a=((j%26)/26.0+travel/2.8)*TAU
-				var shoe=model.shoes[j]
-				shoe.position=Vector3(side*0.5,0.22+cos(a)*0.17,sin(a)*0.68);shoe.rotation.x=-a
+			model.position=Vector2(model.node.position.x-32,-model.node.position.z-32)
+			model.hull_angle=angle
+			model.damage=maxf(0.,model.damage-delta*4.7)
+			model.phase=fmod(model.phase+state.currentSpeed*delta*81.7,TAU)
+			field.paint_vehicle(int(state.playerIndex),model)
 		for key in objects:
 			var o=objects[key]
 			if o.has("from"):o.node.position=o.from.lerp(o.to,fraction)
 	update_camera(delta)
-	for object in objects.values():
-		if object.has("pickup_tag"):object.pickup_tag.visible=object.node.position.distance_to(target)<6
-	hud.position_tank_indicators(tanks,camera)
 	hud.update_direction_cues(camera,target)
 	sync_pointer_after_window_change()
 	var aim=aim_point(pointer)
@@ -275,24 +294,26 @@ func _process(delta):
 	reticle.visible=hud.mouse_aim and pointer_valid and not paused
 	reticle.position=aim
 	update_targeting(aim)
+	reticle.hide()
+	var hide_cursor=show_aim and by_model.has(player) and frame_logic.is_alive(by_model[player]) and not paused and not map_open and not artillery_aim and not remote_host_stalled and not sights.hud_hidden
+	var mode=Input.MOUSE_MODE_HIDDEN if hide_cursor else Input.MOUSE_MODE_VISIBLE
+	if Input.mouse_mode!=mode:Input.mouse_mode=mode
 	input_elapsed+=delta
 	if input_elapsed>=1.0/30:
 		input_elapsed=0
 		if benchmark==null:send_input(aim)
 
 func update_camera(delta: float):
-	if inspecting and not paused:
+	if inspecting and not paused and not map_open:
 		var pan=Vector2(float(hud.bindings.down("turn_right"))-float(hud.bindings.down("turn_left")),float(hud.bindings.down("drive_back"))-float(hud.bindings.down("drive_forward")))
-		target+=(Vector3(0.707,0,-0.707)*pan.x+Vector3(0.707,0,0.707)*pan.y)*span*0.55*delta
+		target+=(camera.global_basis.x*pan.x+camera.global_basis.x.cross(Vector3.UP)*pan.y)*span*0.55*delta
 		target.x=clampf(target.x,0,64);target.z=clampf(target.z,-64,0)
 	for model in tanks.values():
 		if int(model.state.playerIndex)==player:
-			if not inspecting:target=target.lerp(model.node.position,1-exp(-delta*7)) if delta>0 else model.node.position
+			if not inspecting:target=model.node.position
 			audio_listener.global_position=model.node.position+Vector3(0,0.8,0)
-	var elevation=deg_to_rad(35)
-	camera.size=span
-	camera.position=target+Vector3(sin(PI/4),0,cos(PI/4))*cos(elevation)*35+Vector3(0,sin(elevation)*35,0)
-	camera.look_at(target)
+	field.magnification=span
+	field.follow(Vector2(target.x-32,-target.z-32),delta,delta<=0)
 	# Listen from the battlefield, not from the elevated orthographic camera.
 	audio_listener.global_basis=camera.global_basis
 
@@ -317,26 +338,94 @@ func restore_window():
 	get_window().grab_focus()
 
 func send_input(aim: Vector3):
-	if remote_host_stalled:
+	if remote_host_stalled or pending:
 		fire_pressed=false;ability_pressed=false;mine_pressed=false;requested_target=null
 		return
 	var local={}
 	for t in frame.tanks:
 		if int(t.playerIndex)==player:local=t
 	if local.is_empty():return
-	var direction=Vector2(aim.x-local.position.x,-aim.z-local.position.y).normalized() if hud.mouse_aim and pointer_valid else Vector2.ZERO
+	var direction=Vector2(aim.x-local.position.x,-aim.z-local.position.y).normalized() if show_aim else Vector2.ZERO
 	var throttle=float(hud.bindings.down("drive_forward"))-float(hud.bindings.down("drive_back"))
 	var turn=float(hud.bindings.down("turn_left"))-float(hud.bindings.down("turn_right"))
 	var turret=float(hud.bindings.down("turret_left"))-float(hud.bindings.down("turret_right"))
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not hud.bindings.down("fire"):suppress_fire=false
 	var firing=(fire_pressed or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or hud.bindings.down("fire")) and not suppress_fire and not artillery_aim
-	if paused or connection_stale or inspecting:throttle=0;turn=0;turret=0;firing=false;direction=Vector2.ZERO
+	if paused or connection_stale or inspecting or map_open:
+		throttle=0;turn=0;turret=0;firing=false;direction=Vector2.ZERO
+		ability_pressed=false;mine_pressed=false;requested_target=null
 	if not test_output.is_empty():
 		var t=now()-test_start;throttle=1 if t<2.0 else 0;turn=1 if t>=2 and t<3 else 0
 		firing=t>3 and t<4
 		ability_pressed=t>3 and t<3.2;mine_pressed=t>3 and t<3.2
 	send({"type":"input","inputGeneration":input_generation,"input":{"move":{"x":0,"y":0},"aim":{"x":direction.x,"y":direction.y},"throttle":throttle,"hullTurn":turn,"turretTurn":turret,"firing":firing,"abilityActivated":ability_pressed,"dropMine":mine_pressed,"abilityTarget":requested_target}})
 	fire_pressed=false;ability_pressed=false;mine_pressed=false;requested_target=null
+
+static func forward(bearing: float) -> Vector2:
+	return Vector2(-sin(bearing),cos(bearing))
+
+func requested() -> Vector2:
+	var aim=aim_point(pointer)
+	return Vector2(aim.x-32,-aim.z-32)
+
+func traversing() -> bool:
+	return hud.bindings.down("turret_left") or hud.bindings.down("turret_right")
+
+func release_controls():
+	fire_pressed=false;mine_pressed=false;ability_pressed=false;requested_target=null
+	artillery_aim=false;suppress_fire=true;pointer_valid=false
+
+func toggle_map():
+	if pending or paused or frame.is_empty():return
+	map_open=not map_open
+	release_controls()
+	if map_open:
+		choice=int(variant.get_slice("/",1)) if not variant.is_empty() else 1
+		fx.suspend();ground_fx.suspend()
+	send_activity()
+
+func change_field(code: String):
+	redeploy(code,0 if code=="crossing" else 1,variant.get_slice("/",2),duel)
+
+func deploy(lane: int):
+	redeploy(region,lane,variant.get_slice("/",2),duel)
+
+func redeploy(code: String, lane: int, hull: String, combat: bool):
+	if variant.is_empty() or not solo or pending:return
+	var request="%s/%d/%s/%s"%[code,lane,hull,"duel" if combat else "range"]
+	pending=true;map_open=false
+	release_controls()
+	send_activity()
+	send({"type":"crossing","lessonAction":request})
+
+func extra_controls(event: InputEventKey) -> bool:
+	var k=event.physical_keycode
+	if hud.bindings.keys.values().has(k):return false
+	if not variant.is_empty() and solo:
+		var lane=int(variant.get_slice("/",1))
+		if k in [KEY_1,KEY_2,KEY_3]:
+			change_field(["river","canyon","crossing"][k-KEY_1]);return true
+		if map_open:
+			var count=field.sites[region].routes.size()
+			if k==KEY_UP:choice=posmod(choice-1,count)
+			if k==KEY_DOWN:choice=(choice+1)%count
+			if k in [KEY_ENTER,KEY_KP_ENTER]:deploy(choice)
+			return true
+		if k==KEY_N:deploy((lane+1)%field.sites[region].routes.size());return true
+		if k==KEY_R:deploy(lane);return true
+		if k==KEY_B:redeploy(region,lane,variant.get_slice("/",2),not duel);return true
+		if k==KEY_T:
+			var next={"scout":"vanguard","vanguard":"juggernaut","juggernaut":"scout"}
+			redeploy(region,lane,next[variant.get_slice("/",2)],duel);return true
+	if map_open:return false
+	match k:
+		KEY_F:sights.hud_hidden=not sights.hud_hidden
+		KEY_H,KEY_F1,KEY_P:hud.toggle_pause()
+		KEY_MINUS,KEY_KP_SUBTRACT:span=min(34,span+2)
+		KEY_EQUAL,KEY_PLUS,KEY_KP_ADD:span=max(15,span-2)
+		KEY_0:span=24
+		_:return false
+	return true
 
 func _input(event):
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
@@ -346,14 +435,18 @@ func _input(event):
 
 func _unhandled_input(event):
 	if remote_host_stalled and not (event is InputEventKey and event.physical_keycode==KEY_ESCAPE):return
+	if pending:return
 	if event is InputEventKey and event.pressed and not event.echo:
+		if map_open and event.physical_keycode==KEY_ESCAPE:toggle_map();return
+		if not paused and hud.bindings.event_is(event,"tactical_map"):toggle_map();return
+		if not paused and sights!=null and extra_controls(event):return
+		if map_open:return
 		if event.physical_keycode==KEY_ESCAPE:
 			if artillery_aim:cancel_artillery()
 			else:hud.toggle_pause()
 		elif event.physical_keycode==KEY_F3:hud.diagnostics.visible=not hud.diagnostics.visible
 		elif hud.bindings.event_is(event,"inspect") and not paused:
 			inspecting=not inspecting;artillery_aim=false;fire_pressed=false;ability_pressed=false;mine_pressed=false
-		elif hud.bindings.event_is(event,"tactical_map"):hud.show_map=not hud.show_map
 		elif hud.bindings.event_is(event,"ability") and not paused and not inspecting:
 			for state in frame.get("tanks",[]):
 				if int(state.playerIndex)==player and frame_logic.is_alive(state) and state.abilityCooldownTicksRemaining<=0:
@@ -366,12 +459,17 @@ func _unhandled_input(event):
 			if artillery_aim:confirm_artillery()
 			else:fire_pressed=true
 	if event is InputEventMouseButton and event.pressed and not paused:
+		if sights!=null and event.button_index==MOUSE_BUTTON_LEFT and sights.chart.click(self,event.position):
+			suppress_fire=true;return
+		if map_open:
+			if event.button_index==MOUSE_BUTTON_RIGHT:sights.chart.marker=Vector2.INF
+			return
 		if event.button_index==MOUSE_BUTTON_LEFT and not inspecting:
 			if artillery_aim:confirm_artillery()
 			else:fire_pressed=true
 		elif event.button_index==MOUSE_BUTTON_RIGHT:cancel_artillery()
-		elif event.button_index==MOUSE_BUTTON_WHEEL_UP:span=max(18,span-2)
-		elif event.button_index==MOUSE_BUTTON_WHEEL_DOWN:span=min(64,span+2)
+		elif event.button_index==MOUSE_BUTTON_WHEEL_UP:span=max(15,span-2)
+		elif event.button_index==MOUSE_BUTTON_WHEEL_DOWN:span=min(34,span+2)
 
 func report_training_lesson(action: String):
 	if hud.training_active:send({"type":"trainingLesson","lessonAction":action,"inputGeneration":input_generation})
@@ -388,7 +486,38 @@ func confirm_artillery():
 			requested_target={"x":ground.x,"y":-ground.z};ability_pressed=true;artillery_aim=false;suppress_fire=true;fire_pressed=false
 
 
+func reset_round():
+	for entity in tanks.values():
+		entity.node.hide()
+		field.paint_vehicle(int(entity.state.playerIndex),entity)
+		entity.node.queue_free()
+	for entity in objects.values():
+		entity.node.hide()
+		entity.node.queue_free()
+	tanks.clear();objects.clear();impacts.clear();pickup_events_seen.clear()
+	field.vehicles.clear()
+	hud.pickup_notice_until=0
+	sights.chart.marker=Vector2.INF
+	sights.hud_hidden=false
+	map_open=false
+	frame={};terrain=[];shot_continuity=false
+	fx.suspend();ground_fx.suspend()
+	for mark in ground_fx.tracks:
+		mark.life=0
+		mark.node.hide()
+	inspecting=false;artillery_aim=false;requested_target=null
+	mine_pressed=false;ability_pressed=false;fire_pressed=false;suppress_fire=true
+
 func consume(message: Dictionary):
+	var serial=int(message.get("studyRound",0))
+	if serial!=round_id:
+		if not message.has("terrain") or not message.has("fog"):return
+		round_id=serial
+		reset_round()
+		pending=false
+		variant=message.get("studyVariant","")
+		choice=int(variant.get_slice("/",1))
+		send_activity()
 	var first=frame.is_empty();player=int(message.localPlayer);solo=message.solo
 	var previous=frame
 	var snapshot_elapsed=now()-received_at
@@ -403,28 +532,56 @@ func consume(message: Dictionary):
 		if int(state.playerIndex)==player:training_class=state.tankClass
 	hud.update_training(message.get("training"),training_class)
 	if test_resume_sent and test_first_resume_tick<0:test_first_resume_tick=int(frame.tick)
-	var old_terrain=terrain;var old_mask=mask
+	if first:
+		region=REGIONS[message.map] if variant.is_empty() else variant.get_slice("/",0)
+		if region=="crossing":hud.map_name="THE CROSSING"
+
 	if message.has("terrain"):terrain=message.terrain
 	if message.has("fog"):
 		mask=Marshalls.base64_to_raw(message.fog)
 		if mask.size()==4096:fog_texture.update(Image.create_from_data(64,64,false,Image.FORMAT_R8,mask))
-	if first or message.has("terrain") or message.has("fog"):
-		for index in (assets.props.keys() if first else frame_logic.changed_cells(old_terrain,terrain,old_mask,mask)):
-			if assets.props.has(index):assets.props[index].visible=mask[index]<255 and terrain[index]==assets.original_terrain[index]
+	if first:
+		assets.original_terrain=terrain.duplicate()
+		assets.create_vegetation_mask()
+		field.load_field(region,terrain)
+	if message.has("terrain"):field.update_terrain(terrain)
+	if message.has("fog"):field.set_mask(mask)
+	if message.has("terrain"):sights.chart.refresh(self)
+	elif message.has("fog"):sights.chart.remember(mask)
+	guns=message.pillboxMemory
+	by_model.clear()
 	for model in tanks.values():model.node.hide()
 	for state in frame.tanks:
 		var id=int(state.id)
+		by_model[int(state.playerIndex)]=state
 		if not tanks.has(id):
-			var node=assets.make_tank(int(state.playerIndex),state.tankClass);add_child(node);node.position=point(state.position)
-			var protection=assets.ring(0.82,Color(0.25,0.75,0.95));protection.name="protection";protection.position.y=0.06;node.add_child(protection)
-			node.get_node("hull").rotation.y=state.bodyAngle;node.get_node("turret").rotation.y=state.turretAngle
-			var hull=node.get_node("hull");var turret=node.get_node("turret");var shoes=[]
-			for j in 52:shoes.append(hull.get_node("shoe_%d"%j))
-			tanks[id]={"node":node,"hull":hull,"turret":turret,"shoes":shoes,"state":state,"left":0.0,"right":0.0,"last_seen_tick":-2,"recoil":turret.get_node("recoil"),"recoil_age":1.0}
+			var vehicle=field.make_vehicle(int(state.playerIndex),MODELS[state.tankClass])
+			vehicle.node=vehicle.root
+			vehicle.recoil=vehicle.gun
+			vehicle.state=state
+			vehicle.last_seen_tick=-2
+			vehicle.recoil_age=1.0
+			add_child(vehicle.node)
+			var protection=equipment.ring(.884,Color("78cef2"))
+			protection.name="protection"
+			vehicle.node.add_child(protection)
+			vehicle.position=Vector2(state.position.x-32,state.position.y-32)
+			vehicle.hull_angle=state.bodyAngle
+			field.vehicles[int(state.playerIndex)]=vehicle
+			tanks[id]=vehicle
 		var model=tanks[id]
+		if first or model.last_seen_tick!=int(previous.get("tick",-1)) or not frame_logic.is_alive(model.state):
+			model.node.position=point(state.position,.018)
+			model.hull.rotation.y=state.bodyAngle
+			model.turret.rotation.y=state.turretAngle
+			model.recoil_age=1.0
+			model.damage=0.
+			ground_fx.last.erase(id)
+		elif state.health<model.state.health:
+			model.damage=.63
 		if not first and recoil_shot_started(model,state,int(previous.get("tick",-1)),int(frame.tick),snapshot_elapsed):
 			model.recoil_age=0.0
-			var a=state.turretAngle;fx.shot(point(state.position,0.72)+Vector3(-sin(a),0,-cos(a))*1.3,state.tankClass)
+			var a=state.turretAngle;fx.shot(point(state.position,0.72)+Vector3(-sin(a),0,-cos(a))*model.length,state.tankClass)
 		if int(state.playerIndex)==player and model.last_seen_tick==int(previous.get("tick",-1)) and int(model.state.reloadTicksRemaining)>0 and int(state.reloadTicksRemaining)==0 and state.health>0 and not first and focused and not paused:fx.reload_ready()
 		model.from_position=model.node.position;model.from_angle=model.hull.rotation.y
 		model.from_turret=model.turret.rotation.y;model.state=state;model.last_seen_tick=int(frame.tick)
@@ -432,6 +589,8 @@ func consume(message: Dictionary):
 		model.node.get_node("protection").visible=state.invulnerabilityTicksRemaining>0
 		# JSON numbers decode as floats; Swift's dictionary keys are integer strings.
 		hud.update_tank_indicator(state,player,frame.reloadProgressByPlayerIndex.get(str(int(state.playerIndex)),0))
+	for model in tanks.values():
+		if not model.node.visible:field.paint_vehicle(int(model.state.playerIndex),model)
 	shot_continuity=focused and not paused and not remote_host_stalled
 	if first:update_camera(0)
 	var active_objects={}
@@ -444,7 +603,10 @@ func consume(message: Dictionary):
 	for mine in frame.mines:
 		var key="mine%d"%int(mine.id);active_objects[key]=true
 		if not objects.has(key):
-			var n=assets.cylinder(0.19,0.09,Color(0.40,0.34,0.18));add_child(n);n.position=point(mine.position,0.06);objects[key]={"node":n}
+			objects[key]=equipment.mine()
+			add_child(objects[key].node)
+			objects[key].node.position=point(mine.position,.03)
+		equipment.arm(objects[key],int(mine.armTicksRemaining))
 	for pickup in frame.pickups:
 		var event=pickup.get("collection")
 		if event is Dictionary and int(event.playerIndex)==player:
@@ -457,9 +619,8 @@ func consume(message: Dictionary):
 		if not pickup.isActive:continue
 		var key="pickup%d"%int(pickup.id);active_objects[key]=true
 		if not objects.has(key):
-			var n=assets.models.pickup(pickup.type);add_child(n);n.position=point(pickup.position)
-			var tag=make_tag();tag.text=hud.pickup_guide.get(pickup.type,pickup.type.to_upper());tag.font_size=24;tag.pixel_size=0.0035;tag.position.y=0.85;n.add_child(tag)
-			objects[key]={"node":n,"pickup_tag":tag}
+			var n=equipment.cache(pickup.type);add_child(n);n.position=point(pickup.position)
+			objects[key]={"node":n}
 	for cloud in frame.smokeClouds:
 		var key="smoke%d"%int(cloud.id);active_objects[key]=true
 		if not objects.has(key):
@@ -478,19 +639,10 @@ func consume(message: Dictionary):
 	for pillbox in message.pillboxMemory:
 		var key="pillbox%d"%int(pillbox.id);active_objects[key]=true
 		if not objects.has(key):
-			var n=assets.pillbox();add_child(n);n.position=point(pillbox.position)
-			var tag=make_tag();tag.position.y=1.5;n.add_child(tag);objects[key]={"node":n,"tag":tag}
-		var n=objects[key].node;n.get_node("intact/turret").rotation.y=pillbox.turretAngle
-		n.get_node("intact").visible=pillbox.health>0
-		n.get_node("damaged").visible=pillbox.health<=0
-		var owner=int(pillbox.ownerPlayerIndex)
-		if objects[key].get("owner",-1)!=owner:
-			objects[key].owner=owner
-			var color=[Color(0.72,0.65,0.45),Color(0.28,0.49,0.90),Color(0.80,0.23,0.13),Color(0.40,0.59,0.17),Color(0.95,0.64,0.15)][owner]
-			n.get_node("ownership").material_override=assets.material({"color":[color.r,color.g,color.b,1]})
-		objects[key].tag.text="%s  %d"%["YOUR PILLBOX" if owner==player else ("NEUTRAL" if owner==0 else "P%d PILLBOX"%owner),pillbox.health]
-		objects[key].tag.modulate=Color(0.4,0.9,0.7) if owner==player else Color(1,0.8,0.55)
-		if pillbox.health<=0:objects[key].tag.text+=" · REBUILDING"
+			objects[key]=equipment.battery()
+			add_child(objects[key].node)
+			objects[key].node.position=point(pillbox.position)
+		equipment.aim(objects[key],pillbox)
 	for key in objects.keys():
 		if not active_objects.has(key):objects[key].node.queue_free();objects.erase(key)
 	var current_impacts={}
@@ -547,7 +699,7 @@ func test_step():
 	for screen in [Vector2(80,120),get_viewport().get_visible_rect().size*0.5,get_viewport().get_visible_rect().size-Vector2(100,150)]:
 		error=max(error,camera.unproject_position(aim_point(screen)).distance_to(screen))
 	var model=tanks[int(local.id)]
-	var forward=-model.node.get_node("turret").global_basis.z.normalized()
+	var forward=-model.turret.global_basis.z.normalized()
 	var alignment=rad_to_deg(acos(clampf(forward.dot(Vector3(0.6,0,-0.8)),-1,1)))
 	var result={"turret_alignment_degrees":alignment,"tick":frame.tick,"moved_tiles":point(local.position).distance_to(point(test_first.position)),"hull_rotation":abs(angle_difference(test_first.bodyAngle,local.bodyAngle)),"shell_or_impact_seen":test_seen_shell,"mine_used":test_mine,"paused_tick_unchanged":test_pause_tick==test_resume_tick and test_first_resume_tick-test_pause_tick<=2,"resumed_ticks":int(frame.tick)-test_resume_tick,"cursor_error_pixels":error,"terrain_count":terrain.size(),"explored_tiles":mask.count(0)+mask.count(174),"renderer":RenderingServer.get_current_rendering_method(),"headless":(DisplayServer.get_name()=="headless")}
 	result.merge({"reload_bar_emptied":test_reload_empty,"reload_bar_partial":test_reload_partial,"reload_bar_ready_again":test_reload_ready,"reload_bar_max_error":test_reload_bar_error})
@@ -560,6 +712,7 @@ func test_step():
 	var file=FileAccess.open(test_output,FileAccess.WRITE);file.store_string(JSON.stringify(result,"  "));file.close();leave()
 
 func leave():
+	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	send({"type":"leave"});RenderingServer.render_loop_enabled=true;get_tree().quit()
 
 func update_targeting(aim: Vector3):
@@ -589,6 +742,7 @@ func update_targeting(aim: Vector3):
 			text="ARTILLERY · CLICK TO CONFIRM · ESC CANCEL" if distance<=artillery_range else "ARTILLERY · OUT OF RANGE (%.0f TILES)"%artillery_range
 			color=Color(1,0.78,0.3) if distance<=artillery_range else Color(1,0.38,0.25)
 		elif inspecting:text="INSPECTING · %s RETURN TO TANK"%hud.bindings.title("inspect");color=Color(0.7,0.8,0.9)
+		elif not show_aim:text="CANNON READY" if state.reloadTicksRemaining<=0 else "RELOADING"
 		elif distance>cannon_range:text="OUT OF RANGE · %.1f / %.0f TILES"%[distance,cannon_range];color=Color(1,0.38,0.25)
 		elif angle>3:text="TRAVERSING · %.0f°"%angle;color=Color(1,0.78,0.3)
 		elif state.reloadTicksRemaining>0:text="RELOADING";color=Color(1,0.78,0.3)

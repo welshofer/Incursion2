@@ -3,7 +3,7 @@ extends Node3D
 const Valley = preload("res://valley.gd")
 const Link = preload("res://link.gd")
 const Sights = preload("res://sights.gd")
-const Effects = preload("res://effects.gd")
+const Effects = preload("res://range_effects.gd")
 
 var field := Valley.new()
 var link := Link.new()

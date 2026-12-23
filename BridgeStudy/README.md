@@ -1,6 +1,12 @@
 # The Crossing
 
-Select **The Crossing** in the Incursion 2 lobby for a local practice range or skirmish. The selected battlefield and heavy tank choice carry over. Both Scout and Vanguard start in the Vanguard. Press **Tab** to switch tanks.
+The main [Incursion 2 app](../README.md) now starts on this bridge. Its full
+matches use these models and shaders with three vehicles, capturable turrets,
+power-ups and mines. In that app **M** drops a mine, **Tab** opens the field
+map and **T** changes tanks during Free Drive.
+
+The instructions below cover the original two-vehicle study. Its controls and
+isolated simulation remain available for comparing the artwork.
 
 The standalone Apple silicon demo starts on the middle bridge in River Valley, facing a stationary Juggernaut. On macOS 15 or later, double-click **Play The Crossing.command** or the built **The Crossing.app**. It includes Godot. Blender is only needed to edit the models.
 
@@ -85,7 +91,20 @@ CROSSING_MODELS="$PWD/DerivedData/BridgeStudy/RebuiltModels" \
 
 When terrain, routes or scenery change, run `bash BridgeStudy/refresh-charts.sh` in a graphical session. It builds the isolated host, writes the authoritative grid fixtures, renders a north-up view of each battlefield without vehicles or destructible cover, then bundles the charts. The app adds remembered cover and visible tanks live.
 
-The scripts also run under the official Blender Python module. The local environment used here has Python 3.11, `bpy==4.5.3` and `numpy==1.26.4`. Its interpreter is `Benchmarks/.tools/bridge-art/env/bin/python`. It can run either Python file directly. `CROSSING_BLEND` selects an alternate saved source, and `CROSSING_MODELS` selects the output directory.
+The main game's Scout, mine, rotating turret and supply case are in
+`Models/Field Equipment.blend`. To regenerate those four exports from the
+original authoring code in a separate directory, use the same output variable.
+
+```bash
+CROSSING_MODELS="$PWD/DerivedData/BridgeStudy/RebuiltModels" \
+  blender --background --factory-startup --python-exit-code 1 --python BridgeStudy/Art/combat.py
+```
+
+After installing revised vehicle GLBs in `BridgeStudy/Models`, refresh the
+[main game's lobby portraits](../GodotGame/README.md#new-player-features-and-authored-content).
+The icon source is `BridgeStudy/Art/icon.py`.
+
+The scripts also run under the official Blender Python module. The local environment used here has Python 3.11, `bpy==4.5.3` and `numpy==1.26.4`. Its interpreter is `Benchmarks/.tools/bridge-art/env/bin/python`. It can run the authoring scripts directly. `CROSSING_BLEND` selects an alternate saved source, and `CROSSING_MODELS` selects the output directory.
 
 ## Boundaries
 
@@ -94,3 +113,18 @@ The scripts also run under the official Blender Python module. The local environ
 - In the study, cover has 22 health and a shell's wall damage radius is 0.76 tiles. The shell stops at the tile boundary and wall damage is measured from the tile center. The stock 0.40 radius falls short on a direct edge hit. A square hit from the heavy breaks a bale on the second shot. These overrides live in `../Sources/Game/Crossing.swift`.
 - The environment, vehicles and shaders were created for this study. The terrain and armor atlases and synthesized audio are existing Incursion 2 assets. The reference image is not used in the runtime.
 - The standalone app is ad hoc signed. The Crossing is solo in both builds. Game Center multiplayer runs through **Play With Friends** in the signed Incursion 2 app.
+
+## Match equipment and lobby artwork
+
+The editable **Field Equipment.blend** contains the Scout, turret, destroyed
+emplacement, mine and supply case with six relief badges. The transforms in
+the Blender sheet spread parts apart for editing. Run the following scripts
+with Blender 4.5's Python from the repository root to regenerate the original
+models, render the three lobby portraits from their GLBs, or photograph the
+Vanguard on the bridge for the app icon.
+
+```sh
+Benchmarks/.tools/bridge-art/env/bin/python BridgeStudy/Art/combat.py
+Benchmarks/.tools/bridge-art/env/bin/python BridgeStudy/Art/portraits.py
+Benchmarks/.tools/bridge-art/env/bin/python BridgeStudy/Art/icon.py
+```

@@ -2,6 +2,7 @@ extends Control
 # HUD-only navigation hints. Inputs contain camera orientation and a public range
 # starting point, never a target tank, enemy position or private snapshot data.
 var training_map=JSON.parse_string(FileAccess.get_file_as_string("res://maps/training_ground.json"))
+var compass=true
 var north=Vector2.UP
 var east=Vector2.RIGHT
 var lane=PackedVector2Array()
@@ -28,6 +29,7 @@ func _draw():
 	var font=ThemeDB.fallback_font
 	var center=Vector2(size.x-78,78)
 	for axis in [[north,"N",Color(0.83,0.91,0.94)],[east,"E",Color(1,0.8,0.35)]]:
+		if not compass:break
 		arrow(center,center+axis[0]*30,axis[2])
 		draw_string(font,center+axis[0]*45+Vector2(-4,5),axis[1],HORIZONTAL_ALIGNMENT_LEFT,-1,14,axis[2])
 	if lane.size()==2:

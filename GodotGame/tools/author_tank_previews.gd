@@ -1,6 +1,6 @@
 extends SceneTree
 # Run with Forward+/Metal after author_models.gd; never with --headless.
-const OUTPUT="res://../Resources/Sprites/TankArena/Previews"
+const OUTPUT="res://../DerivedData/LegacyPreviews"
 const CLASSES=["light","medium","heavy"]
 const SIZE=Vector2i(512,312)
 func _initialize():call_deferred("run")

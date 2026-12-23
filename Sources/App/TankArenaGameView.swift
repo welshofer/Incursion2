@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct TankArenaGameView: View {
-    @State private var lobby = TankArenaLobbyState()
+    @State private var lobby = TankArenaLobbyState.opening()
 
     var body: some View {
         Group {

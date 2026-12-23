@@ -4,8 +4,9 @@ import SwiftUI
 struct Incursion2App: App {
     @NSApplicationDelegateAdaptor(IncursionAppDelegate.self) private var appDelegate
     var body: some Scene {
-        Window("Incursion 2", id: "main") {
-            if ProcessInfo.processInfo.arguments.contains("--playable-benchmark") {
+        Window("Incursion 2 · The Crossing", id: "main") {
+            if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil ||
+               ProcessInfo.processInfo.arguments.contains("--playable-benchmark") {
                 Color.clear.frame(width: 1, height: 1)
             } else if ProcessInfo.processInfo.arguments.contains("--benchmark") {
                 BattlefieldBenchmarkView()

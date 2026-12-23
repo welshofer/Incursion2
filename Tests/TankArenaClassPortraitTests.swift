@@ -5,7 +5,7 @@ import XCTest
 
 final class TankArenaClassPortraitTests: XCTestCase {
     private struct Manifest: Decodable {
-        struct Portrait: Decodable { let sha256: String }
+        struct Portrait: Decodable { let sha256: String; let model: String }
         let inputs: [String: String]
         let portraits: [String: Portrait]
     }
@@ -15,13 +15,15 @@ final class TankArenaClassPortraitTests: XCTestCase {
         let previews = resources.appendingPathComponent("TankArena/Previews")
         let manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: previews.appendingPathComponent("manifest.json")))
         XCTAssertEqual(Set(manifest.portraits.keys), Set(TankClass.allCases.map(\.rawValue)))
-        XCTAssertNotNil(manifest.inputs["assets/armor-surface-atlas-v1.png.import"],
-                        "Preview freshness must include texture compression, color and mipmap import settings")
+        let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let models = ["light": "scout.glb", "medium": "vanguard.glb", "heavy": "juggernaut.glb"]
         for (path, expected) in manifest.inputs {
-            let data = try Data(contentsOf: resources.appendingPathComponent("GodotGame").appendingPathComponent(path))
-            XCTAssertEqual(Self.digest(data), expected, "Stale class previews after changing \(path). Run Scripts/author-tank-assets.sh.")
+            let data = try Data(contentsOf: source.appendingPathComponent(path))
+            XCTAssertEqual(Self.digest(data), expected, "Stale lobby art. Run BridgeStudy/Art/portraits.py with Blender.")
         }
         for (tankClass, preview) in manifest.portraits {
+            XCTAssertEqual(preview.model, models[tankClass])
+            XCTAssertNotNil(manifest.inputs["BridgeStudy/Models/" + preview.model])
             let data = try Data(contentsOf: previews.appendingPathComponent(tankClass + ".png"))
             XCTAssertEqual(Self.digest(data), preview.sha256, "Preview image differs from its generation manifest")
         }

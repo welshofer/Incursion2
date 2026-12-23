@@ -1,7 +1,7 @@
 # Incursion 2 playable Godot battlefield
 
 This is the active match renderer. `Benchmarks/Godot` is a separate stress fixture.
-The native SwiftUI lobby opens this project in a bundled helper window. There is
+The native SwiftUI host opens River Valley in a bundled helper window. There is
 one authoritative Swift match and no RealityKit scene in the normal match path.
 
 ## Runtime setup
@@ -26,8 +26,9 @@ Local unsigned builds use an ad-hoc helper signature.
 
 In TestFlight the helper is `Contents/MacOS/IncursionBattlefield`. It inherits
 the app sandbox and opens `Contents/Resources/IncursionBattlefield.pck`.
-`launch.gd` enters the stock battlefield by default. For **The Crossing** it
-mounts the fixed sibling `Crossing.pck` before loading the scene. The release
+Every play mode mounts the sibling Crossing.pck before loading battlefield.tscn.
+Missing field assets stop the launch. The pack mount preserves the main game's
+scripts, including the match sound and effects pools. The release
 runtime disables the editor's command-line project path overrides.
 
 Development builds use the official editor runtime. For a release-template/PCK
@@ -49,18 +50,19 @@ notices. Game Center multiplayer uses the TestFlight/App Store distribution path
   pillbox state. The same native fog model is used for solo and online clients.
 - `battlefield.gd`: mouse/keyboard input at 30 Hz, interpolation of 15 Hz snapshots,
   camera ray/aim conversion, scene lifetime and objective/effect presentation.
-  The fixed camera uses a 35-degree elevation and 45-degree azimuth. Default
-  horizontal span is 36 tiles; scroll range is 18–64. No dynamic resolution scaling.
-- `scene_assets.gd`: imports the terrain fixture and replaces its prototype props
-  with shared meshes from `battlefield_models.gd`: beveled armor, detailed tracked
-  chassis, irregular stone, masonry, leafy trees and marked supply cases. The
-  material atlas derives its palette from the splash artwork; its exact generation
-  prompt is saved beside `assets/battlefield-materials-v1.png`.
-  Static placement matches `Incursion2Battlefield.generate()`; update the
-  asset fixture if the map layout changes. Unknown props remain hidden and changed
-  terrain only replaces remembered scenery after it is seen again.
-- `terrain.gdshader`: current/explored fog shading directly on opaque terrain/props.
-  There are no thousands of transparent fog tiles.
+  The camera uses 47 degrees of elevation, a 27-degree bearing and a 24-tile
+  initial horizontal span. Scroll to zoom from 15 to 34 tiles.
+- The shared Valley and Fields scripts under [BridgeStudy/Godot](../BridgeStudy/Godot)
+  build the landscape from Swift's remembered grid. The same trees, quays,
+  water, landmarks, articulated Blender tanks and screen-space mist appear in
+  Free Drive, bot battles, training and Game Center matches. The smaller range
+  uses its original bridge model.
+- The field equipment script displays the rotating turret and wreck, ownership
+  rings, six supply badges and a primer that changes color when a mine arms.
+  The simulation decides visibility, capture, collection and detonation.
+- The older scene fixtures and baked tank models are retained for reference
+  tests. Active layout changes belong in the Swift Crossing implementation
+  and its two JSON inputs in BridgeStudy/Art.
 - `effects.gd`: bounded reusable GPU particle and positional audio pools. Ability
   smoke uses continuous GPU emitters; radar and artillery have terrain rings.
   The listener follows the local tank at ground level rather than the elevated
@@ -71,13 +73,11 @@ notices. Game Center multiplayer uses the TestFlight/App Store distribution path
   Engine rumble has its own persistent volume control and stops on pause/focus loss.
   `engine.wav` and `pickup.wav` are synthesized locally from tones, with no external
   recorded samples.
-- `hud.gd`: health followed by cannon readiness, ability/mine counts, scores, timer,
-  tactical map and persistent local settings. Floating health bars follow visible
-  tanks; your cannon readiness sits directly below your health. Both tracks have
-  the same width, share a left edge and fill left to right, with a constant screen
-  size across camera zooms. Supply labels explain benefits; authoritative collection
-  records drive pickup messages and sounds. Active protection/speed/firepower have
-  countdowns. F3 toggles rendering/input diagnostics.
+- The native match HUD settings and training feedback feed the compact
+  instruments in [match_sights.gd](../BridgeStudy/Godot/match_sights.gd).
+  The brass dot follows the gun while it traverses. Tab opens the field chart.
+  Esc opens the pause menu, with the lobby action at the top. On a live network
+  match, opening a menu idles local controls while the host keeps simulating.
 
 The bridge limits input messages and keeps at most one snapshot send in flight.
 Disconnecting or leaving stops the session and child; a child that loses its native
@@ -163,33 +163,22 @@ Open Escape for rebindable controls and independent HUD sizing. C toggles battle
 inspection by default; pan with drive/turn keys, return with C. Inspection neither
 moves/fires the tank nor moves its audio listener. Explored fog remains in effect.
 
-Authored class models are under `assets/models`. Regenerate models and their native
-lobby portraits together from the repository root:
+The game loads the Scout, Vanguard and Juggernaut from the shared
+[Blender models](../BridgeStudy/Models). The mine, supply case and rotating
+battery come from the same directory. See the [art workflow](../BridgeStudy/README.md)
+for the Blender sources and Python environment. To rebuild the native portraits
+after a vehicle edit, run this from the repository root.
 
 ```sh
-GODOT_EXECUTABLE="/absolute/path/to/Godot.app/Contents/MacOS/Godot" \
-  Scripts/author-tank-assets.sh
+Benchmarks/.tools/bridge-art/env/bin/python BridgeStudy/Art/portraits.py
 ```
 
-The pipeline imports assets, runs `tools/author_models.gd` headlessly, then runs
-`tools/author_tank_previews.gd` with a real Forward+/Metal context. Preview export
-requires a graphical macOS session; it must not use `--headless`. To refresh only
-portraits after a material change without rebaking geometry:
+The script imports the three playable GLBs and renders transparent 512 × 312
+portraits into `Resources/Sprites/TankArena/Previews`. Commit those PNGs and
+their hash manifest together. The native tests check their source hashes, sizes,
+alpha, framing and cache reuse. `Scripts/author-tank-assets.sh` also rebuilds
+the older Godot models used in the benchmark and reference tests.
 
-```sh
-"/absolute/path/to/Godot.app/Contents/MacOS/Godot" --path GodotGame --rendering-driver metal \
-  --script "$PWD/GodotGame/tools/author_tank_previews.gd"
-```
-
-The three 512 × 312 transparent PNGs in `Resources/Sprites/TankArena/Previews`
-photograph the actual baked tanks with one orthographic camera, blue team paint,
-the battlefield lighting and resting treads. The shared camera preserves physical
-class size differences and keeps the full barrel in frame. Native class cards use
-these cached images at 104 points high with no additional screen rotation or live
-3D renderer. Export also writes input/image hashes to `manifest.json`;
-`TankArenaClassPortraitTests` rejects stale portraits after model/material changes
-and checks the packaged image sizes, transparency, framing and cache reuse. Commit
-the updated previews and manifest whenever regenerating tank assets.
 Shared layouts are regenerated by `Scripts/author-maps.py`. Terrain material maps
 and the explosion flipbook have original generation prompts alongside them.
 `Scripts/author-audio.py` regenerates original class/impact/reload/diesel/track audio.

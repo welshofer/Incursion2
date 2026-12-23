@@ -13,25 +13,42 @@ The invitation-only beta is listed as **Incursion 2 – The Crossing** in
 on your Mac, install the game and look for **Incursion 2** in Applications.
 You can also [build from this source](#build-and-play).
 
-| In the lobby | What you can play |
-| --- | --- |
-| The Crossing | Solo practice or a skirmish on the new maps |
-| Deploy Solo | Full matches against bots, including objectives and abilities |
-| Training Range | Guided lessons with stationary targets |
-| Play With Friends | Game Center multiplayer in the signed build |
-
 ## Play The Crossing
 
-Choose **The Crossing** in the Mac lobby to explore the new 3D battlefields solo.
-Press **1** for River Valley, **2** for Canyon Pass or **3** for the original range.
-Use **M** to mark a route or change your starting point, **Tab** to switch tanks,
-and **B** to face bots. The Vanguard reloads in 7.5 seconds and the Juggernaut in 10.
+Build 4 opens directly at the center bridge in River Valley. You're driving the
+blue Vanguard. Move with **W / S**, steer with **A / D**, aim the turret with
+the mouse and click to fire. Target tanks hold their positions in Free Drive.
+Neutral turrets guard the approaches and will fire if they see you. Press
+**B** to start a live battle with bots, or press **Esc** and choose
+**Lobby / Friends** to set up a match.
 
-![A Juggernaut skirmish on the Canyon Pass railway.](Docs/Playtest/Canyon-Pass.png)
+| In Free Drive or its skirmish | Action |
+| --- | --- |
+| 1 / 2 / 3 | River Valley, Canyon Pass, original bridge range |
+| Tab | Open the field map, place a waypoint or choose a starting route |
+| N | Next route |
+| T | Change tank |
+| B | Start a battle or return to Free Drive |
+| R | Restart the round |
+| F | Hide or show instruments |
 
-The [standalone demo and editable Blender models](BridgeStudy/README.md) are also
-available separately. On an Apple silicon Mac with the tools below installed, run
-`bash BridgeStudy/build.sh` and open `BridgeStudy/Play The Crossing.command`.
+Changing the tank, route, field or battle mode starts a fresh round.
+In full matches the map lets you set a waypoint while the host controls the battlefield.
+
+| In the lobby | What you can play |
+| --- | --- |
+| Play Solo | A scored match against bots |
+| Play With Friends | Game Center multiplayer in the signed build |
+| Free Drive | Practice, change routes or press B for a skirmish |
+| Training | Guided lessons with stationary targets |
+
+The Scout reloads in **5 seconds**, the Vanguard in **7.5** and the Juggernaut
+in **10**. Their special abilities are smoke, radar and artillery respectively.
+
+![A Scout approaching the central quarry road in Canyon Pass.](Docs/Playtest/Canyon-Pass.png)
+
+The [Blender sources and standalone study](BridgeStudy/README.md) are available
+separately. Use the Incursion2 scheme for the complete game.
 
 ## Current battlefield
 
@@ -40,7 +57,7 @@ available separately. On an Apple silicon Mac with the tools below installed, ru
 - Angled camera follows the player and supports scrolling to zoom.
 - 64 × 64 River Valley and Canyon Pass battlefields, with short (10 kills / 12 minutes)
   or strategic (50 kills / 30 minutes) rounds. Spawn areas stay outside pillbox range.
-- Existing slow tank handling, class reloads, bots, mines, smoke, radar, artillery,
+- Deliberate tank handling, class reloads, bots, mines, smoke, radar, artillery,
   capture rules, positional audio, and health/reload HUD.
 - Unexplored terrain stays black. Explored terrain is remembered and dimmed when
   out of sight; enemies and new changes require current visibility.
@@ -50,8 +67,8 @@ water, tread effects and layered tank audio. Cached lobby portraits show the act
 3D class models. Training includes six core actions plus class-specific ability
 practice with stationary, non-firing targets.
 The native SwiftUI lobby now launches an actual Godot match window. Swift keeps
-the combat and Game Center authority; Godot owns presentation and input. Rendering
-and audio suspend when the battlefield loses focus. Solo also pauses; an online
+combat and Game Center authority. Godot owns presentation and input. Rendering
+and audio suspend when the battlefield loses focus. Solo also pauses. An online
 host continues simulation and networking. Shells stop at solid cover without
 ricocheting, including fast shots and barrels adjacent to walls.
 
@@ -79,7 +96,7 @@ xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 \
 
 Open `Incursion2.xcodeproj` in Xcode and run the Incursion2 scheme, or
 launch `DerivedData/Local/Build/Products/Debug/Incursion2.app`.
-Choose **Deploy Solo** to play against bots, or **Training Range** to practice.
+Press **B** to play against bots. **Esc → Lobby / Friends** opens match setup.
 
 Development builds bundle the Godot editor runtime. The
 [TestFlight build](Distribution/README.md#sign-for-testflight) uses the Godot
@@ -94,15 +111,28 @@ the remaining two-Mac multiplayer checks.
 | Mouse / arrow keys | Aim turret |
 | Click / Space | Fire |
 | E | Smoke (light), radar (medium), artillery (heavy) |
-| M | Drop a mine; three per life |
+| M | Drop a mine behind the hull. Start with three per life. |
 | Scroll | Zoom camera |
-| Tab | Show/hide tactical map |
+| Tab | Field map and waypoints |
+| C | Inspect the battlefield or return to the tank |
 | Esc | Pause/settings |
 | F3 | Rendering/input diagnostics |
 
-Capture a pillbox by reducing its health to zero; the player landing the final hit
-takes ownership and it rebuilds after five seconds. Mines arm shortly after
-placement and can damage their owner.
+## Holding a crossing
+
+Each large map has four neutral gun turrets, also called pillboxes. The player
+who lands the last hit captures the gun. It takes five seconds to rebuild.
+Once it's back, it shoots at enemies in sight and credits the owner for hits.
+Trees can conceal an approach. Training lets you practice capture without return fire.
+
+![A captured turret turns toward the opposing Juggernaut during a staged River Valley test.](Docs/Playtest/Turret.png)
+
+Press **M** to lay a mine behind you. Only you can see it. After a third of a second
+it can hurt any tank, including yours. Untriggered mines expire after 30 seconds.
+
+Drive over supply cases for health, a shield, a speed boost, ammunition to shorten
+an active reload, extra firepower or an area blast. Each large battlefield has
+two locations for each of the six power-ups.
 
 ## Validation and multiplayer
 

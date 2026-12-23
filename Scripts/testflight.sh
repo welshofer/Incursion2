@@ -56,7 +56,7 @@ if (info.get("CFBundleIdentifier") != "com.welshofer.incursion2" or
     info.get("IncursionGameCenterEnabled") is not True):
     raise SystemExit("Incorrect TestFlight identity or channel")
 resources = contents / "Resources"
-for item in ("AppIcon.icns", "IncursionBattlefield.pck", "Crossing.pck",
+for item in ("AppIcon.icns", "crossing.png", "IncursionBattlefield.pck", "Crossing.pck",
              "GodotGame/layout.json", "GodotGame/fields.json", "GodotLicenses/GODOT_LICENSE.txt"):
     if not (resources / item).stat().st_size:
         raise SystemExit(f"Empty asset: {item}")

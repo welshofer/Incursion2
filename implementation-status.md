@@ -5,27 +5,27 @@ the older implementation plans below are historical records.
 
 ## Mac beta · 0.1.0
 
-- **Incursion 2 – The Crossing** is registered in App Store Connect. Xcode
-  uploaded builds 1 through 3 with the Mac App Store profile. Apple validated the
-  initial upload and confirmed Game Center, app sandboxing, the renderer's
-  inherited sandbox, Intel and Apple silicon, and macOS 15 as the minimum.
-  [TestFlight](https://appstoreconnect.apple.com/apps/6851025782/testflight/macos)
-  shows live processing and group status. See the [archive and upload
-  procedure](Distribution/README.md#sign-for-testflight) for the Godot dSYM warning.
-- The signed app authenticated with Game Center on one Mac. Both renderer
-  paths connected to the Swift host. Stopping the test renderer returned the
-  player to a recoverable screen with a working route back to the lobby.
-- **The Crossing** is a solo choice alongside the regular match, multiplayer
-  and training modes. The standalone graphical test completed 14 deployments,
-  all routes, both tanks, damage, reload, pause, map markers and a duel.
-  The archive's game packs were also rendered with a local capture host.
-- Build 2 keeps the standard match HUD clear of the player's tank in a small
-  Retina window. The HUD suite exercised 216 layout checks.
-- Build 3 keeps all four play buttons visible in one row. The lobby can scroll
-  when there are long messages or results. All four buttons were visible at
-  five window sizes from 1000 × 668 to 1600 × 990 and in the signed app.
-  A clean source snapshot passed 121 native tests, 16 Godot suites and
-  8 Python tests. The simulation rules fingerprint matched build 1.
+- **Build 4 opens at the River Valley bridge.** The Swift app puts the player
+  in a Vanguard on launch. B starts a bot battle. Esc opens the route back to
+  Lobby / Friends for scored rounds, Game Center and Training. All those modes
+  use The Crossing's Blender artwork, shaders and camera.
+- Both 64 × 64 maps have four capturable turrets and twelve supply cases. The
+  small bridge has two guns and six cases. Free Drive keeps target tanks
+  stationary while its turrets defend their positions. Training holds fire.
+  Class reload times remain 5, 7.5 and 10 seconds.
+- Full-health turret tests on both large maps in Free Drive and battle verified
+  return fire, capture with four Juggernaut shots, a 150-tick rebuild and a hit
+  credited to the new owner. The tests also checked forest concealment, shield
+  collection, mine arming, owner-only visibility and detonation on an opponent.
+- The local verification run passed 127 native tests, 16 standalone Godot suites
+  and eight Python tests. The native tests also run the field equipment and
+  input checks in the bundled Godot runtime. A separate signed two-Mac match is
+  still outstanding.
+- [TestFlight](https://appstoreconnect.apple.com/apps/6851025782/testflight/macos)
+  shows live processing and group status for **Incursion 2 – The Crossing**.
+  The [archive and upload procedure](Distribution/README.md#sign-for-testflight)
+  describes the universal release, its sandbox and the Godot symbol warning.
+  Builds 1–3 preceded the direct launch and shared match artwork.
 
 ## Delivered implementation
 

@@ -1,51 +1,30 @@
 {
-	"background": "transparent",
-	"camera_span": 2.09999990463257,
-	"inputs": {
-		"assets/armor-surface-atlas-v1.png": "78509b05efd14f59d937f74802a0d6de52ce18853b461f0fa29e4e406415a364",
-		"assets/armor-surface-atlas-v1.png.import": "29361987278eafbdb5d8e4e476f3dc8892baa236c7d72f7d2f8fd01ad25ef996",
-		"assets/models/heavy.scn": "1817f49e765f311bfec26d4c5acd7950d2d9adbb5513ccb8ddb5c16d6b5fa799",
-		"assets/models/light.scn": "eb3ab98f6432d052bae313d3e7d48514dbbb216d55d8366c431de3103e28d342",
-		"assets/models/medium.scn": "fdbe290a6a02addbf2445273ffd4a6db6bec31c39426fe81ed3862c9743ec476",
-		"battlefield_models.gd": "fb722e757bbe5458ca2eca146e2b473f44edf8067e9ce3cd7dcd7b525d96c37f",
-		"scene_assets.gd": "84c7d668798ff573e81f862da68b749d1a676f24d3073e05f7c0b6fe3889e920",
-		"terrain.gdshader": "975d49147f21b6a8b496067d3d3e182edd5c26c1c98bd19bf274f7a79b3d21cc",
-		"tools/author_tank_previews.gd": "fbd307c385661d2d43f762f8bef1ab9e977f7d036afc1cac10e182bbb82db11d"
-	},
-	"portraits": {
-		"heavy": {
-			"occupied_pixels": [
-				77,
-				24,
-				320,
-				248
-			],
-			"sha256": "c06684a549b571402faa3dcb452c948d487ffa528767829791c03f31de138ba0"
-		},
-		"light": {
-			"occupied_pixels": [
-				115,
-				40,
-				243,
-				215
-			],
-			"sha256": "8222296d1d92cbdc246d7340dbd5b03ce51b8bd406d52afeac50f8d21b0c96d4"
-		},
-		"medium": {
-			"occupied_pixels": [
-				102,
-				39,
-				269,
-				222
-			],
-			"sha256": "5211f020ff5d90aee760eae343a6e3dfa5cd496f05b4baf6df28cefbae521876"
-		}
-	},
-	"renderer": "forward_plus",
-	"size": [
-		512,
-		312
-	],
-	"team": 1,
-	"version": 1
+  "background": "transparent",
+  "inputs": {
+    "BridgeStudy/Art/portraits.py": "26a3083ec38efc8bda33e4f5e4247ecebc6e71e158eb9303c7ea5298d5d29f1e",
+    "BridgeStudy/Models/juggernaut.glb": "b9dab4b29c7c92804b182f75f71e31741dae0fb2c876122616bf00d41e91063e",
+    "BridgeStudy/Models/scout.glb": "a745dfb6afdc0ca298921667aabbf5579cc9de8477f60bd5b2185c322a6851b8",
+    "BridgeStudy/Models/vanguard.glb": "251a0e745d53b94ce9d7beb0b38906dd063fbea3ee06b7eec3b238599200b7e4"
+  },
+  "portraits": {
+    "heavy": {
+      "model": "juggernaut.glb",
+      "sha256": "854a044cc081248638d39f508ea0904cf36d628eba19a5cfa1b7df19433f2cb6"
+    },
+    "light": {
+      "model": "scout.glb",
+      "sha256": "86d561caae3914ec367ca2d36ee836ce2f22948c5e7f7f2ee91c95fd2576a243"
+    },
+    "medium": {
+      "model": "vanguard.glb",
+      "sha256": "0581f81686f32f096ad313e7d7d7e3c2966c2714b5a09cdada8886f851368193"
+    }
+  },
+  "renderer": "Blender Cycles",
+  "size": [
+    512,
+    312
+  ],
+  "team": 1,
+  "version": 2
 }

@@ -7,7 +7,7 @@ uniform bool open_water=false;
 uniform bool still_water=false;
 varying vec2 p;
 void vertex() {
-    p=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;
+    p=(mat3(MODEL_MATRIX)*VERTEX).xz;
 }
 void fragment() {
     float time=TIME*(still_water?.193:.53);

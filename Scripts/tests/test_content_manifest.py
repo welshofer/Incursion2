@@ -37,7 +37,9 @@ class ContentFreshnessTests(unittest.TestCase):
                 with self.subTest(name=name):
                     path = root / name
                     path.write_text("changed")
-                    self.assertEqual(build_manifest(root)["rulesHash"], original["rulesHash"])
+                    changes_rules = name in ("Sources/Game/Crossing.swift", "BridgeStudy/Art/layout.json",
+                                             "BridgeStudy/Art/fields.json")
+                    self.assertEqual(build_manifest(root)["rulesHash"] != original["rulesHash"], changes_rules)
                     with self.assertRaisesRegex(ValueError, "stale"):
                         validate_content(root, app)
                     path.write_text("original")

@@ -8,6 +8,7 @@ final class TankArenaMatchDriver {
     let isSolo: Bool
     private let isRemoteClient: Bool
     private let clock: () -> Double
+    private let battleLength: TankArenaBattleLength
     private var lastAuthoritativeTime: Double?
     private(set) var remoteHostStalled = false
     private(set) var inputGeneration = 0
@@ -41,6 +42,7 @@ final class TankArenaMatchDriver {
          battleLength: TankArenaBattleLength = .short,
          clock: @escaping () -> Double = { CACurrentMediaTime() }) throws {
         self.clock = clock
+        self.battleLength = battleLength
         mapSelection = map
         let config = map.config(battleLength: battleLength)
         matchRules = config.rules
@@ -52,10 +54,12 @@ final class TankArenaMatchDriver {
         }
         if !isRemoteClient {
             let humans: Set<Int> = map.isTraining ? [1, 2, 3, 4] : (humanPlayerIndices ?? [1])
+            let defaults: [Int: TankClass] = [1: .medium, 2: .heavy, 3: .light, 4: .medium]
+            let classes = defaults.merging(classSelections ?? [:]) { _, selected in selected }
             simulation = try TankArenaSimulation(config: config,
                 humanPlayerCount: humans.count, arenaWidthTiles: 64, arenaHeightTiles: 64,
                 randomSeed: randomSeed, humanPlayerIndices: humans,
-                classSelections: classSelections, battlefield: try map.makeMap(), trainingMode: map.isTraining)
+                classSelections: classes, battlefield: try map.makeMap(), trainingMode: map.isTraining)
             latest = simulation?.playerSnapshot(forPlayerIndex: localPlayerIndex)
         }
         wireNetwork()
@@ -239,7 +243,7 @@ final class TankArenaMatchDriver {
                 guard let self, var base = clientBase, d.tick > (latest?.tick ?? -1) else { return }
                 for change in d.terrainChanges where base.terrain.indices.contains(change.tileIndex) { base.terrain[change.tileIndex] = change.tileType }
                 base.tick = d.tick; base.elapsedSeconds = d.elapsedSeconds
-                base.matchTimerSeconds = max(0, Double(mapSelection.config.rules.timeLimitSeconds) - d.elapsedSeconds)
+                base.matchTimerSeconds = max(0, Double(matchRules.timeLimitSeconds) - d.elapsedSeconds)
                 base.scores = d.scores; base.tanks = d.tanks; base.projectiles = d.projectiles
                 base.impacts = d.impacts; base.pickups = d.pickups; base.mines = d.mines
                 base.winnerPlayerIndex = d.winnerPlayerIndex; base.damageEvents = d.damageEvents
@@ -260,10 +264,10 @@ extension TankArenaMatchDriver {
     func stageCrossing(_ deployment: Crossing.Deployment) throws {
         guard isSolo else { throw CocoaError(.featureUnsupported) }
         let sim = try Crossing.read().simulation(heavy: deployment.heavy, duel: deployment.duel,
-            field: deployment.field, lane: deployment.lane)
+            field: deployment.field, lane: deployment.lane, scout: deployment.scout,
+            equipped: Bundle.main.bundleIdentifier != "com.welshofer.incursion2.crossing", battleLength: battleLength)
         mapSelection = deployment.field.base
-        matchRules = mapSelection.config.rules
-        matchRules.maxPlayers = deployment.field.playerCount
+        matchRules = sim.matchRules
         clearInput()
         accumulator = 0
         lastTime = nil
