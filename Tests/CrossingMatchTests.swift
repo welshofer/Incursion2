@@ -231,6 +231,127 @@ final class CrossingMatchTests: XCTestCase {
     }
 }
 
+// Exercise the actual objectives with two drivers and the same restricted packets
+// used by the Game Center host. No live Game Center account is needed for these tests.
+extension CrossingMatchTests {
+    private func fieldMatch(_ field: Crossing.Field) throws -> TankArenaSimulation {
+        let map = try Crossing.read().battlefield(for: field, lane: field.center)
+        var config = field.base.config
+        config.rules.maxPlayers = field.playerCount
+        config.pillbox.count = map.pillboxSpawnPoints.count
+        config.pickups.spawnPointCount = map.pickupSpawnPoints.count
+        return try TankArenaSimulation(config: config, humanPlayerCount: field.playerCount,
+            arenaWidthTiles: map.width, arenaHeightTiles: map.height,
+            humanPlayerIndices: Set(1...field.playerCount),
+            classSelections: [1: .heavy, 2: .heavy, 3: .medium, 4: .light], battlefield: map)
+    }
+
+    private func roundTrip<T: Codable>(_ value: T, as type: TankArenaMessageType) throws -> T {
+        let packet = try XCTUnwrap(TankArenaMessageSerializer.encode(value, type: type))
+        let decoded = try XCTUnwrap(TankArenaMessageSerializer.decode(data: packet))
+        return try XCTUnwrap(TankArenaMessageSerializer.decodePayload(T.self, from: decoded.payload))
+    }
+
+    func testMovingTankDropsPrivateMineAndPursuerTriggersIt() throws {
+        for field in Crossing.Field.allCases {
+            let sim = try fieldMatch(field)
+            var start = sim.snapshot()
+            // Both tanks face east through the center of the map. From here on
+            // they move entirely via throttle, including the collision with the mine.
+            for index in [0, 1] {
+                start.tanks[index].position = .init(x: index == 0 ? 32.82 : 28.4, y: 32.5)
+                start.tanks[index].bodyAngle = -.pi / 2
+                start.tanks[index].turretAngle = -.pi / 2
+            }
+            sim.restoreState(from: start)
+            var drive = TankArenaInputState.idle
+            drive.throttle = 1
+            for tick in 1...90 {
+                drive.dropMine = tick < 10  // repeated requests during cooldown spend only one
+                sim.setInput(for: 1, input: drive)
+                sim.advanceTick()
+                if tick == 9 || tick == 10 {
+                    XCTAssertEqual(sim.snapshot().mines.first?.armTicksRemaining, 10 - tick, field.rawValue)
+                }
+            }
+            let trail = sim.snapshot()
+            let mine = try XCTUnwrap(trail.mines.first)
+            XCTAssertEqual(trail.tanks[0].minesRemaining, 2)
+            XCTAssertGreaterThan(trail.tanks[0].position.x - mine.position.x, 1.5)
+            for player in 1...field.playerCount {
+                let full = try roundTrip(sim.playerSnapshot(forPlayerIndex: player), as: .fullSnapshot)
+                let delta = try roundTrip(sim.dynamicSnapshot(forPlayerIndex: player), as: .dynamicState)
+                let expected = player == 1 ? [mine] : []
+                XCTAssertEqual(full.mines, expected)
+                XCTAssertEqual(delta.mines, expected)
+                if player == 2 { XCTAssertTrue(full.tanks.contains { $0.playerIndex == 1 }) }
+            }
+            for _ in 0..<260 {
+                sim.setInput(for: 2, input: drive)
+                sim.advanceTick()
+                if sim.snapshot().mines.isEmpty { break }
+            }
+            let hit = sim.snapshot()
+            XCTAssertTrue(hit.mines.isEmpty, field.rawValue)
+            XCTAssertTrue(hit.impacts.contains { $0.type == .mineDetonation })
+            XCTAssertTrue(hit.damageEvents.contains { $0.sourcePlayerIndex == 1 && $0.targetPlayerIndex == 2 })
+            XCTAssertEqual(hit.tanks[0].health, start.tanks[0].health)
+            XCTAssertEqual(start.tanks[1].health - hit.tanks[1].health, 40)
+        }
+    }
+
+    func testEveryTurretCanChangeHandsTwiceAndReplicatesItsOwner() throws {
+        for field in Crossing.Field.allCases {
+            let map = try Crossing.read().battlefield(for: field, lane: field.center)
+            for (index, pad) in map.pillboxSpawnPoints.enumerated() {
+                let sim = try fieldMatch(field)
+                let site = "\(field) turret \(index + 1)"
+                // Find an unobstructed firing line without changing any terrain.
+                let directions = [(0, 1), (0, -1), (1, 0), (-1, 0)]
+                let (dx, dy) = try XCTUnwrap(directions.first { dx, dy in
+                    (1...3).allSatisfy { distance in
+                        let x = Int(pad.x) + dx * distance
+                        let y = Int(pad.y) + dy * distance
+                        guard (0..<map.width).contains(x), (0..<map.height).contains(y) else { return false }
+                        let tile = map.terrain[y * map.width + x]
+                        return tile.isPassable && tile != .forest
+                    }
+                }, site)
+                let heading = atan2(Double(dx), -Double(dy))
+                for player in [1, 2] {
+                    var state = sim.snapshot()
+                    XCTAssertEqual(state.pillboxes[index].health, 200, site)
+                    XCTAssertEqual(state.pillboxes[index].ownerPlayerIndex, player - 1, site)
+                    if player == 2 { state.tanks[0].position = map.spawnPoints[0] }
+                    state.tanks[player - 1].position = .init(x: pad.x + 3 * Double(dx), y: pad.y + 3 * Double(dy))
+                    state.tanks[player - 1].bodyAngle = heading
+                    state.tanks[player - 1].turretAngle = heading
+                    sim.restoreState(from: state)
+                    var shot = TankArenaInputState.idle
+                    shot.firing = true
+                    for tick in 0..<950 {
+                        if tick.isMultiple(of: 300) { sim.setInput(for: player, input: shot) }
+                        sim.advanceTick()
+                        if sim.snapshot().pillboxes[index].ownerPlayerIndex == player { break }
+                    }
+                    let id = state.pillboxes[index].id
+                    let full = try roundTrip(sim.playerSnapshot(forPlayerIndex: player), as: .fullSnapshot)
+                    let wreck = try XCTUnwrap(full.pillboxes.first { $0.id == id }, site)
+                    XCTAssertEqual(wreck.ownerPlayerIndex, player, site)
+                    XCTAssertEqual(wreck.health, 0, site)
+                    XCTAssertEqual(wreck.respawnTicksRemaining, 150, site)
+                    for _ in 0..<150 { sim.advanceTick() }
+                    let delta = try roundTrip(sim.dynamicSnapshot(forPlayerIndex: player), as: .dynamicState)
+                    let rebuilt = try XCTUnwrap(delta.pillboxes.first { $0.id == id }, site)
+                    XCTAssertEqual(rebuilt.ownerPlayerIndex, player, site)
+                    XCTAssertEqual(rebuilt.health, 200, site)
+                    XCTAssertTrue(sim.snapshot().tanks[player - 1].isAlive, site)
+                }
+            }
+        }
+    }
+}
+
 extension CrossingMatchTests {
     func testPackagedFieldModelsAndRealControlBindings() throws {
         let layout = try Crossing.read()

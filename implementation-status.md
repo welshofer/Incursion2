@@ -17,10 +17,16 @@ the older implementation plans below are historical records.
   return fire, capture with four Juggernaut shots, a 150-tick rebuild and a hit
   credited to the new owner. The tests also checked forest concealment, shield
   collection, mine arming, owner-only visibility and detonation on an opponent.
-- The local verification run passed 127 native tests, 16 standalone Godot suites
-  and eight Python tests. The native tests also run the field equipment and
-  input checks in the bundled Godot runtime. A separate signed two-Mac match is
-  still outstanding.
+- Regression tests now check all ten gun positions for capture and recapture.
+  Full snapshots and dynamic messages replicate ownership. Both hide a moving
+  player's mine from the pursuing tank even when the two tanks can see each
+  other. In each of the three fields the pursuer triggered the mine for 40 damage.
+  Separate local checks covered all 30 supplies, self-damage and mine expiration.
+- The Mac installed build 4 through TestFlight and launched the game and its
+  helper from Applications. Both installed packs, the launch image, map data,
+  content and rules hashes matched the signed archive. Verification passed
+  129 native tests, 16 standalone Godot suites and eight Python tests. A
+  separate signed two-Mac match is still outstanding.
 - [TestFlight](https://appstoreconnect.apple.com/apps/6851025782/testflight/macos)
   shows live processing and group status for **Incursion 2 – The Crossing**.
   The [archive and upload procedure](Distribution/README.md#sign-for-testflight)

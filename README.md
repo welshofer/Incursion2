@@ -123,7 +123,11 @@ the remaining two-Mac multiplayer checks.
 Each large map has four neutral gun turrets, also called pillboxes. The player
 who lands the last hit captures the gun. It takes five seconds to rebuild.
 Once it's back, it shoots at enemies in sight and credits the owner for hits.
-Trees can conceal an approach. Training lets you practice capture without return fire.
+Rivals can capture it again. Trees can conceal an approach.
+
+For a quick practice run, press **Esc → Lobby / Friends → Training**. The
+first neutral turret is already in view and holds fire. Watch its label
+change from **NEUTRAL TURRET** to **YOUR TURRET** when you capture it.
 
 ![A captured turret turns toward the opposing Juggernaut during a staged River Valley test.](Docs/Playtest/Turret.png)
 
