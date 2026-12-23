@@ -1,7 +1,7 @@
 config_version=5
 [application]
 config/name="Incursion 2 — Battlefield"
-run/main_scene="res://battlefield.tscn"
+run/main_scene="res://launch.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Incursion2/Battlefield"
 [display]

@@ -24,6 +24,12 @@ also run `Scripts/bundle-godot.sh`: import assets, check scripts, copy the game,
 import caches and runtime into the app, and sign the helper's app identity.
 Local unsigned builds use an ad-hoc helper signature.
 
+In TestFlight the helper is `Contents/MacOS/IncursionBattlefield`. It inherits
+the app sandbox and opens `Contents/Resources/IncursionBattlefield.pck`.
+`launch.gd` enters the stock battlefield by default. For **The Crossing** it
+mounts the fixed sibling `Crossing.pck` before loading the scene. The release
+runtime disables the editor's command-line project path overrides.
+
 Development builds use the official editor runtime. For a release-template/PCK
 build, signed TestFlight friends build, or optional notarized direct solo edition,
 see [Distribution/README.md](../Distribution/README.md). The packager strips the

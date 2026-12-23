@@ -49,7 +49,7 @@ func _ready() -> void:
     link.frame_received.connect(_consume)
     link.disconnected.connect(func(reason): failure = reason)
     link.start()
-    if OS.has_environment("CROSSING_CAPTURE_DIR"):
+    if OS.has_feature("editor") and OS.has_environment("CROSSING_CAPTURE_DIR"):
         fixture = load("res://probe.gd").new()
         add_child(fixture)
     get_window().focus_entered.connect(func(): _focus(true))

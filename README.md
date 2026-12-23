@@ -10,11 +10,14 @@ The original `/Users/welshofer/Developer/incursion` project remains separate.
 
 ## Play The Crossing
 
-[The Crossing](BridgeStudy/README.md) is a playable solo study with editable Blender
-models, three river bridges, three canyon routes, a tactical map and optional
-four-tank skirmishes. On an Apple silicon Mac with the tools below installed,
-run `bash BridgeStudy/build.sh` and open `BridgeStudy/Play The Crossing.command`.
-Press **M** to mark a route or change your starting point and **B** to face bots.
+Choose **The Crossing** in the Mac lobby to explore the new 3D battlefields solo.
+Press **1** for River Valley, **2** for Canyon Pass or **3** for the original range.
+Use **M** to mark a route or change your starting point, **Tab** to switch tanks,
+and **B** to face bots. The Vanguard reloads in 7.5 seconds and the Juggernaut in 10.
+
+The [standalone demo and editable Blender models](BridgeStudy/README.md) are also
+available separately. On an Apple silicon Mac with the tools below installed, run
+`bash BridgeStudy/build.sh` and open `BridgeStudy/Play The Crossing.command`.
 
 ## Current battlefield
 
@@ -53,18 +56,19 @@ Requires macOS 15 or later, Xcode, XcodeGen and Godot 4.7.2.
 ```sh
 xcodegen generate
 xcodebuild -project Incursion2.xcodeproj -scheme Incursion2 \
-  -configuration Debug -derivedDataPath /tmp/incursion2-derived \
+  -configuration Debug -derivedDataPath DerivedData/Local \
   -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO build
 ```
 
-Open `Incursion2.xcodeproj` in Xcode, select the Incursion2 scheme, and run; or
-launch the built app at `/tmp/incursion2-derived/Build/Products/Debug/Incursion2.app`.
+Open `Incursion2.xcodeproj` in Xcode and run the Incursion2 scheme, or
+launch `DerivedData/Local/Build/Products/Debug/Incursion2.app`.
 Choose **Deploy Solo** to play against bots, or **Training Range** to practice.
 
-Development builds bundle the Godot editor runtime.
-[Release packaging](Distribution/README.md) exports a release-template/PCK bundle;
-local packages are solo test builds. Signed two-Mac and TestFlight acceptance
-remain unverified in the repository.
+Development builds bundle the Godot editor runtime. The
+[TestFlight build](Distribution/README.md#sign-for-testflight) uses the Godot
+release template and supports Game Center in **Play With Friends**. Local packages
+are for solo testing. See [implementation status](implementation-status.md) for
+the remaining two-Mac multiplayer checks.
 
 | Control | Action |
 | --- | --- |

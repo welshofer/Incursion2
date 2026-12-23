@@ -116,6 +116,7 @@ final class TankArenaLobbyState {
 
     // Match parameters (set when starting)
     private(set) var matchSessionID = UUID()
+    private(set) var crossingDeployment: String?
     private(set) var matchRandomSeed: UInt64 = 0xC0FFEE
     private(set) var matchHumanPlayerIndices: Set<Int> = [1]
     private(set) var matchClassSelections: [Int: TankClass] = [:]
@@ -198,6 +199,14 @@ final class TankArenaLobbyState {
         clearMatchResults()
         networkSession = nil
         phase = .inMatch
+    }
+
+    func startCrossing() {
+        guard phase == .idle, networkSession == nil else { return }
+        startSoloMatch()
+        let region = selectedMap == .canyonPass ? "canyon" : "river"
+        let hull = selectedClass == .heavy ? "juggernaut" : "vanguard"
+        crossingDeployment = "\(region)/1/\(hull)/range"
     }
 
     func startTraining() {
@@ -366,6 +375,7 @@ final class TankArenaLobbyState {
     // MARK: - Internal
 
     private func clearMatchResults() {
+        crossingDeployment = nil
         matchSessionID = UUID()
         matchWinnerPlayerIndex = nil
         matchElapsedSeconds = 0

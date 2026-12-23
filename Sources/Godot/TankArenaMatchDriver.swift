@@ -14,8 +14,8 @@ final class TankArenaMatchDriver {
     var onRemoteHostStalled: ((Bool) -> Void)?
     var onClientInputSent: ((TankArenaInputMessage) -> Void)?
     static let hostStallTimeout = 3.0
-    let mapSelection: TankArenaMapSelection
-    let matchRules: TankArenaMatchRules
+    private(set) var mapSelection: TankArenaMapSelection
+    private(set) var matchRules: TankArenaMatchRules
     private(set) var training = TankArenaTrainingProgress()
     var onSnapshot: ((TankArenaSnapshot) -> Void)?
     var onMatchEnded: ((TankArenaSnapshot) -> Void)?
@@ -253,5 +253,23 @@ final class TankArenaMatchDriver {
             }
             if let snapshot = network.latestReceivedFullSnapshot { clientBase = snapshot; receive(snapshot) }
         }
+    }
+}
+
+extension TankArenaMatchDriver {
+    func stageCrossing(_ deployment: Crossing.Deployment) throws {
+        guard isSolo else { throw CocoaError(.featureUnsupported) }
+        let sim = try Crossing.read().simulation(heavy: deployment.heavy, duel: deployment.duel,
+            field: deployment.field, lane: deployment.lane)
+        mapSelection = deployment.field.base
+        matchRules = mapSelection.config.rules
+        matchRules.maxPlayers = deployment.field.playerCount
+        clearInput()
+        accumulator = 0
+        lastTime = nil
+        finished = false
+        finishing = false
+        simulation = sim
+        latest = sim.playerSnapshot(forPlayerIndex: localPlayerIndex)
     }
 }

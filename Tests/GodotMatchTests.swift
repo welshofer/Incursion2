@@ -2,6 +2,55 @@ import XCTest
 @testable import Incursion2
 
 final class GodotMatchTests: XCTestCase {
+    @MainActor
+    func testCrossingDeploymentIsLocalAndClearedByLeaving() throws {
+        let lobby = TankArenaLobbyState()
+        lobby.selectedClass = .heavy
+        lobby.selectMap(.canyonPass)
+        lobby.startCrossing()
+        XCTAssertEqual(lobby.crossingDeployment, "canyon/1/juggernaut/range")
+        XCTAssertNil(lobby.networkSession)
+        let originalSession = lobby.matchSessionID
+        lobby.startCrossing()
+        XCTAssertEqual(lobby.matchSessionID, originalSession)
+        lobby.leaveMatch()
+        XCTAssertNil(lobby.crossingDeployment)
+        lobby.startSoloMatch()
+        XCTAssertNil(lobby.crossingDeployment)
+        XCTAssertEqual(lobby.matchMap, .canyonPass)
+        lobby.leaveMatch()
+        lobby.selectedClass = .medium
+        lobby.selectMap(.riverValley)
+        lobby.startCrossing()
+        XCTAssertEqual(lobby.crossingDeployment, "river/1/vanguard/range")
+        lobby.leaveMatch()
+        lobby.startTraining()
+        XCTAssertNil(lobby.crossingDeployment)
+        XCTAssertEqual(lobby.matchMap, .trainingGround)
+        lobby.leaveMatch()
+    }
+
+    @MainActor
+    func testCrossingPackConnectsAndCanChangeFieldsInOneSession() async throws {
+        let bridge = try GodotMatchBridge(mode: .solo, localPlayerIndex: 1,
+            classSelections: [1: .medium], humanPlayerIndices: [1], randomSeed: 9,
+            onMatchEnded: { _ in XCTFail("Crossing outcomes must stay in the solo renderer") })
+        defer { bridge.stop() }
+        XCTAssertThrowsError(try bridge.setUpCrossing("river/3/vanguard/range"))
+        try bridge.setUpCrossing("river/1/vanguard/range")
+        try bridge.start(headless: true)
+        for _ in 0..<150 {
+            if bridge.connected || bridge.failure != nil { break }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTAssertNil(bridge.failure)
+        XCTAssertTrue(bridge.connected)
+        try bridge.setUpCrossing("canyon/2/juggernaut/duel")
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertNil(bridge.failure)
+        XCTAssertTrue(bridge.connected)
+    }
+
     func testBundledTerrainMatchesAuthoritativeCollisionMap() throws {
         let file = try XCTUnwrap(Bundle.main.resourceURL).appendingPathComponent("GodotGame/assets/battlefield.json")
         let fixture = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])

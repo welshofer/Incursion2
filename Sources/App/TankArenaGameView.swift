@@ -8,7 +8,8 @@ struct TankArenaGameView: View {
             if lobby.phase == .inMatch {
                 GodotMatchView(mode: sceneMode, localPlayerIndex: lobby.matchLocalPlayerIndex,
                     classSelections: lobby.matchClassSelections, humanPlayerIndices: lobby.matchHumanPlayerIndices,
-                    randomSeed: lobby.matchRandomSeed, map: lobby.matchMap, battleLength: lobby.matchBattleLength, onRestartTraining: { lobby.startTraining() }, onMatchEnded: { lobby.matchEnded($0) },
+                    randomSeed: lobby.matchRandomSeed, map: lobby.matchMap, battleLength: lobby.matchBattleLength,
+                    crossingDeployment: lobby.crossingDeployment, onRestartTraining: { lobby.startTraining() }, onMatchEnded: { lobby.matchEnded($0) },
                     onLeave: { lobby.leaveMatch() }).id(lobby.matchSessionID)
             }
             else { TankArenaLobbyView(lobby: lobby, gameCenterManager: .shared) }

@@ -1,6 +1,8 @@
 # The Crossing
 
-A local, drivable Incursion 2 study for Apple silicon and macOS 15 or later. It opens on the middle bridge in River Valley, facing a stationary Juggernaut. Double-click **Play The Crossing.command** or the built **The Crossing.app**. The app includes Godot. Blender is only needed to edit the models.
+Select **The Crossing** in the Incursion 2 lobby for a local practice range or skirmish. The selected battlefield and heavy tank choice carry over. Both Scout and Vanguard start in the Vanguard. Press **Tab** to switch tanks.
+
+The standalone Apple silicon demo starts on the middle bridge in River Valley, facing a stationary Juggernaut. On macOS 15 or later, double-click **Play The Crossing.command** or the built **The Crossing.app**. It includes Godot. Blender is only needed to edit the models.
 
 ## Battlefields
 
@@ -59,7 +61,7 @@ Use a graphical Mac session. The test launches the bundled runtime, drives, fire
 
 Open `Models/The Crossing.blend` in Blender 4.5 and press F12 for the Cycles view. The terrain texture is packed. The shipped glTFs are `vanguard.glb`, `juggernaut.glb` and `crossing.glb`. The Blender scene contains the physical set. Godot adds moving water, foliage cutaways, fog of war, lighting, sound, effects and instruments.
 
-Open `Models/Field Kit.blend` for the large maps. Each assembly is a direct child of **Landscape**, laid out as an editable reference sheet. Keep the root names and local origin of each assembly. The host reads the Incursion 2 layouts, adapts the approaches, and places the solid footprints in `Host/Crossing.swift`. The route positions and landmark anchors live in `Art/fields.json`. Godot builds the landscape from the resulting grid using `Models/field-kit.glb`. Move prop geometry in Edit Mode and preserve the **Pigment** layer.
+Open `Models/Field Kit.blend` for the large maps. Each assembly is a direct child of **Landscape**, laid out as an editable reference sheet. Keep the root names and local origin of each assembly. The host reads the Incursion 2 layouts, adapts the approaches, and places the solid footprints in `../Sources/Game/Crossing.swift`. The route positions and landmark anchors live in `Art/fields.json`. Godot builds the landscape from the resulting grid using `Models/field-kit.glb`. Move prop geometry in Edit Mode and preserve the **Pigment** layer.
 
 Keep each vehicle's **Hull**, **Turret** and **Recoil** pivots, named materials and **Pigment** vertex colors intact. One Blender unit represents one tile. Blender +Y is north. The host and the art generator read `Art/layout.json`. Changes to cover position, river width or drivability must also be reflected in that layout and checked against Swift collision.
 
@@ -87,8 +89,8 @@ The scripts also run under the official Blender Python module. The local environ
 
 ## Boundaries
 
-- `Host/stage.py` applies the study's entry point, reset message, private driver extensions and bundle identifiers to staged copies only. The normal lobby, match renderer, simulation sources and project stay untouched.
+- The main app packages the scene as `Crossing.pck`. The standalone build uses `Host/stage.py` to stage its own entry point, log directory and bundle identifiers. Both builds share the same Swift deployment code. Only a local Crossing session accepts a change of deployment.
 - `TankArenaMatchDriver` advances the simulation at 30 Hz. `GodotMatchBridge` sends the restricted player snapshot and visibility mask. The renderer interpolates visible poses. It does not decide collisions, damage or visibility.
-- In the study, cover has 22 health and a shell's wall damage radius is 0.76 tiles. The shell stops at the tile boundary and wall damage is measured from the tile center. The stock 0.40 radius falls short on a direct edge hit. A square hit from the heavy breaks a bale on the second shot. These overrides live in `Host/Crossing.swift`.
+- In the study, cover has 22 health and a shell's wall damage radius is 0.76 tiles. The shell stops at the tile boundary and wall damage is measured from the tile center. The stock 0.40 radius falls short on a direct edge hit. A square hit from the heavy breaks a bale on the second shot. These overrides live in `../Sources/Game/Crossing.swift`.
 - The environment, vehicles and shaders were created for this study. The terrain and armor atlases and synthesized audio are existing Incursion 2 assets. The reference image is not used in the runtime.
-- This is a local, ad hoc signed build. Multiplayer integration, distribution signing, notarization and two-Mac acceptance are outside this study.
+- The standalone app is ad hoc signed. The Crossing is solo in both builds. Game Center multiplayer runs through **Play With Friends** in the signed Incursion 2 app.

@@ -29,10 +29,13 @@ resources=app/'Contents/Resources';helper=resources/'GodotRuntime/Godot.app'
 run(root/'Benchmarks/.tools/Godot.app/Contents/MacOS/Godot','--headless','--path',root/'GodotGame','--export-pack','macOS Runtime',out/'battlefield.pck')
 (helper/'Contents/Resources').mkdir(exist_ok=True)
 shutil.copy2(out/'battlefield.pck',helper/'Contents/Resources/Godot.pck')
+shutil.move(resources/'Crossing.pck',helper/'Contents/Resources/Crossing.pck')
 # Swift loads the authored maps too; keep only these data files outside the PCK.
 map_copy=out/'maps';shutil.copytree(resources/'GodotGame/maps',map_copy)
 shutil.copytree(resources/'GodotGame/licenses',resources/'GodotLicenses',dirs_exist_ok=True)
 shutil.rmtree(resources/'GodotGame');(resources/'GodotGame').mkdir();shutil.copytree(map_copy,resources/'GodotGame/maps')
+for name in ('layout.json', 'fields.json'):
+    shutil.copy2(root/'BridgeStudy/Art'/name, resources/'GodotGame'/name)
 shutil.copy2(root/'Benchmarks/.tools/macos_template.app/Contents/MacOS/godot_macos_release.universal',helper/'Contents/MacOS/Godot')
 info_path=app/'Contents/Info.plist';info=apply_distribution_metadata(plistlib.loads(info_path.read_bytes()),a.channel);info_path.write_bytes(plistlib.dumps(info))
 identity=a.identity or '-';options=['--force','--sign',identity]

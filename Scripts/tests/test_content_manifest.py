@@ -12,7 +12,10 @@ class ContentFreshnessTests(unittest.TestCase):
     def test_native_ui_fog_and_metadata_reject_old_app_but_docs_do_not(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            files = ["Sources/Game/Rules.swift", "Sources/Renderer/Battlefield3DCamera.swift",
+            crossing = ["Sources/Game/Crossing.swift", "BridgeStudy/stage.sh",
+                        "BridgeStudy/Art/layout.json", "BridgeStudy/Art/fields.json",
+                        "BridgeStudy/Models/field-kit.glb", "BridgeStudy/Godot/crossing.gd"]
+            files = crossing + ["Sources/Game/Rules.swift", "Sources/Renderer/Battlefield3DCamera.swift",
                      "Sources/Renderer/TankArenaFogModel.swift", "Sources/App/Lobby.swift",
                      "Resources/Portrait.png", "project.yml", "Incursion2.xcodeproj/project.pbxproj",
                      "Incursion2.entitlements", "GodotGame/project.godot", "GodotGame/export_presets.cfg",
@@ -28,7 +31,7 @@ class ContentFreshnessTests(unittest.TestCase):
             manifest.parent.mkdir(parents=True)
             original = build_manifest(root)
             manifest.write_text(json.dumps(original))
-            for name in ["Sources/App/Lobby.swift", "Sources/Renderer/TankArenaFogModel.swift",
+            for name in crossing + ["Sources/App/Lobby.swift", "Sources/Renderer/TankArenaFogModel.swift",
                          "project.yml", "Resources/Portrait.png", "GodotGame/texture.png.import",
                          "GodotGame/battlefield.gd.uid"]:
                 with self.subTest(name=name):
@@ -41,6 +44,7 @@ class ContentFreshnessTests(unittest.TestCase):
             (root / "README.md").write_text("Documentation change")
             (root / "Sources/README.md").write_text("Source documentation")
             (root / "GodotGame/README.md").write_text("Runtime documentation")
+            (root / "BridgeStudy/Models/Field Kit.blend").write_text("Unexported art")
             cache = root / "GodotGame/.godot/imported/cache.scn"
             cache.parent.mkdir(parents=True)
             cache.write_text("Imported cache")

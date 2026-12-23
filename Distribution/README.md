@@ -6,7 +6,7 @@ Incursion 2 remains independent of Incursion 1. Bundle ID: `com.welshofer.incurs
 
 **TestFlight is the friends multiplayer path.** Apple's [macOS capabilities matrix](https://developer.apple.com/help/account/reference/supported-capabilities-macos/) lists Game Center for the Apple Developer Program/App Store channel, with no Developer ID support. The [Game Center setup guide](https://developer.apple.com/documentation/gamekit/initializing-and-configuring-game-center) requires incoming and outgoing network connections for sandboxed Mac targets.
 
-Create/enable this App ID and its Game Center capability in the developer account; create the matching macOS app record in App Store Connect and enable Game Center. Download an App Store distribution provisioning profile, with the corresponding signing identities in the local Keychain. A second Mac must use a different Game Center Apple Account. No new paid developer membership is required for that tester.
+The registered macOS app is **Incursion 2 – The Crossing** (Apple ID `6851025782`). Its bundle ID and Game Center setting are configured in App Store Connect. Use the existing record for later builds. Multiplayer acceptance requires two Macs with distinct Game Center accounts.
 
 Developer ID signing/notarization is a separate **solo edition** path. The packaged direct-download build disables Game Center controls so it cannot advertise unsupported multiplayer.
 
@@ -19,9 +19,38 @@ Scripts/build-godot-app.sh
 python3 Scripts/package-release.py --channel local --output Distribution/builds/local-001
 ```
 
-The packager verifies the native build's content fingerprint, exports a PCK with the pinned Godot editor, and replaces the helper with the checksum-verified 4.7.2 release template. The editor/project/import cache is removed from the staged copy; Swift retains only the two shared map JSON files. The source build is preserved. Engine licenses are included inside the PCK. Local mode is ad-hoc signed and is not a friends release.
+The packager checks the native content fingerprint and bundles both game packs with the checksum-verified Godot 4.7.2 release template. Swift retains the map and field JSON files. The original build is preserved. Local mode uses ad hoc signing for solo tests.
 
 ## Sign for TestFlight
+
+Sign in to the project team in Xcode. Increment `CURRENT_PROJECT_VERSION` in
+`project.yml` before each new upload. From the repository root, use a fresh output
+directory for each archive. The first command only builds and verifies locally.
+
+```sh
+bash Scripts/testflight.sh archive DerivedData/TestFlight/build-2
+# Optional local check of the distribution-signed installer
+bash Scripts/testflight.sh export DerivedData/TestFlight/build-2
+# Sends the archive to App Store Connect
+bash Scripts/testflight.sh upload DerivedData/TestFlight/build-2
+```
+
+The script runs XcodeGen, stages a TestFlight-specific Info.plist, archives the
+Incursion2 scheme, and checks the signatures, sandbox entitlements, app icon,
+version, content manifest and both Godot packs. Xcode handles provisioning and
+cloud distribution signing. No Apple password, API key or certificate belongs
+in the repository. Godot's precompiled 4.7.2 Mac template lacks its own dSYM.
+Apple can warn about the helper's symbols while accepting the package. The
+native app's dSYM is in the archive.
+
+Check processing in [TestFlight for macOS](https://appstoreconnect.apple.com/apps/6851025782/testflight/macos).
+The **Mac Playtest** group uses manual build selection. The upload command does
+not send invitations, create a public link or submit the app for App Store review.
+
+### Alternative with local distribution certificates
+
+For a manually provisioned installer, build the local release first, then run
+the packager with an App Store profile and the two signing identities.
 
 ```sh
 python3 Scripts/package-release.py --channel testflight \
@@ -69,5 +98,5 @@ Record the date, build number/fingerprint, both Mac models/macOS versions, and *
 - Terminate just the helper during a local test: lobby returns with a recoverable failure.
 - Sleep/wake: heartbeat allows wake grace; a real lost connection reports a failure rather than freezing indefinitely.
 
-**Not yet certified:** TestFlight upload/processing, notarization, downloaded installation on another Mac, live head-to-head and sleep/two-display lifecycle. See the [current status index](../implementation-status.md) and
+See the [current status index](../implementation-status.md) and
 [latest local acceptance](LocalAcceptance-20260908.md) for dated evidence and remaining checks.

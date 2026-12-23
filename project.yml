@@ -20,6 +20,9 @@ targets:
     type: application
     platform: macOS
     deploymentTarget: "15.0"
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     postBuildScripts:
       - name: Bundle Godot battlefield
         basedOnDependencyAnalysis: false
@@ -41,6 +44,7 @@ targets:
         CFBundleDisplayName: Incursion 2
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
         LSApplicationCategoryType: public.app-category.games
         NSPrincipalClass: NSApplication
 

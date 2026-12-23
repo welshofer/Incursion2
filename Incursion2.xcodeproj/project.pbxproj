@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		001E2CD55091686470C34802 /* TankArenaSimulationInvariantTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EEC68F5A57E26F188B1EB3C /* TankArenaSimulationInvariantTests.swift */; };
+		003FBED8F156B6BC141DE71A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 471155548A89E281B854D785 /* Assets.xcassets */; };
 		038D527625C440A893A355C0 /* TankArenaShellCoverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 405551E26365A7A98B164C6E /* TankArenaShellCoverTests.swift */; };
 		04BE78E5DF4B898ACCE2CCF2 /* TankArenaClassPortraits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38B22B0BFE5077DB9990E179 /* TankArenaClassPortraits.swift */; };
 		052A458FAD6C7367C6931B23 /* TankArenaBotAI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A69DFBE9F1378CC575FA96C /* TankArenaBotAI.swift */; };
@@ -100,6 +101,7 @@
 		A9D2C048CD1E9727E7688DF0 /* TankArenaControlDelivery.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8917C5B2862EBF9B821FC29E /* TankArenaControlDelivery.swift */; };
 		A9E9DD9BAB475E2A56C951B0 /* Battlefield3DWorld.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41BAD379655C43CDEFA979FA /* Battlefield3DWorld.swift */; };
 		AA1FF68CF98724FA0FBC528D /* Battlefield3DView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9F0FF1CB2341DAB84A5264D /* Battlefield3DView.swift */; };
+		AF80860164454D430BA22405 /* Crossing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 519CAACE485ED21790B460A0 /* Crossing.swift */; };
 		AF9C5A5FC3B59C94E6AA2F33 /* warrior_back_attack_2.png in Resources */ = {isa = PBXBuildFile; fileRef = 439E873DEEED7BCF303569F6 /* warrior_back_attack_2.png */; };
 		AFBBC48BAD5B48FCEF3042F7 /* TankArenaAbilityTrainingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1568E42545CCD2137980368 /* TankArenaAbilityTrainingTests.swift */; };
 		B195B975BCD6507600B61F8F /* GodotMatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D264C2D0106BFD7D7F079E95 /* GodotMatchView.swift */; };
@@ -198,6 +200,7 @@
 		44A2B2AA9B39A1B9E8F5EFA3 /* warrior_front_walk_2.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = warrior_front_walk_2.png; sourceTree = "<group>"; };
 		44CED61737C755217B92AF86 /* warrior_right_attack_1.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = warrior_right_attack_1.png; sourceTree = "<group>"; };
 		45CC98342A50D720530E6C2D /* RTSMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RTSMap.swift; sourceTree = "<group>"; };
+		471155548A89E281B854D785 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		47B1BF639CBF769ECB8CEBC0 /* warrior_left_attack_0.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = warrior_left_attack_0.png; sourceTree = "<group>"; };
 		4A4AD4FA466C690CFACD8B76 /* warrior_right_attack_0.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = warrior_right_attack_0.png; sourceTree = "<group>"; };
 		4C787E9CC1955A97BE03C022 /* RenderPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RenderPalette.swift; sourceTree = "<group>"; };
@@ -206,6 +209,7 @@
 		4DD18871CCE06107C42BAE5F /* TankArenaArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankArenaArt.swift; sourceTree = "<group>"; };
 		4EA8F40A61E3A7EF85CE080F /* TankArenaCollision.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankArenaCollision.swift; sourceTree = "<group>"; };
 		4F798F404D407780D20653CF /* warrior_right_attack_3.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = warrior_right_attack_3.png; sourceTree = "<group>"; };
+		519CAACE485ED21790B460A0 /* Crossing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Crossing.swift; sourceTree = "<group>"; };
 		52019026F447246E92D961E0 /* TankArenaRevivalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankArenaRevivalTests.swift; sourceTree = "<group>"; };
 		52DB0890377101A23234DDFB /* TankArenaSimulation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankArenaSimulation.swift; sourceTree = "<group>"; };
 		54CC1C361F8DEE428066360E /* TankArena */ = {isa = PBXFileReference; lastKnownFileType = folder; name = TankArena; path = Resources/Sprites/TankArena; sourceTree = SOURCE_ROOT; };
@@ -294,6 +298,7 @@
 			isa = PBXGroup;
 			children = (
 				D4938008835994EB909970A2 /* Sprites */,
+				471155548A89E281B854D785 /* Assets.xcassets */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -337,6 +342,7 @@
 		4688AB740213657D6D6A8CBB /* Game */ = {
 			isa = PBXGroup;
 			children = (
+				519CAACE485ED21790B460A0 /* Crossing.swift */,
 				39609C1FEBB41EFB6963AB7A /* GameSimulation.swift */,
 				BBF5D5E0186DC0DBF0881A56 /* TankArenaArchetypes.swift */,
 				1A69DFBE9F1378CC575FA96C /* TankArenaBotAI.swift */,
@@ -566,7 +572,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					148283BA448F74E4C593F225 = {
 						DevelopmentTeam = QGNJVQUKK7;
@@ -603,6 +609,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				003FBED8F156B6BC141DE71A /* Assets.xcassets in Resources */,
 				2F57D27A09E757FF9F2182F3 /* TankArena in Resources */,
 				0BEE76D9B76EA8C37C1E31DB /* manifest.json in Resources */,
 				29033409E71CB5E585D97417 /* warrior_back_attack_0.png in Resources */,
@@ -684,6 +691,7 @@
 				A9E9DD9BAB475E2A56C951B0 /* Battlefield3DWorld.swift in Sources */,
 				230EE29BB2D61B4D5192507C /* BattlefieldBenchmark.swift in Sources */,
 				778D0B466C9FCFB44845D951 /* BattlefieldMeshFactory.swift in Sources */,
+				AF80860164454D430BA22405 /* Crossing.swift in Sources */,
 				7197956412B34B55F972D459 /* EditorCanvasView.swift in Sources */,
 				946773BB0D2BCBA0EB1BA2AA /* EditorDocumentView.swift in Sources */,
 				E2FC64F3B55ED3AADF47668C /* EditorScene.swift in Sources */,

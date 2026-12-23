@@ -16,6 +16,8 @@ struct GodotCommand: Decodable {
 }
 
 struct GodotFrame: Encodable {
+    var studyVariant: String? = nil
+    var studyRound: Int? = nil
     let type = "frame"
     let version = 1
     var map: TankArenaMapSelection = .riverValley
@@ -73,6 +75,8 @@ final class GodotMatchBridge {
     private var forcePending = false
     private var terminationObserver: NSObjectProtocol?
     private var fog = TankArenaFogOfWarModel()
+    private var studyVariant: String?
+    private var studyRound = 0
     private var sentTerrain: [TankArenaTileType] = []
     private var sentMask = Data()
     private var log: FileHandle?
@@ -90,7 +94,10 @@ final class GodotMatchBridge {
             status = stalled ? "Waiting for host…" : "Battlefield active"
             sendHostStatus(stalled)
         }
-        driver.onMatchEnded = onMatchEnded
+        driver.onMatchEnded = { [weak self] snapshot in
+            guard let self, studyVariant == nil else { return }
+            onMatchEnded(snapshot)
+        }
         driver.onSnapshot = { [weak self] snapshot in
             guard let self else { return }
             fog.ingest(snapshot, playerIndex: driver.localPlayerIndex)
@@ -142,20 +149,30 @@ final class GodotMatchBridge {
 
     private func launch(port: UInt16, headless: Bool, testOutput: String?) throws {
         let resources = Bundle.main.resourceURL!
-        let executable = resources.appendingPathComponent("GodotRuntime/Godot.app/Contents/MacOS/Godot")
+        let helper = Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/IncursionBattlefield")
+        let hasHelper = FileManager.default.isExecutableFile(atPath: helper.path)
+        let executable = hasHelper ? helper : resources.appendingPathComponent("GodotRuntime/Godot.app/Contents/MacOS/Godot")
         let project = resources.appendingPathComponent("GodotGame")
-        let pack = resources.appendingPathComponent("GodotRuntime/Godot.app/Contents/Resources/Godot.pck")
-        let exported = FileManager.default.fileExists(atPath: pack.path)
+        let needsCrossingPack = studyVariant != nil && Bundle.main.bundleIdentifier != "com.welshofer.incursion2.crossing"
+        let packs = executable.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Resources")
+        let exported = FileManager.default.fileExists(atPath: packs.appendingPathComponent(executable.lastPathComponent + ".pck").path)
+        let crossingPack = (exported ? packs : resources).appendingPathComponent("Crossing.pck")
         guard FileManager.default.isExecutableFile(atPath: executable.path),
-              (exported || FileManager.default.fileExists(atPath: project.appendingPathComponent("project.godot").path)) else {
+              !needsCrossingPack || FileManager.default.fileExists(atPath: crossingPack.path),
+              exported || (!hasHelper && FileManager.default.fileExists(atPath: project.appendingPathComponent("project.godot").path)) else {
             throw NSError(domain: "Incursion2", code: 1, userInfo: [NSLocalizedDescriptionKey:
                 "The Godot runtime is missing. Run Scripts/build-godot-app.sh to prepare this build."])
         }
         let p = Process(); p.executableURL = executable
-        p.arguments = (exported ? [] : ["--path", project.path]) +
-            ["--rendering-method", "forward_plus", "--rendering-driver", "metal"]
+        // Release templates select the PCK matching their executable name. Only the
+        // development editor accepts --path or --main-pack on the command line.
+        p.arguments = ["--rendering-method", "forward_plus", "--rendering-driver", "metal"]
+        if !exported {
+            p.arguments? += needsCrossingPack ? ["--main-pack", crossingPack.path] : ["--path", project.path]
+        }
         if headless { p.arguments?.append("--headless") }
         p.arguments? += ["--", "--port", String(port), "--token", token, "--map", driver.mapSelection.rawValue]
+        if exported && needsCrossingPack { p.arguments?.append("--crossing") }
         if let testOutput { p.arguments? += ["--test-output", testOutput] }
         if let benchmarkOutput { p.arguments? += ["--playable-benchmark", benchmarkOutput] }
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -291,6 +308,11 @@ final class GodotMatchBridge {
             driver.focused = command.focused ?? true; driver.paused = command.paused ?? false
             driver.clearInput()
             if driver.focused { sendSnapshot(force: true) }
+        case "crossing":
+            // Only the explicitly selected local study can change its deployment.
+            guard studyVariant != nil, driver.isSolo else { return }
+            do { try setUpCrossing(command.lessonAction ?? "") }
+            catch { fail(error.localizedDescription) }
         case "restartTraining":
             if driver.mapSelection.isTraining { stop(); onRestartTraining?() }
         case "leave": stop(); onLeave?()
@@ -307,7 +329,8 @@ final class GodotMatchBridge {
         var mask = Data(count: terrain.count)
         for i in terrain.indices { mask[i] = fog.visibleTileIndices.contains(i) ? 0 : (fog.discoveredTileIndices.contains(i) ? 174 : 255) }
         snapshot.terrain = [] // Static/remembered terrain is sent only when it changes.
-        let frame = GodotFrame(map: driver.mapSelection, training: driver.mapSelection.isTraining ? driver.training : nil, matchRules: driver.matchRules, localPlayer: driver.localPlayerIndex, solo: driver.isSolo, snapshot: snapshot,
+        let frame = GodotFrame(studyVariant: studyVariant, studyRound: studyVariant == nil ? nil : studyRound,
+            map: driver.mapSelection, training: driver.mapSelection.isTraining ? driver.training : nil, matchRules: driver.matchRules, localPlayer: driver.localPlayerIndex, solo: driver.isSolo, snapshot: snapshot,
             terrain: forcePending || terrain != sentTerrain ? terrain : nil, fog: forcePending || mask != sentMask ? mask : nil,
             pillboxMemory: fog.rememberedPillboxes.values.sorted { $0.id < $1.id })
         guard var data = try? JSONEncoder().encode(frame) else { return }
@@ -345,5 +368,20 @@ final class GodotMatchBridge {
         connection?.cancel(); connection = nil
         if process?.isRunning == true { process?.terminate() }
         try? log?.close()
+    }
+}
+
+extension GodotMatchBridge {
+    func setUpCrossing(_ variant: String) throws {
+        guard driver.isSolo, studyVariant != nil || listener == nil,
+              let deployment = Crossing.Deployment(variant) else { throw CocoaError(.fileReadCorruptFile) }
+        try driver.stageCrossing(deployment)
+        studyVariant = variant
+        studyRound += 1
+        fog.reset()
+        if let snapshot = driver.latest {
+            fog.ingest(snapshot, playerIndex: driver.localPlayerIndex)
+        }
+        sendSnapshot(force: true)
     }
 }

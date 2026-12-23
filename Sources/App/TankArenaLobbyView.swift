@@ -84,7 +84,12 @@ struct TankArenaLobbyView: View {
                 Button("PLAY WITH FRIENDS") { lobby.inviteFriends() }
                     .buttonStyle(ArenaButtonStyle()).disabled(!gameCenterManager.supportsMultiplayer)
             }
-            Button("TRAINING RANGE") { lobby.startTraining() }.buttonStyle(ArenaButtonStyle())
+            HStack(spacing: 12) {
+                Button("THE CROSSING") { lobby.startCrossing() }
+                    .buttonStyle(ArenaButtonStyle())
+                    .help("Explore the new 3D maps solo, or press B for a skirmish. Choose Vanguard or Juggernaut with Tab.")
+                Button("TRAINING RANGE") { lobby.startTraining() }.buttonStyle(ArenaButtonStyle())
+            }
             errorMessage
         }
     }

@@ -21,10 +21,15 @@ def digest(root: Path, paths):
 
 def build_manifest(root: Path):
     # App-only changes invalidate packaging without becoming new simulation rules.
-    rules = list((root / "Sources/Game").glob("*.swift"))
+    rules = [path for path in (root / "Sources/Game").glob("*.swift") if path.name != "Crossing.swift"]
     rules += [root / "Sources/Renderer/Battlefield3DCamera.swift"]
     content = [path for path in runtime_files(root / "Sources") if path.suffix != ".md"]
     content += runtime_files(root / "Resources")
+    study = root / "BridgeStudy"
+    if study.is_dir():
+        content += runtime_files(study / "Godot")
+        content += list((study / "Models").glob("*.glb"))
+        content += [study / name for name in ("stage.sh", "Art/layout.json", "Art/fields.json")]
     content += [path for path in runtime_files(root / "GodotGame")
                 if "tests" not in path.relative_to(root / "GodotGame").parts
                 and path.suffix in {".gd", ".gdshader", ".tscn", ".scn", ".tres", ".png", ".wav", ".json", ".import", ".uid"}
