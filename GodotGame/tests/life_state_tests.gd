@@ -9,7 +9,6 @@ func run():
 	var viewport=SubViewport.new();viewport.size=Vector2i(1280,720);root.add_child(viewport)
 	var battlefield=preload("res://battlefield.gd").new();battlefield.hud=hud
 	viewport.add_child(battlefield.camera);battlefield.camera.position=Vector3(4,15,4);battlefield.camera.look_at(Vector3.ZERO);battlefield.camera.current=true
-	battlefield.reticle=Node3D.new();viewport.add_child(battlefield.reticle)
 	battlefield.artillery_preview=Node3D.new();viewport.add_child(battlefield.artillery_preview)
 	battlefield.pointer_valid=true;battlefield.pointer=Vector2(640,360)
 	var live={"id":1,"playerIndex":1,"position":{"x":0,"y":0},"turretAngle":0.0,"tankClass":"heavy","health":100,"maxHealth":100,"respawnTicksRemaining":0,"reloadTicksRemaining":0,"abilityCooldownTicksRemaining":0,"minesRemaining":3,"invulnerabilityTicksRemaining":0,"speedBoostTicksRemaining":0,"attackBoostTicksRemaining":0}
@@ -25,10 +24,22 @@ func run():
 		check((hud.tank_indicators[1].ready.value==1)==alive,"Tank readiness bar ignores life state")
 		check(hud.gun_status.text.contains("READY")==alive,"Cannon status ignores life state")
 		check(hud.equipment.text.contains("READY")==alive,"Ability status ignores life state")
-		check(battlefield.reticle.visible==alive,"Reticle did not follow death/first-live snapshot")
+		check(battlefield.artillery_preview.visible==alive,"Artillery did not follow death/first-live snapshot")
 		if not alive:
 			check(hud.targeting_status.text.contains("UNAVAILABLE") and not battlefield.artillery_preview.visible,"Dead targeting/preview still ready")
 			battlefield.confirm_artillery();check(not battlefield.ability_pressed,"Destroyed tank queued artillery")
+	# Ordinary cannon tracking should not project or recolor the inactive ring.
+	battlefield.artillery_aim=false
+	var ring=battlefield.artillery_preview
+	ring.position=Vector3(3,4,5)
+	ring.scale=Vector3(2,2,2)
+	var dormant=ring.transform
+	battlefield.artillery_material.albedo_color=Color.CYAN
+	battlefield.update_targeting(Vector3(0,0,-2))
+	check(not ring.visible and ring.transform==dormant and battlefield.artillery_material.albedo_color==Color.CYAN,"Cannon aim updated the inactive ring")
+	battlefield.artillery_aim=true
+	battlefield.update_targeting(Vector3(0,0,-2))
+	check(ring.visible and ring.transform!=dormant and battlefield.artillery_material.albedo_color==hud.targeting_status.modulate,"Artillery failed to refresh its preview on entry")
 	battlefield.camera.free();battlefield.audio_listener.free();battlefield.free();viewport.free();hud.free()
 	DirAccess.remove_absolute(path+".controls.json")
 	print(JSON.stringify({"life_state_checks_passed":failures.is_empty(),"failures":failures}));quit(0 if failures.is_empty() else 1)
