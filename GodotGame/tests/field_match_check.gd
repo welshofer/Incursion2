@@ -870,6 +870,45 @@ func render(kills: int):
 			check(is_equal_approx(actual,minf(100.,100.*kills/goal)),"Score line missed its target")
 	view.free()
 
+func check_projected_armor(game):
+	# Read the actual team fill in physical pixels, including non-integer HUD scales.
+	var replay=GDScript.new()
+	replay.source_code="""
+extends "res://match_sights.gd"
+var bar:=Vector2.ZERO
+var track:=Vector2.ZERO
+var caption: String
+func box(x: float,_y: float,w: float,_h: float,color: Color) -> void:
+    if color==chart.MARKS[0]: bar=Vector2(x,w)*units
+    if color==Color("53423b"): track=Vector2(x,w)*units
+func label(text: String,_at: Vector2,_px: int,_ink:=PAPER,_bold:=false,_centered:=false) -> void:
+    caption=text
+"""
+	if replay.reload()!=OK:
+		check(false,"Cannot record projected armor")
+		return
+	var view=replay.new()
+	view.game=game
+	for scale in [.63,.723214,.84,1.,1.21,2.25]:
+		view.units=scale
+		for capacity in [90,120,160]:
+			var prior=0.
+			for hp in range(1,capacity+1):
+				view.bar=Vector2.ZERO
+				view.track=Vector2.ZERO
+				view.caption=""
+				view._health({"health":hp,"maxHealth":capacity,"invulnerabilityTicksRemaining":int(hp==1)},1)
+				var fill: Vector2=view.bar.round()
+				var width=roundi(78.*scale)
+				var valid=fill.is_equal_approx(view.bar) and Vector2(fill.x,width).is_equal_approx(view.track)
+				valid=valid and fill.y>=maxf(1.,prior) and absf(fill.y-width*float(hp)/capacity)<=1.
+				valid=valid and (fill.y==width if hp==capacity else fill.y<=width-1)
+				valid=valid and view.caption==("PROTECTED" if hp==1 else "")
+				check(valid,"Projected armor at %d/%d and scale %s"%[hp,capacity,scale])
+				if not valid:break
+				prior=fill.y
+	view.free()
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -913,6 +952,7 @@ func run():
 	await check_projected_sight(game)
 	check_optional_overlays(game)
 	check_round_orders(game)
+	check_projected_armor(game)
 	check_instruments(game.sights)
 	var sights=game.sights
 	var disc=sights.chart.marker_disc
