@@ -279,13 +279,25 @@ final class TankArenaSimulation {
         var view = commonSnapshot()
         view.mines = view.mines.filter { $0.ownerPlayerIndex == playerIndex }
         view.lastKnownEnemyPositions = buildGhostPositions(forPlayerIndex: playerIndex)
-        let visible = Set(view.visibleTileIndicesByPlayer[playerIndex] ?? [])
+        // refreshVisibleTileCache supplies unique, ascending IDs. Search the
+        // same array we send instead of hashing and sorting it for each view.
+        let visible = view.visibleTileIndicesByPlayer[playerIndex] ?? []
         func sees(_ point: TankArenaVector2) -> Bool {
             guard let cell = tileCoordinate(for: point) else { return false }
-            return visible.contains(tileIndex(col: cell.col, row: cell.row))
+            let index = tileIndex(col: cell.col, row: cell.row)
+            var lower = 0
+            var upper = visible.count
+            while lower < upper {
+                let middle = lower + (upper - lower) / 2
+                let candidate = visible[middle]
+                if candidate == index { return true }
+                if candidate < index { lower = middle + 1 }
+                else { upper = middle }
+            }
+            return false
         }
         let enemies = Set(tanksByPlayerIndex[playerIndex].map { visibleEnemyIndices(for: $0) } ?? [])
-        view.visibleTileIndicesByPlayer = [playerIndex: Array(visible).sorted()]
+        view.visibleTileIndicesByPlayer = [playerIndex: visible]
         view.tanks = view.tanks.filter { $0.playerIndex == playerIndex || enemies.contains($0.playerIndex) }
         view.projectiles = view.projectiles.filter { sees($0.position) }
         view.impacts = view.impacts.filter { sees($0.position) }
