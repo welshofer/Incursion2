@@ -273,6 +273,45 @@ func check_rings(game):
 	check(other.material_override==lamp and gun.rim.material_override.emission==kit.COLORS[2],"Turret capture changed the wrong color")
 	gun.node.free()
 
+func check_chart_veil(game):
+	var chart=game.sights.chart
+	var texture=chart.shade
+	var input=PackedByteArray()
+	input.resize(4096)
+	# Exercise all 256 values in a non-symmetric field, including four corners.
+	for i in 4096:input[i]=(i+17*floori(i/64.))%256
+	input[0]=0
+	input[63]=1
+	input[4032]=174
+	input[4095]=255
+	var blank=input.duplicate()
+	blank.fill(0)
+	var hidden=input.duplicate()
+	hidden.fill(255)
+	var previous=PackedByteArray()
+	for mask in [blank,input,hidden,input]:
+		var expected=Image.create(64,64,false,Image.FORMAT_RGBA8)
+		for y in 64:
+			for x in 64:
+				var value=mask[y*64+x]
+				var alpha=.35 if value==255 else (.19 if value!=0 else .0)
+				expected.set_pixel(x,63-y,Color(.016,.061,.094,alpha))
+		var reference=expected.get_data()
+		check(reference!=previous,"Chart visibility control did not change")
+		previous=reference
+		var original=mask.duplicate()
+		check(chart._veil(mask).get_data()==reference,"Chart changed RGBA values or north-up orientation")
+		chart.remember(mask)
+		check(texture==chart.shade and original==mask,"Chart changed a shared mask or replaced its texture")
+		if DisplayServer.get_name()!="headless":
+			check(texture.get_image().get_data()==reference,"Uploaded chart shade differs from CPU mask")
+	for invalid in [PackedByteArray(),input.slice(0,4095),input+PackedByteArray([1])]:
+		chart.remember(invalid)
+		check(chart.shade==texture,"Invalid input replaced the chart shade")
+		if DisplayServer.get_name()!="headless":
+			check(texture.get_image().get_data()==previous,"Invalid input cleared the last good shade")
+	chart.remember(game.mask)
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -306,6 +345,7 @@ func run():
 		check(not ResourceLoader.has_cached("res://assets/%s.png"%texture),"Live match loaded unused "+texture)
 	check(game.field.large!=null and game.field.large.position_count>1000,"The Crossing scenery is absent")
 	check_clear_field(game)
+	check_chart_veil(game)
 	check_instruments(game.sights)
 	var sights=game.sights
 	var disc=sights.chart.marker_disc
