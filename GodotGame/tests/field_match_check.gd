@@ -15,6 +15,40 @@ func key(game, code: int):
 	event.physical_keycode=code
 	game._unhandled_input(event)
 
+func check_tracks(game):
+	var fx=game.ground_fx
+	var batch: MultiMesh=fx.tracks.multimesh
+	check(batch.instance_count==128 and batch.visible_instance_count==0,"Wrong initial tread capacity")
+	var origin=Vector3(16,.018,-18)
+	fx.observe(1,origin,0.,"road")
+	fx.observe(1,origin+Vector3.RIGHT,0.,"bridge")
+	fx.observe(1,origin+Vector3.RIGHT*2.,0.,"water")
+	fx.observe(1,origin+Vector3.RIGHT*5.,0.,"road")
+	check(batch.visible_instance_count==0,"Water or a teleport left tracks")
+	fx.observe(1,origin+Vector3.RIGHT*6.,0.,"road")
+	check(batch.visible_instance_count==2,"Treads did not stamp a pair")
+	var left:=Vector3(21.52,.034,-18)
+	check(fx.mark_transform(origin+Vector3.RIGHT*6.,Basis.IDENTITY,-1).origin.is_equal_approx(left),"Left tread offset changed")
+	check(fx.mark_transform(origin,Basis(Vector3.UP,PI*.5),1).origin.is_equal_approx(Vector3(16,.034,-18.48)),"Right tread did not turn with hull")
+	# The headless dummy driver does not store instance buffers. Check uploads on Metal.
+	if DisplayServer.get_name()!="headless":
+		check(batch.get_instance_transform(0).origin.is_equal_approx(left),"Uploaded tread position changed")
+		check(is_equal_approx(batch.get_instance_custom_data(1).r,18.),"Wrong uploaded expiry")
+	fx.advance(16.5,game.mask,false)
+	fx.suspend()
+	check(is_equal_approx(fx.track_time,16.5) and fx.tracks.visible,"Suspension removed the live tracks")
+	fx.advance(.1,game.mask,true)
+	fx.observe(1,origin,0.,"road")
+	fx.observe(1,origin+Vector3.RIGHT,0.,"road")
+	check(not fx.tracks.visible and fx.cursor==2,"Reduced effects made new marks")
+	fx.advance(.1,game.mask,false)
+	check(fx.tracks.visible,"Reduced effects lost active marks")
+	fx.advance(1.4,game.mask,false)
+	check(not fx.tracks.visible and batch.visible_instance_count==0,"Expired tracks stayed visible")
+	fx.suspend()
+	for i in 71:fx.observe(1,origin+Vector3.RIGHT*i*.25,PI*.5,"road")
+	check(batch.visible_instance_count==128 and fx.cursor==140,"Tread buffer grew or stopped accepting marks")
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -34,7 +68,7 @@ func run():
 	check(not ResourceLoader.has_cached("res://models/field-kit.glb"),"Large-field kit loaded before deployment")
 	var fog=game.field.fog_texture
 	check(fog!=null and game.assets.fog_texture==fog and game.field.fog.get_shader_parameter("memory")==fog,"Field and effects use separate fog")
-	check(game.ground_fx.tracks[0].node.material_override.get_shader_parameter("fog_mask")==fog,"Treads missed shared fog")
+	check(game.ground_fx.tracks.material_override.get_shader_parameter("fog_mask")==fog,"Treads missed shared fog")
 	var broken=frames[0].duplicate(true)
 	broken.erase("fog")
 	game.consume(broken)
@@ -89,10 +123,12 @@ func run():
 	check(game.sights.chart.field_buttons.size()==3 and game.sights.chart.route_buttons.size()==3,"Missing field controls")
 	key(game,KEY_ESCAPE)
 	check(not game.map_open and not game.paused,"Map escape failed")
+	check_tracks(game)
 	key(game,KEY_B)
 	check(game.pending,"No skirmish requested")
 	game.consume(frames[1])
 	await process_frame
+	check(not game.ground_fx.tracks.visible and game.ground_fx.cursor==0,"Previous round left tracks")
 	check(not game.pending and game.duel and game.region=="river","No skirmish started")
 	check(game.objects.has("mine1") and game.objects.mine1.primer!=null,"Dropped mine missing")
 	check(game.guns.size()==4 and game.objects.pillbox1.turret!=null,"Stationary turrets missing")
