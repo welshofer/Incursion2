@@ -645,8 +645,12 @@ func consume(message: Dictionary):
 		var key="strike%d"%int(strike.id);active_objects[key]=true
 		if not objects.has(key):
 			var n=assets.ring(strike.radiusTiles,Color(1,0.25,0.1));add_child(n);n.position=point(strike.targetPosition,0.08)
-			var tag=make_tag();tag.position.y=0.7;n.add_child(tag);objects[key]={"node":n,"tag":tag}
-		objects[key].tag.text="INCOMING %.1fs"%(strike.delayTicksRemaining/30.0)
+			var tag=ArtilleryWarning.new()
+			tag.font=sights.strong
+			tag.position.y=0.7
+			n.add_child(tag)
+			objects[key]={"node":n,"tag":tag}
+		objects[key].tag.update_delay(int(strike.delayTicksRemaining))
 	for pillbox in message.pillboxMemory:
 		var key="pillbox%d"%int(pillbox.id);active_objects[key]=true
 		if not objects.has(key):
@@ -678,9 +682,30 @@ func consume(message: Dictionary):
 				test_reload_partial=test_reload_partial or (fill>0.1 and fill<0.9)
 			elif test_reload_empty:test_reload_ready=test_reload_ready or is_equal_approx(fill,1)
 
-func make_tag() -> Label3D:
-	var tag=Label3D.new();tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED;tag.pixel_size=0.006;tag.font_size=22;tag.no_depth_test=true
-	return tag
+class ArtilleryWarning extends Label3D:
+	func _ready():
+		billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		fixed_size=true
+		no_depth_test=true
+		font_size=32
+		outline_size=9
+		outline_modulate=Color("1a1213")
+		# Above the river and foam, below the field's visibility pass.
+		outline_render_priority=2
+		render_priority=3
+		get_viewport().size_changed.connect(size_warning)
+		size_warning()
+
+	func size_warning():
+		# Fixed-size billboards scale with viewport height. Limit their
+		# width as well so they stay compact in a tall window.
+		var view=get_viewport().get_visible_rect().size
+		pixel_size=minf(.00145,.00094*view.x/maxf(1.,view.y))
+
+	func update_delay(ticks: int):
+		modulate=Color("ff8052") if ticks<=15 else Color("ffdc7d")
+		var seconds=maxf(.1,ticks/30.) if ticks>0 else 0.
+		text="INCOMING %.1fs"%seconds
 
 func test_step():
 	var local={}

@@ -925,6 +925,43 @@ func label(text: String,_at: Vector2,_px: int,_ink:=PAPER,_bold:=false,_centered
 				prior=fill.y
 	view.free()
 
+func check_incoming(game, source):
+	var first={"id":391,"ownerPlayerIndex":2,"targetPosition":{"x":29.,"y":34.},"radiusTiles":3.,"delayTicksRemaining":60,"damage":100}
+	var second=first.duplicate(true)
+	second.id=392
+	second.targetPosition.x=38.
+	second.delayTicksRemaining=2
+	var warning
+	for pair in [[60,"2.0"],[16,"0.5"],[15,"0.5"],[1,"0.1"]]:
+		var packet=source.duplicate(true)
+		first.delayTicksRemaining=pair[0]
+		packet.snapshot.artilleryStrikes=[first.duplicate(true),second]
+		game.consume(packet)
+		var current=game.objects.strike391.tag
+		if not warning:warning=current
+		check(current==warning and current.text=="INCOMING "+pair[1]+"s","Incorrect incoming warning at "+str(pair[0]))
+		check(current.modulate==Color("ff8052" if pair[0]<=15 else "ffdc7d"),"Warning missed final half second")
+		check(game.objects.strike392.tag.text=="INCOMING 0.1s","Warnings shared a countdown")
+		check(current.global_position.is_equal_approx(Vector3(29.,.78,-34.)),"Strike anchor moved")
+	check(warning.fixed_size and warning.no_depth_test and warning.font==game.sights.strong,"Strike text shrinks with zoom")
+	check(warning.outline_render_priority>1 and warning.render_priority>warning.outline_render_priority and
+		warning.render_priority<game.field.fog.render_priority,"Strike warning lost its place between water and fog")
+	var viewport=SubViewport.new()
+	viewport.size=Vector2i(810,520)
+	root.add_child(viewport)
+	var sample=warning.duplicate()
+	viewport.add_child(sample)
+	var wide=sample.pixel_size
+	viewport.size=Vector2i(810,1080)
+	check(wide>0. and sample.pixel_size<wide,"Strike text grew beyond a tall window")
+	viewport.size=Vector2i(810,520)
+	check(is_equal_approx(sample.pixel_size,wide),"Strike text stayed small after resize")
+	viewport.free()
+	game.consume(source)
+	check(not game.objects.has("strike391") and not game.objects.has("strike392"),"Expired strike still tracked")
+	await process_frame
+	check(not is_instance_valid(warning),"Expired strike still present")
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -1134,5 +1171,6 @@ func run():
 	check(game.paused and game.hud.menu.visible,"Missing match menu")
 	key(game,KEY_ESCAPE)
 	check(not game.paused and not game.hud.menu.visible,"Resume failed")
+	await check_incoming(game,frames[4])
 	print("FIELD CONTROLS: ",checks," checks, ",failures.size()," failures")
 	quit(0 if failures.is_empty() else 1)
