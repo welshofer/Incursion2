@@ -102,14 +102,23 @@ void fragment() {
     } else {
         col*=shade*(.72+.38*weather);
     }
+    EMISSION=vec3(0.);
     if(armor) {
         float edge=1.-max(0.,dot(NORMAL,VIEW));
         col=mix(col,vec3(.91,.708,.46),pow(edge,4.)*.29);
         col=mix(col,vec3(dot(col,vec3(.22,.63,.15))),.083);
+        if(hit>0.) {
+            // Catch the silhouette and exposed metal. Leave the painted
+            // flats and the running gear darker behind the flash.
+            float rim=smoothstep(.231,.75,edge+.115*(fuzz-.5));
+            float weight=.117+rim*(.83+.37*speck);
+            if(finish==7) weight*=.37;
+            vec3 flare=mix(vec3(1.,.331,.066),vec3(2.25,1.08,.264),rim*rim);
+            EMISSION=flare*(hit*weight);
+        }
     }
     ALBEDO=col;
     ROUGHNESS=clamp(rough+.154*(fuzz-.5),.18,1.0);
     METALLIC=metal;
     SPECULAR=armor ? .539 : .29;
-    EMISSION=vec3(1.0,.398,.067)*hit;
 }
