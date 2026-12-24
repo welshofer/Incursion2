@@ -71,10 +71,48 @@ func _equipment(tank: Dictionary) -> void:
     for gun in game.guns:
         var pos := Vector2(gun.position.x,gun.position.y)
         if game.mask[int(pos.y)*64+int(pos.x)]!=0: continue
-        var owner := int(gun.ownerPlayerIndex)
-        var title := "YOUR TURRET" if owner==game.me else ("NEUTRAL TURRET" if owner==0 else "P%d TURRET"%owner)
-        var status := "  %d"%gun.health if gun.health>0 else "   REBUILDING  %ds"%ceili(gun.respawnTicksRemaining/30.)
-        _tag(pos,1.46,title+status,game.equipment.COLORS[owner])
+        var nearby := here.distance_squared_to(pos)<=5.5*5.5
+        var active: bool = tank.health>0 and tank.respawnTicksRemaining<=0
+        _gun_tag(pos,gun,nearby and equipment_available(active) and not game.artillery_aim)
+
+func _gun_tag(pos: Vector2, gun: Dictionary, offer: bool) -> void:
+    var at: Vector2 = game.field.screen(pos-Vector2(32,32),1.46)/units
+    if at.x<0. or at.x>area.x or at.y<26. or at.y>area.y-12.: return
+    var owner := int(gun.ownerPlayerIndex)
+    var title := "YOUR TURRET" if owner==game.me else ("NEUTRAL TURRET" if owner==0 else "P%d TURRET"%owner)
+    var team: Color = game.equipment.COLORS[owner]
+    var hp := int(gun.health)
+    var detail := ""
+    var compact := title+"  %d"%hp
+    if hp<=0:
+        var ticks := int(gun.respawnTicksRemaining)
+        var remaining := ceili(ticks/3.)*.1
+        detail = "REBUILDING  %.1f s"%remaining if ticks>0 else "OFFLINE"
+        compact = title+("  UP IN %.1fs"%remaining if ticks>0 else "  OFFLINE")
+    elif offer and owner!=game.me:
+        detail = "LAST HIT CAPTURES"
+    var header := compact+" HP" if hp>0 else title
+    var width := maxf(188.,46.+strong.get_string_size(header,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(14*units)).x/units)
+    var height := 29. if detail.is_empty() else 47.
+    var x := at.x-width*.5
+    var y := at.y-height
+    if x<0. or x+width>area.x or y<4.:
+        _tag(pos,1.46,compact,team)
+        return
+    box(x,y,width,height,INK)
+    box(x,y,3,height,team)
+    # Low armored cupola and raised barrel, keyed to the ownership ring.
+    box(x+10,y+16,20,5,team.darkened(.3))
+    box(x+13,y+11,14,5,team)
+    box(x+16,y+8,8,3,team)
+    if hp>0:
+        box(x+22,y+10,12,3,team)
+        var fill := clampf(hp/maxf(1.,gun.maxHealth),0.,1.)
+        box(x+9,at.y-5,width-17,3,Color("32474f"))
+        box(x+9,at.y-5,(width-17)*fill,3,team)
+    label(header,Vector2(x+39,y+19),14,team,true)
+    if not detail.is_empty():
+        label(detail,Vector2(x+39,y+37),13,PAPER,true)
 
 func _orders(tank: Dictionary) -> void:
     var site: Dictionary = game.field.sites[game.region]
