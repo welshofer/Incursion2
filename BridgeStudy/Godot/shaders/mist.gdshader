@@ -36,7 +36,14 @@ void fragment() {
         }
     }
     vec2 drift=vec2(-.028,.043)*TIME;
-    float cloud=fbm(p*.712+drift+6.35);
+    // With both fog terms zero, only the corners can use cloud noise.
+    // The four noise weights sum to 1, so .625 + .053 stays below .69.
+    // Use squared distance here to keep the corner blend below unchanged.
+    vec2 dist=(SCREEN_UV*2.-1.)*vec2(1.,.87);
+    float cloud=0.;
+    if (m>0. || avg>0. || (vignette!=0. && dot(dist,dist)>.625*.625)) {
+        cloud=fbm(p*.712+drift+6.35);
+    }
     float fog=smoothstep(.012,.962,m*.418+avg*.827+avg*(cloud-.47)*.327);
     fog=max(fog,smoothstep(.76,.989,m));
     // A roof or crown can extend beyond its visible foundation. Wrap the
