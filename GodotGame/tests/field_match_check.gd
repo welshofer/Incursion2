@@ -89,6 +89,32 @@ func run():
 		check(not ResourceLoader.has_cached("res://assets/%s.png"%texture),"Live match loaded unused "+texture)
 	check(game.field.large!=null and game.field.large.position_count>1000,"The Crossing scenery is absent")
 	check_instruments(game.sights)
+	var sights=game.sights
+	check(sights.ability_status(0,true,false)=="READY" and sights.ability_status(1,true,false)=="1 s","Ability cooldown mismatch")
+	check(sights.ability_status(0,true,true)=="AIMING" and sights.ability_status(0,false,true)=="—","Artillery intent or death missing")
+	check(sights.drop_status(2,1,true)=="0.1 s" and sights.drop_status(2,0,true)=="LEFT","Mine timer reached zero early")
+	check(sights.drop_status(0,0,true)=="EMPTY" and sights.drop_status(6,30,false)=="—","Empty or unavailable mine rack misreported")
+	check(game.hud.bindings.rebind("ability",KEY_PAGEDOWN)=="" and game.hud.bindings.rebind("mine",KEY_BACKSPACE)=="","Failed to assign long key titles")
+	check(sights.cap_text("ability")=="PGDN" and sights.cap_text("mine")=="BKSP","Equipment caps lost assigned keys")
+	game.hud.bindings.reset()
+	check(sights.cap_text("mine")==sights.key("mine"),"Equipment cap ignored binding reset")
+	var prior_focus=game.focused
+	game.focused=true
+	key(game,KEY_C)
+	key(game,KEY_M)
+	key(game,KEY_E)
+	check(game.inspecting and not game.mine_pressed and not game.ability_pressed and not sights.equipment_available(true),"Inspect advertised blocked equipment")
+	key(game,KEY_C)
+	check(sights.equipment_available(true) and not sights.equipment_available(false),"Equipment did not follow the active tank")
+	for flag in ["connection_stale","remote_host_stalled","paused","pending","map_open"]:
+		game.set(flag,true)
+		check(not sights.equipment_available(true),"Equipment is active during "+flag)
+		game.set(flag,false)
+	game.focused=false
+	check(not sights.equipment_available(true),"Unfocused equipment is active")
+	game.focused=true
+	check(sights.equipment_available(true),"Equipment stayed disabled on recovery")
+	game.focused=prior_focus
 	check(game.sights.get_script().resource_path.contains("match_sights"),"Wrong HUD")
 	check(game.camera==game.field.camera and is_equal_approx(game.camera.size,24.),"Wrong opening camera")
 	check(game.tanks[1].root.find_child("Glacis*",true,false)!=null,"Wrong Vanguard model")

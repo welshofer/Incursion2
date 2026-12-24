@@ -188,20 +188,95 @@ func _armor_and_cannon(x: float, y: float, t: Dictionary, alive: bool) -> void:
     label(cannon_readout(ticks,alive),Vector2(x+341,y+36),18,gun,true,true)
     _rail(x+213,y+58,157.,reload_fill,gun)
 
+# Short display names only. The binding editor retains the full system titles.
+const KEY_LABELS = {
+    "PAGEDOWN":"PGDN", "PAGEUP":"PGUP", "BACKSPACE":"BKSP", "DELETE":"DEL",
+    "ENTER":"RET", "RETURN":"RET", "INSERT":"INS", "COMMAND":"CMD", "OPTION":"OPT",
+    "CONTROL":"CTRL", "SHIFT":"⇧", "CAPSLOCK":"CAPS", "SPACE":"SPC",
+    "KP ADD":"KP+", "KP SUBTRACT":"KP-", "KP DIVIDE":"KP/", "KP MULTIPLY":"KP*",
+    "KP ENTER":"KP↵", "KP PERIOD":"KP.", "BRACKETLEFT":"[", "BRACKETRIGHT":"]",
+    "SLASH":"/", "BACKSLASH":"\\", "MINUS":"-", "EQUAL":"=", "SEMICOLON":";",
+    "APOSTROPHE":"'", "COMMA":",", "PERIOD":".", "UP":"↑", "DOWN":"↓", "LEFT":"←", "RIGHT":"→"
+}
+
+func cap_text(action: String) -> String:
+    var title := key(action)
+    return KEY_LABELS.get(title,title)
+
+func _fit(text: String, x: float, y: float, w: float, px: int, ink: Color) -> void:
+    var width := maxf(1.,floorf(w*units))
+    var pts := maxi(1,roundi(px*units))
+    var advance := strong.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,pts).x
+    if advance>width:
+        pts=maxi(1,floori(pts*width/advance))
+    draw_string(strong,Vector2(x*units,y*units).round(),text,HORIZONTAL_ALIGNMENT_CENTER,width,pts,ink)
+
+func _keycap(text: String, x: float, y: float, w: float) -> void:
+    box(x,y+2,w,22,Color("060e13"))
+    box(x,y,w,21,Color("30424a"))
+    box(x+1,y,w-2,1,Color("617780"))
+    _fit(text,x+2,y+15.,w-4,14,PAPER)
+
+func equipment_available(alive: bool) -> bool:
+    return (alive and game.focused and not game.inspecting and not game.connection_stale
+        and not game.remote_host_stalled and not game.paused and not game.pending
+        and not game.map_open and game.frame.get("winnerPlayerIndex")==null)
+
+static func ability_status(ticks: int, available: bool, targeting: bool) -> String:
+    if not available: return "—"
+    if targeting: return "AIMING"
+    return "READY" if ticks<=0 else "%d s"%ceili(ticks/30.)
+
+static func drop_status(count: int, ticks: int, available: bool) -> String:
+    if not available: return "—"
+    if count<=0: return "EMPTY"
+    # Spacing and valid placement are decided by the simulation at drop time.
+    return "LEFT" if ticks<=0 else cannon_readout(ticks,true)
+
+func _ability_symbol(x: float, y: float, kind: String, ink: Color) -> void:
+    if kind=="light":
+        for i in range(3):
+            box(x-10+i*2,y+5-i*7,16-i*3,4.,ink)
+            box(x+8-i,y+5-i*7,3.,3.,ink)
+    else:
+        var center := Vector2(x,y)*units
+        draw_arc(center,9.*units,0.,TAU,20,ink,maxf(1.,1.75*units),true)
+        if kind=="medium":
+            draw_line(center,center+Vector2(8,-9)*units,ink,maxf(1.,2.*units),true)
+            box(x-4,y+2,3.,3.,ink)
+        else:
+            for offset in [-12.,5.]:
+                box(x+offset,y-1.,7.,2.,ink)
+                box(x-1.,y+offset,2.,7.,ink)
+
+func _utilities(x: float, y: float, t: Dictionary, alive: bool) -> void:
+    var available := equipment_available(alive)
+    var ability := ability_status(t.abilityCooldownTicksRemaining,available,game.artillery_aim)
+    var drop := drop_status(t.minesRemaining,t.mineCooldownTicksRemaining,available)
+    var ink := (CYAN if t.abilityCooldownTicksRemaining<=0 else BRASS) if available else DIM
+    var mine_ink := (BRASS if t.minesRemaining>0 else RED) if available else DIM
+    for divider in [382.,521.]:
+        box(x+divider,y+13,1,53,Color("62767b90"))
+    _keycap(cap_text("ability"),x+394,y+12,39.)
+    _fit(ABILITIES[t.tankClass],x+438,y+28,77,14,DIM)
+    _ability_symbol(x+409,y+54,t.tankClass,ink)
+    _fit(ability,x+427,y+60,82,17,ink)
+    _keycap(cap_text("mine"),x+532,y+12,39.)
+    _fit("MINES",x+574,y+28,66,14,DIM)
+    box(x+533,y+53,21.,7.,mine_ink)
+    box(x+536,y+49,15.,4.,mine_ink)
+    box(x+541,y+45,5.,4.,mine_ink)
+    box(x+536,y+55,8.,2.,INK)
+    if alive:
+        _fit(str(int(t.minesRemaining)),x+555,y+60,23,18,mine_ink)
+    _fit(drop,x+579,y+59,60,14,RED if drop=="EMPTY" else DIM)
+
 func _instruments(t: Dictionary,alive: bool) -> void:
     var x := 27.
     var y := area.y-106.
-    var ability := ("READY" if t.abilityCooldownTicksRemaining<=0 else "%d s"%ceili(t.abilityCooldownTicksRemaining/30.)) if alive else "—"
-    var mines := "%d" % t.minesRemaining if alive else "—"
     plate(x,y,649,79)
     _armor_and_cannon(x,y,t,alive)
-    box(x+382,y+16,1,47,Color("62767b90"))
-    label("%s    %s"%[key("ability"),ABILITIES[t.tankClass]],Vector2(x+405,y+31),14,DIM,true)
-    label(ability,Vector2(x+405,y+57),16,CYAN if t.abilityCooldownTicksRemaining<=0 else BRASS,true)
-    label("%s    MINES"%key("mine"),Vector2(x+541,y+31),14,DIM,true)
-    label(mines,Vector2(x+541,y+57),17,BRASS,true)
-    if t.mineCooldownTicksRemaining>0 and alive:
-        label("%.1fs"%(t.mineCooldownTicksRemaining/30.),Vector2(x+569,y+57),14,DIM,true)
+    _utilities(x,y,t,alive)
     var right := area.x-392.
     plate(right,y+8,365.,71.)
     label("%s %s   Drive     %s %s   Steer     Click   Fire"%[key("drive_forward"),key("drive_back"),key("turn_left"),key("turn_right")],Vector2(right+18,y+36),16,PAPER,true)
