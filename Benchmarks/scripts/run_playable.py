@@ -1,6 +1,7 @@
 """Run the shipping scene with a fixed workload and retain CPU/GPU trace evidence."""
 import argparse,csv,hashlib,json,math,os,platform,statistics,subprocess,time,shutil
 from pathlib import Path
+from playable_memory import resident_memory
 p=argparse.ArgumentParser();p.add_argument('name');p.add_argument('--trace',action='store_true');p.add_argument('--app',type=Path);p.add_argument('--baseline-art');p.add_argument('--width',type=int,default=1920);p.add_argument('--height',type=int,default=1080)
 p.add_argument('--fullscreen',action='store_true');p.add_argument('--span',type=float,default=36)
 p.add_argument('--warmup',type=float,default=30);p.add_argument('--duration',type=float,default=600)
@@ -56,6 +57,7 @@ try:
     summary={k:v for k,v in frames.items() if k!='samples'}
     summary.update(machine=platform.machine(),macos=platform.mac_ver()[0],chip=subprocess.check_output(['sysctl','-n','machdep.cpu.brand_string'],text=True).strip(),harness_commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=root,text=True).strip(),working_tree_dirty=bool(subprocess.check_output(['git','status','--porcelain'],cwd=root)),baseline_art=args.baseline_art,trace_requested=args.trace,trace_exit_code=trace.returncode if trace else None)
     for name in ['swift','godot']:summary[name+'_median_cpu_percent_one_core']=statistics.median(row[name+'_cpu'] for row in selected if name+'_cpu' in row) if any(name+'_cpu' in row for row in selected) else None
+    summary["resident_memory"] = resident_memory(rows, args.warmup, args.duration)
     summary['battleLength']=args.battle_length
     summary['app_path']=str(bundle)
     summary['app_executable_sha256']=hashlib.sha256(app.read_bytes()).hexdigest()
