@@ -19,7 +19,7 @@ struct TankArenaFogOfWarModel: Equatable, Sendable {
         }
         previousTick = snapshot.tick
         if rememberedTerrain.isEmpty { rememberedTerrain = snapshot.terrain }
-        ingestVisibleTileIndices(Set(snapshot.visibleTileIndicesByPlayer[playerIndex] ?? []), tileCount: snapshot.terrain.count)
+        ingestVisibleTileIndices(snapshot.visibleTileIndicesByPlayer[playerIndex] ?? [], tileCount: snapshot.terrain.count)
         // The bridge retains the previous array for delta encoding. Even a
         // same-value write would detach that entire copy-on-write buffer.
         for index in visibleTileIndices where rememberedTerrain[index] != snapshot.terrain[index] {
@@ -49,16 +49,27 @@ struct TankArenaFogOfWarModel: Equatable, Sendable {
         discoveredTileIndices = Set(discoveredTileIndices.filter { $0 >= 0 && $0 < tileCount })
     }
 
-    mutating func ingestVisibleTileIndices(_ visibleIndices: Set<Int>, tileCount: Int) {
+    mutating func ingestVisibleTileIndices(_ visibleIndices: some Sequence<Int>, tileCount: Int) {
         guard tileCount > 0 else {
             reset()
             return
         }
 
-        let sanitizedVisible = Set(visibleIndices.filter { $0 >= 0 && $0 < tileCount })
-        visibleTileIndices = sanitizedVisible
-        discoveredTileIndices.formUnion(sanitizedVisible)
-        discoveredTileIndices = Set(discoveredTileIndices.filter { $0 >= 0 && $0 < tileCount })
+        let bounds = 0..<tileCount
+        visibleTileIndices.removeAll(keepingCapacity: true)
+        visibleTileIndices.reserveCapacity(min(tileCount, visibleIndices.underestimatedCount))
+        for index in visibleIndices where bounds.contains(index) {
+            visibleTileIndices.insert(index)
+        }
+
+        // Direct updates can shrink the field. Only a bounded set with exactly
+        // tileCount members guarantees that every visible tile is already known.
+        for index in discoveredTileIndices where !bounds.contains(index) {
+            discoveredTileIndices.remove(index)
+        }
+        if discoveredTileIndices.count < tileCount {
+            discoveredTileIndices.formUnion(visibleTileIndices)
+        }
     }
 
     /// One byte per terrain cell in snapshot order for the Godot bridge.
