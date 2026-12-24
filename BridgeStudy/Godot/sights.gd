@@ -150,10 +150,7 @@ func _bearing(t: Dictionary) -> void:
     var armed: bool = t.reloadTicksRemaining <= 0
     var locked: bool = aim.distance_to(mouse)<10.*units and armed
     var ring := BRASS if armed else Color("dbc39f")
-    for j in range(4):
-        var begin := PI*.5*j+.271
-        draw_arc(mouse,14.*units,begin,begin+1.024,11,SHADE,4.*units,true)
-        draw_arc(mouse,14.*units,begin,begin+1.024,11,PAPER if not locked else BRASS,2.*units,true)
+    _mouse_marks(mouse,armed,locked)
     var muzzle: Vector2 = field.screen(at+barrel*(v.length+.18),height)
     if distance>v.length+.54:
         draw_dashed_line(muzzle,aim,SHADE,2.9*units,7.*units)
@@ -161,7 +158,16 @@ func _bearing(t: Dictionary) -> void:
     draw_circle(aim,5.2*units,SHADE)
     draw_circle(aim,3.25*units,ring)
     if not armed:
-        draw_arc(mouse,19.*units,-PI*.5,-PI*.5+TAU*game.snapshot.reloadProgressByPlayerIndex.get(str(game.me),0.),48,BRASS,1.8*units,true)
+        _reload_sweep(mouse,game.snapshot.reloadProgressByPlayerIndex.get(str(game.me),0.))
+
+func _mouse_marks(mouse: Vector2, _armed: bool, locked: bool) -> void:
+    for j in range(4):
+        var begin := PI*.5*j+.271
+        draw_arc(mouse,14.*units,begin,begin+1.024,11,SHADE,4.*units,true)
+        draw_arc(mouse,14.*units,begin,begin+1.024,11,PAPER if not locked else BRASS,2.*units,true)
+
+func _reload_sweep(mouse: Vector2, progress: float) -> void:
+    draw_arc(mouse,19.*units,-PI*.5,-PI*.5+TAU*progress,48,BRASS,1.8*units,true)
 
 func _pause_card() -> void:
     box(0,0,area.x,area.y,Color("07111d70"))
