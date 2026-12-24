@@ -49,6 +49,14 @@ func check_tracks(game):
 	for i in 71:fx.observe(1,origin+Vector3.RIGHT*i*.25,PI*.5,"road")
 	check(batch.visible_instance_count==128 and fx.cursor==140,"Tread buffer grew or stopped accepting marks")
 
+func check_instruments(sights):
+	check(sights.cannon_readout(1,true)=="0.1 s","Last chambering tick reads as ready")
+	check(sights.cannon_readout(0,true)=="READY","Missing ready signal")
+	check(sights.cannon_readout(0,false)=="—" and sights.cannon_readout(30,false)=="—","Unavailable cannon shows a timer")
+	for example in [[150,"5.0 s"],[225,"7.5 s"],[300,"10.0 s"],[86,"2.9 s"],[3600,"120 s"]]:
+		check(sights.cannon_readout(example[0],true)==example[1],"Incorrect class or modified reload time")
+	check(sights.armor_ink(.28,Color.BLUE)==sights.RED and sights.armor_ink(.29,Color.BLUE)==Color.BLUE,"Armor danger signal lost")
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -80,6 +88,7 @@ func run():
 	for texture in ["battlefield-materials-v1","terrain-roughness-v2"]:
 		check(not ResourceLoader.has_cached("res://assets/%s.png"%texture),"Live match loaded unused "+texture)
 	check(game.field.large!=null and game.field.large.position_count>1000,"The Crossing scenery is absent")
+	check_instruments(game.sights)
 	check(game.sights.get_script().resource_path.contains("match_sights"),"Wrong HUD")
 	check(game.camera==game.field.camera and is_equal_approx(game.camera.size,24.),"Wrong opening camera")
 	check(game.tanks[1].root.find_child("Glacis*",true,false)!=null,"Wrong Vanguard model")
