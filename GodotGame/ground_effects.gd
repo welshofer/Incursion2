@@ -6,10 +6,13 @@ var tracks: MultiMeshInstance3D
 var track_time := 0.0
 var last_expiry := 0.0
 var dust=[]
+var dust_cells:=PackedInt32Array()
+var dust_mask: PackedByteArray
+var has_dust_mask:=false
 var dry_dust:=ParticleProcessMaterial.new()
 var damp_dust: ParticleProcessMaterial
 var cursor:=0
-var dust_cursor=0
+var dust_cursor:=0
 var last={}
 var palette
 var reduced=false
@@ -79,6 +82,7 @@ func _ready():
 		p.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(p)
 		dust.append(p)
+		dust_cells.append(0)
 
 static func mark_transform(at: Vector3, heading: Basis, side: int) -> Transform3D:
 	return Transform3D(heading,at+heading.x*(side*0.48)+Vector3.UP*0.016)
@@ -104,7 +108,15 @@ func observe(id: int, position: Vector3, angle: float, cell: String):
 		batch.visible_instance_count=mini(cursor,TRACK_CAPACITY)
 	tracks.show()
 	if cell in ["groundA","groundB","groundC","mud","forest"]:
-		var p=dust[dust_cursor%dust.size()];dust_cursor+=1;p.position=position+Vector3(0,0.13,0)
+		var slot:=dust_cursor%dust.size()
+		dust_cursor+=1
+		var p=dust[slot]
+		p.position=position+Vector3(0,0.13,0)
+		# Movement follows advance. A reused emitter must use its new cell
+		# before the first frame of this burst, even when the old cell was hidden.
+		dust_cells[slot]=int(clampf(-position.z,0,63))*64+int(clampf(position.x,0,63))
+		if has_dust_mask:
+			p.visible=dust_mask.size()==4096 and dust_mask[dust_cells[slot]]==0
 		var profile:=damp_dust if cell=="mud" else dry_dust
 		if p.process_material!=profile:p.process_material=profile
 		p.restart();p.emitting=true
@@ -119,9 +131,12 @@ func advance(delta: float, fog: PackedByteArray, low_effects: bool):
 		else:
 			tracks.material_override.set_shader_parameter("track_time",track_time)
 			tracks.visible=not reduced
-	for p in dust:
-		var index=int(clampf(-p.position.z,0,63))*64+int(clampf(p.position.x,0,63))
-		p.visible=not reduced and fog.size()==4096 and fog[index]==0
+	dust_mask=fog
+	has_dust_mask=true
+	var show_dust:=not low_effects and fog.size()==4096
+	for slot in dust.size():
+		var p=dust[slot]
+		p.visible=show_dust and fog[dust_cells[slot]]==0
 		if reduced:p.emitting=false
 
 func clear_tracks():
