@@ -1,6 +1,5 @@
 extends Node3D
 ## Build geometry once from the remembered Swift grid. Gameplay never reads this scene.
-const KIT = preload("res://models/field-kit.glb")
 const FIELD_SHADER = preload("res://shaders/field.gdshader")
 const WATER_SHADER = preload("res://shaders/river.gdshader")
 const STRIDE := 64

@@ -31,6 +31,7 @@ func run():
 	game.set_process(false)
 	game.hud.bindings.reset()
 	game.hud.show_map=true
+	check(not ResourceLoader.has_cached("res://models/field-kit.glb"),"Large-field kit loaded before deployment")
 	var fog=game.field.fog_texture
 	check(fog!=null and game.assets.fog_texture==fog and game.field.fog.get_shader_parameter("memory")==fog,"Field and effects use separate fog")
 	check(game.ground_fx.tracks[0].node.material_override.get_shader_parameter("fog_mask")==fog,"Treads missed shared fog")
@@ -104,11 +105,13 @@ func run():
 		check(marks.size()==1 and marks[0].name=="Mark_"+pickup.type,"Bad supply badge for "+pickup.type)
 		if pickup.type not in kinds:kinds.append(pickup.type)
 	check(kinds.size()==6,"Missing supply type")
+	var kit=weakref(game.field.field_kit)
 	key(game,KEY_2)
 	check(game.pending,"Canyon switch failed")
 	game.consume(frames[2])
 	await process_frame
 	check(game.field.fog_texture==fog and game.mask==Marshalls.base64_to_raw(frames[2].fog),"Canyon lost shared visibility")
+	check(kit.get_ref()!=null and game.field.field_kit==kit.get_ref(),"Canyon reloaded the River kit")
 	check(game.field.stage=="canyon" and game.field.large.canyon,"No canyon")
 	check(not game.objects.has("mine1"),"Mine survived map change")
 	check(game.tanks[1].root.find_child("Quickfire*",true,false)!=null,"Missing Scout")
@@ -117,10 +120,16 @@ func run():
 	await process_frame
 	check(game.field.stage=="crossing" and game.field.range_scene.visible,"No bridge range")
 	check(game.field.large==null and game.tanks.size()==2,"Previous field survived range switch")
+	check(kit.get_ref()==null and game.field.field_kit==null,"Bridge kept the large-field kit")
+	var bridge=weakref(game.field.range_scene)
+	game.field.load_field("crossing",game.terrain)
+	check(game.field.range_scene==bridge.get_ref(),"Same-field deployment rebuilt the bridge")
 	key(game,KEY_T)
 	check(game.pending,"Tank switch failed")
 	game.consume(frames[4])
 	await process_frame
+	check(bridge.get_ref()==null and game.field.range_scene==null,"Previous bridge geometry survived deployment")
+	check(game.field.large!=null and game.field.large.position_count>1000,"Large scenery missing on return")
 	check(game.variant.is_empty() and not game.solo,"Missing multiplayer fixture")
 	check(game.tanks.size()==1 and game.tanks.has(1),"An opponent carried over into the new match")
 	key(game,KEY_B);key(game,KEY_2);key(game,KEY_T);key(game,KEY_R)
