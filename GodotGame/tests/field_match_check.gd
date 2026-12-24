@@ -729,6 +729,41 @@ func check_snapshot_visibility(game, source: Dictionary):
 			if v!=actor:check(v.node.visible==(step!="empty"),"Other tank visibility changed during "+step)
 	for v in game.tanks.values():v.node.visibility_changed.disconnect(count_change)
 
+func check_effect_expiry(game):
+	var viewport=SubViewport.new()
+	viewport.size=Vector2i(1024,640)
+	root.add_child(viewport)
+	var standalone=preload("res://hud.gd").new()
+	viewport.add_child(standalone)
+	standalone.show_map=false
+	standalone.match_rules=game.hud.match_rules
+	var state=game.frame.duplicate(true)
+	var other=state.tanks[0]
+	other.invulnerabilityTicksRemaining=90
+	other.speedBoostTicksRemaining=45
+	other.attackBoostTicksRemaining=30
+	var tank=state.tanks[3]
+	var player=int(tank.playerIndex)
+	check(player!=int(other.playerIndex),"Effect test needs a second recipient")
+	var fields=["invulnerabilityTicksRemaining","speedBoostTicksRemaining","attackBoostTicksRemaining"]
+	var names=["PROTECTED","SPEED","FIREPOWER"]
+	for hud in [game.hud,standalone]:
+		for i in fields.size():
+			for ticks in [60,4,3,2,1,0]:
+				for j in fields.size():tank[fields[j]]=ticks if j==i else 0
+				hud.update_frame(state,player,[],PackedByteArray())
+				var time="2.0s" if ticks==60 else "0.1s"
+				var expected=names[i]+" "+time if ticks>0 else ""
+				check(hud.effects_status.text==expected and hud.effects_status.visible==(ticks>0),"Wrong %s at %d ticks"%[names[i],ticks])
+				check(tank[fields[i]]==ticks,"HUD edited effect duration")
+		tank[fields[0]]=1
+		tank[fields[1]]=0
+		tank[fields[2]]=31
+		hud.update_frame(state,player,[],PackedByteArray())
+		check(hud.effects_status.text=="PROTECTED 0.1s · FIREPOWER 1.0s","Mixed effect timers or recipient changed")
+	viewport.free()
+	game.hud.update_frame(game.frame,game.me,game.terrain,game.mask)
+
 func check_live_hud(game):
 	var hud=game.hud
 	check(hud.field_sights==game.sights and game.frame.tanks.size()==4,"Missing live HUD fixture")
@@ -972,6 +1007,7 @@ func run():
 	check(game.objects.pillbox1.intact.visible and not game.objects.pillbox1.damaged.visible,"Wrong turret condition")
 	check(is_equal_approx(game.objects.pillbox1.turret.rotation.y,.6),"Wrong turret heading")
 	check_live_hud(game)
+	check_effect_expiry(game)
 	check_turret_tags(game)
 	check_rings(game)
 	var kinds: Array=[]
