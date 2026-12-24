@@ -105,6 +105,30 @@ final class TankArenaFogRegressionTests: XCTestCase {
         XCTAssertEqual(sent[1], .groundA)
     }
 
+    func testRepeatedVisibilityAndChangingBounds() {
+        var fog = TankArenaFogOfWarModel()
+        fog.ingestVisibleTileIndices([0, 0, 2, 5, 6, -1, Int.max, Int.min], tileCount: 7)
+        let first = fog
+        XCTAssertEqual(first.visibleTileIndices, [0, 2, 5, 6])
+
+        // The old set has four entries, but it does not cover the new field.
+        fog.ingestVisibleTileIndices([1, 1, 3, 4], tileCount: 4)
+        XCTAssertEqual(fog.visibleTileIndices, [1, 3])
+        XCTAssertEqual(fog.discoveredTileIndices, [0, 1, 2, 3])
+        fog.ingestVisibleTileIndices([2], tileCount: 4)
+        XCTAssertEqual(fog.visibleTileIndices, [2])
+        XCTAssertEqual(fog.discoveredTileIndices, [0, 1, 2, 3])
+        fog.ingestVisibleTileIndices([4, 5, 6], tileCount: 6)
+        XCTAssertEqual(fog.discoveredTileIndices, Set(0..<6))
+        fog.ingestVisibleTileIndices([], tileCount: 6)
+        XCTAssertTrue(fog.visibleTileIndices.isEmpty)
+        XCTAssertEqual(fog.discoveredTileIndices, Set(0..<6))
+        fog.ingestVisibleTileIndices([1], tileCount: 0)
+        XCTAssertEqual(fog, TankArenaFogOfWarModel())
+        XCTAssertEqual(first.visibleTileIndices, [0, 2, 5, 6])
+        XCTAssertEqual(first.discoveredTileIndices, first.visibleTileIndices)
+    }
+
     func testTimelineGuardResetsOnTickRestart() {
         XCTAssertTrue(TankArenaTimelineGuard.shouldResetFogMemory(previousTick: 400, newTick: 0))
         XCTAssertTrue(TankArenaTimelineGuard.shouldResetFogMemory(previousTick: 300, newTick: 100))
