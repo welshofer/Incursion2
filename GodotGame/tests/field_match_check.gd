@@ -962,6 +962,31 @@ func check_incoming(game, source):
 	await process_frame
 	check(not is_instance_valid(warning),"Expired strike still present")
 
+func check_dust_visibility(game):
+	var fx=preload("res://ground_effects.gd").new(game.assets)
+	game.add_child(fx)
+	var fog=PackedByteArray()
+	fog.resize(4096)
+	fog[23*64+12]=174
+	var start=Vector3(12,0,-23)
+	fx.observe(1,start,0.,"groundA")
+	# Advance first, then move. The burst can draw before the next advance.
+	for step in range(1,10):
+		fx.advance(.016,fog,false)
+		fx.observe(1,start+Vector3.RIGHT*(step*.25),0.,"groundA")
+		check(fx.dust_cursor==step and fx.dust[(step-1)%8].visible==(step>=4),"First-frame dust visibility at step "+str(step))
+	check(fx.dust[0].visible and not fx.dust[1].visible,"Wrapping the dust pool affected a neighbor")
+	fog[23*64+12]=0
+	fog[23*64+14]=1
+	fx.advance(.016,fog,false)
+	check(not fx.dust[0].visible and fx.dust[1].visible,"Dust ignored a change to the same mask")
+	fx.observe(1,start+Vector3.RIGHT*2.5,0.,"mud")
+	check(not fx.dust[1].visible,"Mud showed the previous slot's clear cell")
+	fx.advance(.016,PackedByteArray(),false)
+	fx.observe(1,start+Vector3.RIGHT*3.,0.,"mud")
+	check(fx.dust.all(func(p):return not p.visible),"Empty mask exposed a new burst")
+	fx.free()
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -1086,6 +1111,7 @@ func run():
 	check(game.sights.chart.field_buttons.size()==3 and game.sights.chart.route_buttons.size()==3,"Missing field controls")
 	key(game,KEY_ESCAPE)
 	check(not game.map_open and not game.paused,"Map escape failed")
+	check_dust_visibility(game)
 	check_dust_pool(game)
 	await check_dust_draws(game)
 	check_tracks(game)
