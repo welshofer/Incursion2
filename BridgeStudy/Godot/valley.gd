@@ -252,6 +252,8 @@ func set_mask(data: PackedByteArray) -> void:
         fog.set_shader_parameter("memory",fog_texture)
     else:
         fog_texture.update(img)
+    # Terrain effects still sample this texture when the mist can skip it.
+    fog.set_shader_parameter("all_clear",data.count(0)==4096)
 
 func update_terrain(grid: Array) -> void:
     if grid.size() != 4096: return

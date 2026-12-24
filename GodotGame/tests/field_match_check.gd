@@ -134,6 +134,31 @@ func check_cutaways(field):
 	field.cutaways.pop_back()
 	for id in field.vehicles:field.paint_vehicle(id,field.vehicles[id])
 
+func check_clear_field(game):
+	var field=game.field
+	var texture=field.fog_texture
+	var clear=PackedByteArray()
+	clear.resize(4096)
+	field.set_mask(clear)
+	check(field.fog.get_shader_parameter("all_clear")==true,"Clear field still samples visibility")
+	field.set_mask(clear.slice(0,4095))
+	check(field.fog.get_shader_parameter("all_clear")==true,"Short mask changed clear state")
+	for edge in [[0,1],[2047,174],[4095,255]]:
+		var mask=clear.duplicate()
+		mask[edge[0]]=edge[1]
+		field.set_mask(mask)
+		check(field.fog.get_shader_parameter("all_clear")==false,"A single nonzero cell did not restore mist")
+		check(field.fog_texture==texture and field.fog.get_shader_parameter("memory")==texture,"Fog shortcut replaced shared texture")
+		field.set_mask(PackedByteArray())
+		check(field.fog.get_shader_parameter("all_clear")==false,"Empty update revealed hidden terrain")
+		if DisplayServer.get_name()!="headless":
+			check(texture.get_image().get_data()==mask,"Nonzero cell missing from effects texture")
+		field.set_mask(clear)
+		check(field.fog.get_shader_parameter("all_clear")==true,"Clearing the last cell left the old mist")
+		if DisplayServer.get_name()!="headless":
+			check(texture.get_image().get_data()==clear,"Clear field left stale effects mask")
+	field.set_mask(game.mask)
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -152,6 +177,7 @@ func run():
 	game.hud.show_map=true
 	check(not ResourceLoader.has_cached("res://models/field-kit.glb"),"Large-field kit loaded before deployment")
 	var fog=game.field.fog_texture
+	check(game.field.fog.get_shader_parameter("all_clear")==false,"Uninitialized field exposed hidden tiles")
 	check(fog!=null and game.assets.fog_texture==fog and game.field.fog.get_shader_parameter("memory")==fog,"Field and effects use separate fog")
 	check(game.ground_fx.tracks.material_override.get_shader_parameter("fog_mask")==fog,"Treads missed shared fog")
 	var broken=frames[0].duplicate(true)
@@ -165,6 +191,7 @@ func run():
 	for texture in ["battlefield-materials-v1","terrain-roughness-v2"]:
 		check(not ResourceLoader.has_cached("res://assets/%s.png"%texture),"Live match loaded unused "+texture)
 	check(game.field.large!=null and game.field.large.position_count>1000,"The Crossing scenery is absent")
+	check_clear_field(game)
 	check_instruments(game.sights)
 	var sights=game.sights
 	var disc=sights.chart.marker_disc
@@ -215,6 +242,7 @@ func run():
 	delta_frame.snapshot.tick+=1
 	game.consume(delta_frame)
 	check(game.frame.tick==delta_frame.snapshot.tick and game.mask==changed,"Sparse frame lost the previous mask")
+	check(game.field.fog.get_shader_parameter("all_clear")==false,"Sparse frame revealed obscured terrain")
 	broken=frames[2].duplicate(true)
 	broken.fog="AA=="
 	game.consume(broken)
@@ -228,7 +256,9 @@ func run():
 		broken.terrain[0]=missing
 		game.consume(broken)
 		check(game.round_id==int(frames[0].studyRound) and game.field.stage=="river" and game.mask==changed,"Missing tile cleared the previous round")
+	check(game.field.fog.get_shader_parameter("all_clear")==false,"Invalid deployment cleared mist")
 	game.consume(frames[0])
+	check(game.field.fog.get_shader_parameter("all_clear")==(game.mask.count(0)==4096),"Valid full mask failed to restore visibility state")
 	key(game,KEY_M)
 	check(game.mine_pressed and not game.map_open,"M should queue one mine")
 	key(game,KEY_TAB)
