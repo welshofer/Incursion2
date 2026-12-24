@@ -159,6 +159,80 @@ func check_clear_field(game):
 			check(texture.get_image().get_data()==clear,"Clear field left stale effects mask")
 	field.set_mask(game.mask)
 
+# The field pack mounts at launch. Observe the live drawing calls with a
+# fixed projection so the test can cover the viewport edge and fog as well.
+class MarkerProjection:
+	var anchor := Vector2(560,300)
+	func screen(_pos: Vector2, _height: float) -> Vector2:
+		return anchor
+
+func check_turret_tags(game):
+	var recorder=GDScript.new()
+	recorder.source_code="""
+extends "res://match_sights.gd"
+var words=[]
+var colors=[]
+var bars=[]
+func label(text: String, _at: Vector2, _px: int, ink:=PAPER, _bold:=false, _centered:=false) -> void:
+    words.append(text)
+    colors.append(ink)
+func box(_x: float, y: float, w: float, h: float, _color: Color) -> void:
+    if h==3 and y==game.field.anchor.y-5:
+        bars.append(w)
+func show_gun(tank):
+    words.clear()
+    colors.clear()
+    bars.clear()
+    _equipment(tank)
+    return words
+"""
+	if recorder.reload()!=OK:
+		check(false,"Could not capture field marker draws")
+		return
+	var view=recorder.new()
+	view.strong=game.sights.strong
+	view.area=Vector2(1120,668)
+	var gun=game.guns[0].duplicate(true)
+	var tank={"position":gun.position.duplicate(),"health":90,"respawnTicksRemaining":0}
+	var cell=int(gun.position.y)*64+int(gun.position.x)
+	var mask=PackedByteArray()
+	mask.resize(4096)
+	view.game={"field":MarkerProjection.new(),"me":1,"guns":[gun],"mask":mask,
+		"frame":{"pickups":[],"mines":[]},"equipment":game.equipment,"focused":true,
+		"paused":false,"connection_stale":false,"remote_host_stalled":false,"pending":false,
+		"inspecting":false,"map_open":false,"artillery_aim":false}
+	for owner in [0,2,1]:
+		gun.ownerPlayerIndex=owner
+		gun.health=17
+		gun.maxHealth=35
+		var title=["NEUTRAL TURRET","YOUR TURRET","P2 TURRET"][owner]
+		var lines=view.show_gun(tank)
+		check(title+"  17 HP" in lines,"Wrong turret heading or health")
+		check(not view.colors.is_empty() and view.colors[0]==game.equipment.COLORS[owner],"Turret ownership tint lost")
+		check(("LAST HIT CAPTURES" in lines)==(owner!=1),"Wrong turret takeover hint")
+		check(view.bars.size()==2 and is_equal_approx(view.bars[1]/view.bars[0],17./35.),"Turret rail ignored training health")
+		gun.health=0
+		for duration in [[117,"REBUILDING  3.9 s"],[1,"REBUILDING  0.1 s"],[0,"OFFLINE"]]:
+			gun.respawnTicksRemaining=duration[0]
+			check(view.show_gun(tank)==[title,duration[1]] and view.bars.is_empty(),"Turret repair label or owner lost")
+	gun.health=200
+	gun.maxHealth=200
+	gun.ownerPlayerIndex=0
+	for fog in [1,174,255]:
+		view.game.mask[cell]=fog
+		check(view.show_gun(tank).is_empty() and view.bars.is_empty(),"Turret label revealed a remembered position")
+	view.game.mask[cell]=0
+	check("LAST HIT CAPTURES" in view.show_gun(tank),"Revealed turret stayed hidden")
+	tank.position.x+=6
+	check(view.show_gun(tank)==["NEUTRAL TURRET  200 HP"],"Distant turret showed a capture prompt")
+	tank.position.x-=6
+	view.game.inspecting=true
+	check(view.show_gun(tank)==["NEUTRAL TURRET  200 HP"],"Inspect offered capture")
+	view.game.inspecting=false
+	view.game.field.anchor.y=26
+	check(view.show_gun(tank)==["NEUTRAL TURRET  200"],"Compact turret marker lost at top edge")
+	view.free()
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -281,6 +355,7 @@ func run():
 	check(game.guns.size()==4 and game.objects.pillbox1.turret!=null,"Stationary turrets missing")
 	check(game.objects.pillbox1.intact.visible and not game.objects.pillbox1.damaged.visible,"Wrong turret condition")
 	check(is_equal_approx(game.objects.pillbox1.turret.rotation.y,.6),"Wrong turret heading")
+	check_turret_tags(game)
 	var kinds: Array=[]
 	for pickup in game.frame.pickups:
 		var item=game.objects["pickup%d"%int(pickup.id)].node
