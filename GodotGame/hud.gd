@@ -207,25 +207,28 @@ func save_settings() -> Error:
 	return settings_save_error
 
 func update_frame(snapshot: Dictionary, player: int, terrain: Array, fog: PackedByteArray):
-	var seconds=max(0,int(snapshot.matchTimerSeconds));var standings=""
-	for s in snapshot.scores: standings+="   %s %d" % ["YOU" if int(s.playerIndex)==player else "P%d"%int(s.playerIndex),s.kills]
-	score.text="INCURSION 2  /  %s        %02d:%02d\nFIRST TO %d %s" % [map_name,seconds/60,seconds%60,int(match_rules.get("killTarget",10)),standings]
-	if training_active:score.text="TRAINING RANGE  /  NO TIME LIMIT\n"+training_guide.text.split("\n")[0]
+	if field_sights==null:
+		var seconds=max(0,int(snapshot.matchTimerSeconds));var standings=""
+		for s in snapshot.scores: standings+="   %s %d" % ["YOU" if int(s.playerIndex)==player else "P%d"%int(s.playerIndex),s.kills]
+		score.text="INCURSION 2  /  %s        %02d:%02d\nFIRST TO %d %s" % [map_name,seconds/60,seconds%60,int(match_rules.get("killTarget",10)),standings]
+		if training_active:score.text="TRAINING RANGE  /  NO TIME LIMIT\n"+training_guide.text.split("\n")[0]
 	for tank in snapshot.tanks:
 		if int(tank.playerIndex)!=player:continue
 		var alive=preload("res://frame_logic.gd").is_alive(tank)
+		# Both HUDs read the host reload fraction and current effect text.
+		ready_bar.max_value=1;ready_bar.value=snapshot.reloadProgressByPlayerIndex.get(str(player),1) if alive else 0
+		var buffs=[]
+		for effect in [["PROTECTED",tank.invulnerabilityTicksRemaining],["SPEED",tank.speedBoostTicksRemaining],["FIREPOWER",tank.attackBoostTicksRemaining]]:
+			if effect[1]>0:buffs.append("%s %.1fs"%[effect[0],effect[1]/30.0])
+		effects_status.text=" · ".join(buffs);effects_status.visible=not buffs.is_empty()
+		if field_sights!=null:continue
 		var names={"light":"SCOUT","medium":"VANGUARD","heavy":"JUGGERNAUT"}
 		tank_status.text="%s     %d / %d" % [names[tank.tankClass],tank.health,tank.maxHealth]
 		if tank.respawnTicksRemaining>0:tank_status.text="BACK IN %ds"%int(ceil(tank.respawnTicksRemaining/30.0))
 		if not alive and tank.respawnTicksRemaining<=0:tank_status.text="TANK DESTROYED"
 		health.max_value=tank.maxHealth;health.value=tank.health
 		gun_status.text="● CANNON READY" if tank.reloadTicksRemaining<=0 else "RELOADING    %.1fs"%(tank.reloadTicksRemaining/30.0)
-		ready_bar.max_value=1;ready_bar.value=snapshot.reloadProgressByPlayerIndex.get(str(player),1) if alive else 0
 		if not alive:gun_status.text="CANNON UNAVAILABLE"
-		var buffs=[]
-		for effect in [["PROTECTED",tank.invulnerabilityTicksRemaining],["SPEED",tank.speedBoostTicksRemaining],["FIREPOWER",tank.attackBoostTicksRemaining]]:
-			if effect[1]>0:buffs.append("%s %.1fs"%[effect[0],effect[1]/30.0])
-		effects_status.text=" · ".join(buffs);effects_status.visible=not buffs.is_empty()
 		equipment.text="%s  %s %s     %s  MINES %d" % [bindings.title("ability"),{"light":"SMOKE","medium":"RADAR","heavy":"ARTILLERY"}[tank.tankClass],"READY" if tank.abilityCooldownTicksRemaining<=0 else "%ds"%int(ceil(tank.abilityCooldownTicksRemaining/30.0)),bindings.title("mine"),tank.minesRemaining]
 		if not alive:equipment.text="ABILITY UNAVAILABLE · MINES UNAVAILABLE"
 	if field_sights!=null:return

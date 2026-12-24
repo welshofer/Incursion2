@@ -552,6 +552,9 @@ func consume(message: Dictionary):
 	elif fog_changed:sights.chart.remember(mask)
 	guns=message.pillboxMemory
 	by_model.clear()
+	# The native bridge probe compares the standalone reload bars to
+	# the host value. Live sights draw their own projected indicators.
+	var update_indicators=hud.field_sights==null or not test_output.is_empty()
 	# A repeated tick can have a different roster. Track this packet by
 	# tank ID without hiding and redisplaying every attached mesh.
 	var present: Dictionary[int,bool]={}
@@ -592,8 +595,9 @@ func consume(message: Dictionary):
 		model.from_turret=model.turret.rotation.y;model.state=state;model.last_seen_tick=int(frame.tick)
 		model.node.visible=state.health>0 and state.respawnTicksRemaining<=0
 		model.node.get_node("protection").visible=state.invulnerabilityTicksRemaining>0
-		# JSON numbers decode as floats; Swift's dictionary keys are integer strings.
-		hud.update_tank_indicator(state,player,frame.reloadProgressByPlayerIndex.get(str(int(state.playerIndex)),0))
+		if update_indicators:
+			# JSON numbers decode as floats. Swift's dictionary keys are integer strings.
+			hud.update_tank_indicator(state,player,frame.reloadProgressByPlayerIndex.get(str(int(state.playerIndex)),0))
 	for id in tanks:
 		var model=tanks[id]
 		if not present.has(id):model.node.hide()
