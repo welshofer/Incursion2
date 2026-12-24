@@ -120,27 +120,81 @@ func _orders(tank: Dictionary) -> void:
         plate(27.,106.,231.,37.)
         label("%d   /   %d   KILLS" % [tank.kills,game.hud.match_rules.killTarget],Vector2(44,130),14,PAPER,true)
 
+# A positive simulation tick is never a loaded weapon. Keep fractional
+# progress from the host, including ammunition and class-specific bonuses.
+static func cannon_readout(ticks: int, alive: bool) -> String:
+    if not alive: return "—"
+    if ticks<=0: return "READY"
+    if ticks>=3000: return "%d s" % ceili(ticks/30.)
+    return "%.1f s" % (ceili(ticks/3.)*.1)
+
+static func armor_ink(hp: float, team: Color) -> Color:
+    return RED if hp<=.28 else team
+
+func _rail(x: float, y: float, width: float, fill: float, ink: Color) -> void:
+    box(x-1,y-1,width+2,10,Color("060f15"))
+    box(x,y,width,8,Color("33454b"))
+    if fill>0.:
+        box(x,y,width*fill,8,ink.darkened(.18))
+        box(x,y,width*fill,2,ink)
+    for i in range(1,5):
+        box(x+width*i/5.,y,maxf(1.,1./units),8,Color("0b1821b0"))
+
+func _hull_badge(x: float, y: float, kind: String, ink: Color) -> void:
+    var half := 16. if kind=="light" else (21. if kind=="heavy" else 19.)
+    var rise := 2. if kind=="heavy" else 0.
+    var steel := ink.darkened(.35)
+    box(x-half+3.,y+6.,half*2.-6.,7.,steel)
+    box(x-half+6.,y+13.,half*2.-12.,2.,steel)
+    for i in range(4):
+        box(x-half+5.+(half*2.-14.)*i/3.,y+8.,4.,4.,INK)
+    box(x-half,y,half*2.,6.,ink)
+    box(x-half+3.,y-3.,half*2.-7.,3.,ink)
+    box(x-10.,y-10.-rise,20.,7.+rise,ink)
+    box(x-7.,y-13.-rise,14.,3.,ink)
+    box(x-5.,y-16.-rise,7.,3.,steel)
+    box(x+9.,y-9.-rise,15.,3.5,ink)
+    box(x+21.,y-10.-rise,5.,5.5,ink)
+    box(x-8.,y-6.-rise,5.,2.,steel)
+
+func _armor_and_cannon(x: float, y: float, t: Dictionary, alive: bool) -> void:
+    var hp := clampf(float(t.health)/t.maxHealth,0.,1.) if alive else 0.
+    var ink := armor_ink(hp,chart.MARKS[game.me-1]) if alive else DIM
+    var ticks := int(t.reloadTicksRemaining)
+    reload_fill = clampf(game.hud.ready_bar.value,0.,1.) if alive else 0.
+    var gun := BRASS if alive else DIM
+    box(x+1,y+7,4.,64.,ink)
+    _hull_badge(x+33,y+32,t.tankClass,chart.MARKS[game.me-1] if alive else DIM)
+    label(NAMES[t.tankClass],Vector2(x+65,y+28),17,PAPER,true)
+    var reading := "%d/%d"%[t.health,t.maxHealth]
+    var warning: bool = hp<=.28 and alive
+    if reading.length()<=7:
+        label("ARMOR",Vector2(x+65,y+49),13,RED if warning else DIM,true)
+        label(reading,Vector2(x+156,y+49),14,ink if warning else PAPER,true,true)
+    else:
+        # Custom rules can take armor up to six digits.
+        label(reading,Vector2(x+127,y+49),12,ink if warning else PAPER,true,true)
+    _rail(x+17,y+58,170.,hp,ink)
+    box(x+199,y+13,1,53,Color("62767b90"))
+    # Brass cartridge and a matching loading scale.
+    var cx := x+218.
+    draw_colored_polygon(PackedVector2Array([
+        Vector2(cx-5,y+38)*units, Vector2(cx-5,y+23)*units,
+        Vector2(cx-2,y+16)*units, Vector2(cx+2,y+16)*units,
+        Vector2(cx+5,y+23)*units, Vector2(cx+5,y+38)*units]),gun)
+    box(cx-6,y+40,12.,3.,gun)
+    box(cx-3,y+24,2.,12.,gun.lightened(.48))
+    label("CANNON",Vector2(x+235,y+35),14,DIM,true)
+    label(cannon_readout(ticks,alive),Vector2(x+341,y+36),18,gun,true,true)
+    _rail(x+213,y+58,157.,reload_fill,gun)
+
 func _instruments(t: Dictionary,alive: bool) -> void:
     var x := 27.
     var y := area.y-106.
-    var color: Color = chart.MARKS[game.me-1]
-    var hp := clampf(float(t.health)/t.maxHealth,0.,1.)
-    reload_fill = clampf(game.hud.ready_bar.value,0.,1.)
-    var time: float = t.reloadTicksRemaining/30.
-    var ready := ("READY" if time<=0. else "%.1f s" % time) if alive else "—"
     var ability := ("READY" if t.abilityCooldownTicksRemaining<=0 else "%d s"%ceili(t.abilityCooldownTicksRemaining/30.)) if alive else "—"
     var mines := "%d" % t.minesRemaining if alive else "—"
     plate(x,y,649,79)
-    box(x+15,y+16,3,48,color)
-    label(NAMES[t.tankClass],Vector2(x+32,y+31),19,PAPER,true)
-    label("ARMOR   %d  /  %d" % [t.health,t.maxHealth],Vector2(x+32,y+57),14,DIM,true)
-    box(x+182,y+16,1,47,Color("62767b90"))
-    label("CANNON",Vector2(x+205,y+31),14,DIM,true)
-    label(ready,Vector2(x+300,y+31),17,BRASS,true)
-    box(x+206,y+47,154,6,Color("39454b"))
-    box(x+206,y+47,154*reload_fill,6,BRASS)
-    box(x+31,y+65,129,3,Color("39454b"))
-    box(x+31,y+65,129*hp,3,color if hp>.28 else RED)
+    _armor_and_cannon(x,y,t,alive)
     box(x+382,y+16,1,47,Color("62767b90"))
     label("%s    %s"%[key("ability"),ABILITIES[t.tankClass]],Vector2(x+405,y+31),14,DIM,true)
     label(ability,Vector2(x+405,y+57),16,CYAN if t.abilityCooldownTicksRemaining<=0 else BRASS,true)
