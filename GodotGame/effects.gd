@@ -40,7 +40,7 @@ func _ready():
  for i in 16:
   var fireball=AnimatedSprite3D.new();fireball.sprite_frames=frames;fireball.billboard=BaseMaterial3D.BILLBOARD_ENABLED;fireball.pixel_size=3.0/cell.x;fireball.shaded=false;fireball.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(fireball);fireball.hide();fireball.animation_finished.connect(func():fireball.hide());fireballs.append(fireball)
   if i==0:
-   bursts.append([particle(32,0.65,2.5,0.11,-3,spark,true),particle(12,1.4,0.4,0.25,0.1,smoke)])
+   bursts.append([particle(32,0.65,2.5,0.11,-3,spark,true),_impact_dust(smoke)])
    muzzle.append(particle(24,0.2,2,0.17,0,spark,true))
   else:
    bursts.append([_pool_slot(bursts[0][0]),_pool_slot(bursts[0][1])])
@@ -122,6 +122,28 @@ func suspend():
   for p in pair: p.emitting=false
  for p in muzzle: p.emitting=false
  for ball in fireballs:ball.stop();ball.hide()
+
+# Dust follows the flash. Only this pooled process uses a delayed opacity
+# peak, leaving the Scout's sustained smoke screen independent.
+func _impact_dust(texture: Texture2D) -> GPUParticles3D:
+ var p=particle(12,1.4,0.4,0.86,0.1,texture)
+ var process: ParticleProcessMaterial=p.process_material
+ process.scale_max=1.48
+ # Keep the growth curve inside Godot's default 0..1 range.
+ var growth: Curve=process.scale_curve.curve
+ growth.set_point_value(0,0.62)
+ growth.set_point_value(1,1.0)
+ var opacity: Gradient=process.color_ramp.gradient
+ opacity.set_color(0,Color(1,0.85,0.7,0))
+ opacity.add_point(0.10,Color(1,0.80,0.52,0.04))
+ opacity.add_point(0.24,Color(0.96,0.85,0.72,0.19))
+ opacity.add_point(0.49,Color(0.48,0.49,0.5,0.09))
+ var material: StandardMaterial3D=p.draw_pass_1.material
+ # Warm reflected light on the same dark grains used for smoke.
+ material.albedo_color=Color(1.75,1.55,1.32)
+ material.vertex_color_use_as_albedo=true
+ material.billboard_keep_scale=true
+ return p
 
 # One small white-hot tip trailing off to copper along the local -Y axis.
 # The full ignition frame belongs to the impact itself.
