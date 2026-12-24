@@ -70,6 +70,41 @@ final class TankArenaFogRegressionTests: XCTestCase {
         XCTAssertEqual(previous[1], 0)
     }
 
+    func testTerrainSharesStorageUntilVisibleChange() throws {
+        let simulation = try TankArenaSimulation(config: .v1, humanPlayerCount: 2,
+            arenaWidthTiles: 64, arenaHeightTiles: 64, randomSeed: 9)
+        var snapshot = simulation.snapshot()
+        snapshot.terrain = Array(repeating: .groundA, count: 4096)
+        snapshot.tick = 100
+        snapshot.visibleTileIndicesByPlayer[1] = [0, 1]
+        var fog = TankArenaFogOfWarModel()
+        fog.ingest(snapshot, playerIndex: 1)
+        let sent = fog.rememberedTerrain
+        func stillShared(_ current: [TankArenaTileType]) -> Bool {
+            sent.withUnsafeBufferPointer { before in
+                current.withUnsafeBufferPointer { after in before.baseAddress == after.baseAddress }
+            }
+        }
+
+        snapshot.tick += 1
+        fog.ingest(snapshot, playerIndex: 1)
+        XCTAssertTrue(stillShared(fog.rememberedTerrain))
+        snapshot.terrain[1] = .wall
+        snapshot.visibleTileIndicesByPlayer[1] = [0, 4095, -1, 4096]
+        snapshot.tick += 1
+        fog.ingest(snapshot, playerIndex: 1)
+        XCTAssertTrue(stillShared(fog.rememberedTerrain))
+        XCTAssertEqual(fog.rememberedTerrain[1], .groundA)
+        XCTAssertEqual(fog.state(for: 1), .discovered)
+        XCTAssertEqual(fog.state(for: 4095), .visible)
+
+        snapshot.visibleTileIndicesByPlayer[1] = [1, 4095]
+        fog.ingest(snapshot, playerIndex: 1)
+        XCTAssertFalse(stillShared(fog.rememberedTerrain))
+        XCTAssertEqual(fog.rememberedTerrain[1], .wall)
+        XCTAssertEqual(sent[1], .groundA)
+    }
+
     func testTimelineGuardResetsOnTickRestart() {
         XCTAssertTrue(TankArenaTimelineGuard.shouldResetFogMemory(previousTick: 400, newTick: 0))
         XCTAssertTrue(TankArenaTimelineGuard.shouldResetFogMemory(previousTick: 300, newTick: 100))

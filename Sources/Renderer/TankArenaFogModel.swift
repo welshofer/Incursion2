@@ -20,7 +20,11 @@ struct TankArenaFogOfWarModel: Equatable, Sendable {
         previousTick = snapshot.tick
         if rememberedTerrain.isEmpty { rememberedTerrain = snapshot.terrain }
         ingestVisibleTileIndices(Set(snapshot.visibleTileIndicesByPlayer[playerIndex] ?? []), tileCount: snapshot.terrain.count)
-        for index in visibleTileIndices { rememberedTerrain[index] = snapshot.terrain[index] }
+        // The bridge retains the previous array for delta encoding. Even a
+        // same-value write would detach that entire copy-on-write buffer.
+        for index in visibleTileIndices where rememberedTerrain[index] != snapshot.terrain[index] {
+            rememberedTerrain[index] = snapshot.terrain[index]
+        }
         let width = Int(snapshot.arenaSize.x)
         for pillbox in snapshot.pillboxes {
             let index = Int(floor(pillbox.position.y)) * width + Int(floor(pillbox.position.x))
