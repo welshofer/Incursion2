@@ -14,6 +14,7 @@ const PALETTE := {
 const MARKS := [Color("79dfff"),Color("ff6854"),Color("ffcf42"),Color("67f1a0")]
 var paper: ImageTexture
 var shade: ImageTexture
+var veil_colors := _veil_palette()
 var structures: ImageTexture
 var field_buttons := []
 var route_buttons := []
@@ -71,12 +72,28 @@ func refresh(game) -> void:
         structures = ImageTexture.create_from_image(cover)
     remember(game.mask)
 
+# Use the engine's own RGBA8 conversion once. Keep each texel as four
+# opaque bytes grouped together for the copy, without assuming channel shifts.
+static func _veil_palette() -> PackedInt32Array:
+    var palette := Image.create(256,1,false,Image.FORMAT_RGBA8)
+    palette.fill(Color(.016,.061,.094,.19))
+    palette.set_pixel(0,0,Color(.016,.061,.094,0.))
+    palette.set_pixel(255,0,Color(.016,.061,.094,.35))
+    return palette.get_data().to_int32_array()
+
+func _veil(mask: PackedByteArray) -> Image:
+    var pixels := PackedInt32Array()
+    pixels.resize(4096)
+    var palette := veil_colors
+    # North is up. Flip the six row bits and leave the six column bits alone.
+    const FLIP_ROWS := 63 << 6
+    for cell in 4096:
+        pixels[cell ^ FLIP_ROWS] = palette[mask[cell]]
+    return Image.create_from_data(64,64,false,Image.FORMAT_RGBA8,pixels.to_byte_array())
+
 func remember(mask: PackedByteArray) -> void:
     if mask.size()!=4096: return
-    var veil := Image.create(64,64,false,Image.FORMAT_RGBA8)
-    for i in range(4096):
-        var alpha := .35 if mask[i]==255 else (.19 if mask[i]!=0 else .0)
-        veil.set_pixel(i%64,63-floori(i/64.),Color(.016,.061,.094,alpha))
+    var veil := _veil(mask)
     if shade: shade.update(veil)
     else: shade=ImageTexture.create_from_image(veil)
 
