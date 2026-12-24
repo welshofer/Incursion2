@@ -501,6 +501,38 @@ func check_optional_overlays(game):
 	game.span=saved[2]
 	game.update_camera(0.)
 
+func check_dust_draws(game):
+	# Count the dust alone. The dummy driver has no frame counters.
+	if DisplayServer.get_name()=="headless":return
+	var view:=SubViewport.new()
+	view.size=Vector2i(128,128)
+	view.own_world_3d=true
+	view.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+	root.add_child(view)
+	var camera:=Camera3D.new()
+	camera.position=Vector3(8,0,-17)
+	view.add_child(camera)
+	var pool=preload("res://ground_effects.gd").new(game.assets)
+	view.add_child(pool)
+	var at:=Vector3(7,0,-24)
+	pool.observe(1,at,0.,"groundA")
+	for i in 8:
+		pool.observe(1,at+Vector3.RIGHT*(i+1)*.25,0.,"mud" if i%2==0 else "groundA")
+	pool.clear_tracks()
+	var was_rendering:=RenderingServer.render_loop_enabled
+	for count in [0,1,2,8,0]:
+		for i in 8:
+			var p=pool.dust[i]
+			p.visible=i<count
+			if p.visible:p.restart()
+		RenderingServer.render_loop_enabled=true
+		await process_frame
+		var draws:=RenderingServer.viewport_get_render_info(view.get_viewport_rid(),
+			RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+		check(draws==count,"Expected %d visible dust draws, got %d"%[count,draws])
+	RenderingServer.render_loop_enabled=was_rendering
+	view.free()
+
 func check_dust_pool(game):
 	var fx=preload("res://ground_effects.gd").new(game.assets)
 	game.add_child(fx)
@@ -511,12 +543,23 @@ func check_dust_pool(game):
 	check(dry.color_ramp==wet.color_ramp and dry.color_ramp.gradient==wet.color_ramp.gradient,"Duplicate dust fade resources")
 	check(dry.gravity==Vector3(0,.05,0) and dry.color==Color.WHITE,"Dry plume defaults changed")
 	check(wet.gravity==Vector3(0,-1.5,0) and wet.color==Color(.45,.39,.26,.8),"Mud tint or gravity changed")
+	var surface=quad.material
+	check(surface.billboard_mode==BaseMaterial3D.BILLBOARD_PARTICLES and surface.billboard_keep_scale,"Dust lost particle sizing")
+	check(surface.transparency==BaseMaterial3D.TRANSPARENCY_ALPHA and surface.vertex_color_use_as_albedo,"Dust lost its particle fade or soil tint")
+	var tint: Color=surface.albedo_color
+	check(tint.r>tint.g and tint.g>tint.b and tint.b>1.,"Dark smoke texture lost its warm lift")
+	var ramp: Gradient=dry.color_ramp.gradient
+	check(ramp.sample(0.).a==0. and ramp.sample(1.).a==0.,"Dust pops at birth or death")
+	check(ramp.sample(.12).a>ramp.sample(.46).a and ramp.sample(.46).a>0.,"Dust no longer blooms and fades")
+	for profile in [dry,wet]:
+		check(profile.scale_min>0. and profile.scale_min<profile.scale_max and profile.scale_max<1.,"Dust lacks sub-tile size variation")
 	var start=Vector3(8,0,-24)
 	fx.observe(1,start,0.,"groundA")
 	var expected=[]
 	for i in 8:
 		var p=fx.dust[i]
 		check(p.draw_pass_1==quad and p.process_material==dry and p.amount==12 and is_equal_approx(p.lifetime,.8),"Dust emitter setup changed")
+		check(p.draw_passes==1 and p.material_override==null and p.material_overlay==null and surface.next_pass==null,"Dust gained an extra or alternate pass")
 		expected.append(dry)
 	for i in 24:
 		var slot=i%8
@@ -660,6 +703,7 @@ func run():
 	key(game,KEY_ESCAPE)
 	check(not game.map_open and not game.paused,"Map escape failed")
 	check_dust_pool(game)
+	await check_dust_draws(game)
 	check_tracks(game)
 	key(game,KEY_B)
 	check(game.pending,"No skirmish requested")
