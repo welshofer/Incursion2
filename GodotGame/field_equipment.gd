@@ -10,6 +10,7 @@ const SUPPLIES = {
 var field
 var scenes = {}
 var lamps = {}
+var ring_meshes: Dictionary[Vector2,TorusMesh] = {}
 
 func _init(valley):
 	field = valley
@@ -33,11 +34,16 @@ func equipment(model: String) -> Node3D:
 
 func ring(radius: float, color: Color, width := 0.014) -> MeshInstance3D:
 	var node = MeshInstance3D.new()
-	var mesh = TorusMesh.new()
-	mesh.inner_radius = radius-width
-	mesh.outer_radius = radius+width
-	mesh.rings = 64
-	mesh.ring_segments = 6
+	# Four fixed profiles in the field. Keep color and visibility on each node.
+	var profile = Vector2(radius-width,radius+width)
+	var mesh: TorusMesh = ring_meshes.get(profile)
+	if mesh == null:
+		mesh = TorusMesh.new()
+		mesh.inner_radius = profile.x
+		mesh.outer_radius = profile.y
+		mesh.rings = 64
+		mesh.ring_segments = 6
+		ring_meshes[profile] = mesh
 	node.mesh = mesh
 	node.material_override = light(color)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

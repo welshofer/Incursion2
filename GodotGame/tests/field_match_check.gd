@@ -233,6 +233,46 @@ func show_gun(tank):
 	check(view.show_gun(tank)==["NEUTRAL TURRET  200"],"Compact turret marker lost at top edge")
 	view.free()
 
+func check_rings(game):
+	var kit=game.equipment
+	var shapes=[]
+	for spec in [[.884,.014],[.507,.011],[.309,.012],[.754,.021]]:
+		var a=kit.ring(spec[0],Color.RED,spec[1])
+		var b=kit.ring(spec[0],Color.BLUE,spec[1])
+		check(a!=b and a.mesh==b.mesh,"Duplicate ring geometry")
+		check(a.mesh not in shapes and a.mesh is TorusMesh,"Distinct ring profiles collapsed")
+		shapes.append(a.mesh)
+		check(is_equal_approx(a.mesh.inner_radius,spec[0]-spec[1]) and is_equal_approx(a.mesh.outer_radius,spec[0]+spec[1]),"Ring size changed")
+		check(a.mesh.rings==64 and a.mesh.ring_segments==6 and a.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,"Ring topology or shadow changed")
+		a.visible=false
+		a.position.x=9.
+		check(b.visible and b.position.is_equal_approx(Vector3(0,.035,0)),"Rings share visibility or transforms")
+		check(a.material_override!=b.material_override and b.material_override.emission==Color.BLUE,"Rings share their color override")
+		a.free()
+		b.free()
+	var wide=kit.ring(.507,Color.WHITE,.021)
+	check(wide.mesh not in shapes and is_equal_approx(wide.mesh.inner_radius,.486),"Ring key ignored width or radius")
+	wide.free()
+	check(game.tanks[1].node.get_node("protection").mesh==shapes[0],"Protection ring missed shared shape")
+	var supply=game.objects["pickup%d"%int(game.frame.pickups[0].id)].node
+	check(supply.get_children().any(func(child):return child is MeshInstance3D and child.mesh==shapes[1]),"Supply ring missed shared shape")
+	var mine=kit.mine()
+	var original=game.objects.mine1.rim
+	var lamp=original.material_override
+	kit.arm(mine,1)
+	var waiting=mine.rim.material_override
+	kit.arm(mine,0)
+	check(mine.rim.mesh==shapes[2] and original.mesh==shapes[2],"Arming replaced the shared shape")
+	check(original.material_override==lamp and mine.rim.material_override!=waiting and mine.primer.material_override==mine.rim.material_override,"Arming affected another mine or lost the primer")
+	mine.node.free()
+	var gun=kit.battery()
+	var other=game.objects.pillbox1.rim
+	lamp=other.material_override
+	kit.aim(gun,{"ownerPlayerIndex":2,"turretAngle":.1,"health":0})
+	check(gun.rim.mesh==shapes[3] and other.mesh==shapes[3],"Captured turret lost the shared rim")
+	check(other.material_override==lamp and gun.rim.material_override.emission==kit.COLORS[2],"Turret capture changed the wrong color")
+	gun.node.free()
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -356,6 +396,7 @@ func run():
 	check(game.objects.pillbox1.intact.visible and not game.objects.pillbox1.damaged.visible,"Wrong turret condition")
 	check(is_equal_approx(game.objects.pillbox1.turret.rotation.y,.6),"Wrong turret heading")
 	check_turret_tags(game)
+	check_rings(game)
 	var kinds: Array=[]
 	for pickup in game.frame.pickups:
 		var item=game.objects["pickup%d"%int(pickup.id)].node
