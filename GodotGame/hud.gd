@@ -360,4 +360,7 @@ func set_host_stalled(stalled: bool):
 
 func update_direction_cues(camera: Camera3D, focus: Vector3):
 	direction_cues.visible=not menu.visible and (field_sights==null or (training_lane_active and not field_sights.game.map_open))
-	direction_cues.update_camera(camera,focus,root.scale,training_lane_active)
+	if direction_cues.visible:
+		direction_cues.update_camera(camera,focus,root.scale,training_lane_active)
+	elif not direction_cues.lane.is_empty():
+		direction_cues.lane.clear()
