@@ -50,6 +50,17 @@ func check_pool(fx):
 	check(is_equal_approx(small.process_material.emission_sphere_radius,1.5),"Small cloud radius overwritten")
 	check(is_equal_approx(large.process_material.emission_sphere_radius,3.0),"Large cloud radius changed")
 	check(templates[1].process_material.emission_shape==ParticleProcessMaterial.EMISSION_SHAPE_POINT,"Cloud contaminated dust")
+	var dust=templates[1]
+	var material=dust.draw_pass_1.material
+	var opacity=dust.process_material.color_ramp.gradient
+	check(material.vertex_color_use_as_albedo and material.billboard_keep_scale,"Impact dust ignores its fade or growth")
+	check(opacity.sample(0).a==0 and opacity.sample(1).a==0,"Dust covers ignition or ends abruptly")
+	var peak=opacity.sample(0.24).a
+	check(peak>opacity.sample(0.10).a and peak>opacity.sample(0.5).a and peak<0.3,"Dust lost its soft buildup and fade")
+	check(dust.process_material.scale_curve.curve.sample(1)>dust.process_material.scale_curve.curve.sample(0),"Dust stopped expanding")
+	for cloud in [small,large]:
+		check(cloud.draw_pass_1.material!=material,"Impact material leaked into ability smoke")
+		check(cloud.process_material.color_ramp.gradient.sample(0).a==1.0,"Ability smoke inherited impact delay")
 
 func check_embers(fx):
 	var texture=fx.muzzle[0].draw_pass_1.material.albedo_texture
