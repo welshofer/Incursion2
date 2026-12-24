@@ -31,6 +31,13 @@ func run():
 	game.set_process(false)
 	game.hud.bindings.reset()
 	game.hud.show_map=true
+	var fog=game.field.fog_texture
+	check(fog!=null and game.assets.fog_texture==fog and game.field.fog.get_shader_parameter("memory")==fog,"Field and effects use separate fog")
+	check(game.ground_fx.tracks[0].node.material_override.get_shader_parameter("fog_mask")==fog,"Treads missed shared fog")
+	var broken=frames[0].duplicate(true)
+	broken.erase("fog")
+	game.consume(broken)
+	check(game.frame.is_empty() and game.mask.count(255)==4096,"Partial opening frame revealed the field")
 	game.consume(frames[0])
 	await process_frame
 	check(game.field.stage=="river","Cold start missed River Valley")
@@ -44,6 +51,33 @@ func run():
 	check(game.tanks.size()==1,"Free Drive started with an opponent on screen")
 	check(not game.hud.health.get_parent().get_parent().visible,"Legacy panel visible")
 	check(game.equipment.scenes.size()==3,"Missing field equipment")
+	var delta_frame=frames[0].duplicate(true)
+	delta_frame.erase("terrain")
+	var changed=game.mask.duplicate()
+	changed[231]=174
+	changed[232]=255
+	delta_frame.fog=Marshalls.raw_to_base64(changed)
+	game.consume(delta_frame)
+	check(game.mask==changed and game.field.fog_texture==fog,"Fog delta lost data or replaced the texture")
+	delta_frame=delta_frame.duplicate(true)
+	delta_frame.erase("fog")
+	delta_frame.snapshot.tick+=1
+	game.consume(delta_frame)
+	check(game.frame.tick==delta_frame.snapshot.tick and game.mask==changed,"Sparse frame lost the previous mask")
+	broken=frames[2].duplicate(true)
+	broken.fog="AA=="
+	game.consume(broken)
+	check(game.round_id==int(frames[0].studyRound) and game.mask==changed and game.field.stage=="river","Bad fog changed the deployment")
+	broken=frames[2].duplicate(true)
+	broken.terrain.pop_back()
+	game.consume(broken)
+	check(game.mask==changed and game.terrain.size()==4096,"Incomplete grid replaced the live field")
+	broken=frames[2].duplicate(true)
+	for missing in [null,"",42]:
+		broken.terrain[0]=missing
+		game.consume(broken)
+		check(game.round_id==int(frames[0].studyRound) and game.field.stage=="river" and game.mask==changed,"Missing tile cleared the previous round")
+	game.consume(frames[0])
 	key(game,KEY_M)
 	check(game.mine_pressed and not game.map_open,"M should queue one mine")
 	key(game,KEY_TAB)
@@ -74,6 +108,7 @@ func run():
 	check(game.pending,"Canyon switch failed")
 	game.consume(frames[2])
 	await process_frame
+	check(game.field.fog_texture==fog and game.mask==Marshalls.base64_to_raw(frames[2].fog),"Canyon lost shared visibility")
 	check(game.field.stage=="canyon" and game.field.large.canyon,"No canyon")
 	check(not game.objects.has("mine1"),"Mine survived map change")
 	check(game.tanks[1].root.find_child("Quickfire*",true,false)!=null,"Missing Scout")
