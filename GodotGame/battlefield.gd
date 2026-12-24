@@ -26,7 +26,7 @@ var artillery_preview: Node3D
 var requested_target=null
 var suppress_fire=true
 var shot_continuity=false
-var reticle_material=StandardMaterial3D.new()
+var artillery_material=StandardMaterial3D.new()
 var frame_logic=preload("res://frame_logic.gd")
 var terrain: Array=[]
 var mask=PackedByteArray()
@@ -64,7 +64,6 @@ var cursor: Vector2:
 	get:return pointer
 var snapshot: Dictionary:
 	get:return frame
-var reticle: Node3D
 var focused=true
 var paused=false
 var fire_pressed=false
@@ -139,12 +138,10 @@ func _ready():
 	)
 	hud.leave_requested.connect(leave)
 	hud.restart_requested.connect(func():send({"type":"restartTraining"}))
-	reticle_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-	reticle_material.no_depth_test=true
-	reticle=Node3D.new();add_child(reticle)
-	for p in [Vector3(-0.18,0,0),Vector3(0.18,0,0),Vector3(0,0,-0.18),Vector3(0,0,0.18)]:
-		var mark=assets.box(Vector3(0.075,0.022,0.075),Color(1,0.86,0.43));mark.position=p;mark.material_override=reticle_material;reticle.add_child(mark)
-	artillery_preview=assets.ring(3.0,Color(1,0.78,0.3));artillery_preview.material_override=reticle_material;artillery_preview.hide();add_child(artillery_preview)
+	artillery_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	artillery_material.no_depth_test=true
+	# The cannon sight is drawn by MatchSights. Only artillery needs a world-space marker.
+	artillery_preview=assets.ring(3.0,Color(1,0.78,0.3));artillery_preview.material_override=artillery_material;artillery_preview.hide();add_child(artillery_preview)
 	update_camera(0)
 	pointer_window_rect=Rect2i(get_window().position,get_window().size)
 	if port<=0:
@@ -291,10 +288,7 @@ func _process(delta):
 	sync_pointer_after_window_change()
 	var aim=aim_point(pointer)
 	hud.diagnostics.text="RENDER UPDATES %d/s · TICK %d · %d×%d · WIDTH %.0f\nPOINTER %.0f, %.0f · WORLD %.2f, %.2f"%[Engine.get_frames_per_second(),frame.tick,get_viewport().size.x,get_viewport().size.y,span,pointer.x,pointer.y,aim.x,-aim.z]
-	reticle.visible=hud.mouse_aim and pointer_valid and not paused
-	reticle.position=aim
 	update_targeting(aim)
-	reticle.hide()
 	var hide_cursor=show_aim and by_model.has(player) and frame_logic.is_alive(by_model[player]) and not paused and not map_open and not artillery_aim and not remote_host_stalled and not sights.hud_hidden
 	var mode=Input.MOUSE_MODE_HIDDEN if hide_cursor else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode!=mode:Input.mouse_mode=mode
@@ -723,34 +717,35 @@ func leave():
 	send({"type":"leave"});RenderingServer.render_loop_enabled=true;get_tree().quit()
 
 func update_targeting(aim: Vector3):
-	var ground_aim=aim_point(pointer,0.0)
 	for model in tanks.values():
 		var state=model.state
 		if int(state.playerIndex)!=player:continue
 		if not frame_logic.is_alive(state):
 			artillery_aim=false;fire_pressed=false;ability_pressed=false;mine_pressed=false;requested_target=null;suppress_fire=true
-			if reticle!=null:reticle.hide()
 			artillery_preview.hide()
 			hud.targeting_status.text="WEAPONS UNAVAILABLE · RESPAWNING" if state.get("respawnTicksRemaining",0)>0 else "WEAPONS UNAVAILABLE · TANK DESTROYED"
 			hud.targeting_status.modulate=Color(0.7,0.75,0.77)
 			return
-		if reticle!=null:reticle.visible=hud.mouse_aim and pointer_valid and not paused
-		var offset=aim-point(state.position);offset.y=0
-		var distance=offset.length()
-		var direction=Vector3(-sin(state.turretAngle),0,-cos(state.turretAngle))
-		var angle=rad_to_deg(acos(clampf(direction.dot(offset.normalized()),-1,1))) if distance>0.01 else 0.0
 		var text="READY";var color=Color(0.32,0.9,0.65)
 		artillery_preview.visible=artillery_aim and not paused
-		artillery_preview.position=ground_aim+Vector3(0,0.04,0);artillery_preview.scale=Vector3.ONE*artillery_radius/3.0
 		if artillery_aim:
+			var ground_aim=aim_point(pointer,0.0)
+			artillery_preview.position=ground_aim+Vector3(0,0.04,0)
+			artillery_preview.scale=Vector3.ONE*artillery_radius/3.0
 			if not training_preview_reported and pointer_valid and not paused:
 				report_training_lesson("artilleryPreview");training_preview_reported=true
-			distance=ground_aim.distance_to(point(state.position))
+			var distance=ground_aim.distance_to(point(state.position))
 			text="ARTILLERY · CLICK TO CONFIRM · ESC CANCEL" if distance<=artillery_range else "ARTILLERY · OUT OF RANGE (%.0f TILES)"%artillery_range
 			color=Color(1,0.78,0.3) if distance<=artillery_range else Color(1,0.38,0.25)
+			artillery_material.albedo_color=color
 		elif inspecting:text="INSPECTING · %s RETURN TO TANK"%hud.bindings.title("inspect");color=Color(0.7,0.8,0.9)
 		elif not show_aim:text="CANNON READY" if state.reloadTicksRemaining<=0 else "RELOADING"
-		elif distance>cannon_range:text="OUT OF RANGE · %.1f / %.0f TILES"%[distance,cannon_range];color=Color(1,0.38,0.25)
-		elif angle>3:text="TRAVERSING · %.0f°"%angle;color=Color(1,0.78,0.3)
-		elif state.reloadTicksRemaining>0:text="RELOADING";color=Color(1,0.78,0.3)
-		hud.targeting_status.text=text;hud.targeting_status.modulate=color;reticle_material.albedo_color=color
+		else:
+			var offset=aim-point(state.position);offset.y=0
+			var distance=offset.length()
+			var direction=Vector3(-sin(state.turretAngle),0,-cos(state.turretAngle))
+			var angle=rad_to_deg(acos(clampf(direction.dot(offset.normalized()),-1,1))) if distance>0.01 else 0.0
+			if distance>cannon_range:text="OUT OF RANGE · %.1f / %.0f TILES"%[distance,cannon_range];color=Color(1,0.38,0.25)
+			elif angle>3:text="TRAVERSING · %.0f°"%angle;color=Color(1,0.78,0.3)
+			elif state.reloadTicksRemaining>0:text="RELOADING";color=Color(1,0.78,0.3)
+		hud.targeting_status.text=text;hud.targeting_status.modulate=color

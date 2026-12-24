@@ -391,6 +391,49 @@ func check_chart_key(sights):
 			var width=sights.strong.get_string_size(word[0],HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(scale*word[2])).x
 			check(roundf(word[1].x*scale)+width<scale*[64,125,259,359,438,503][i],"Chart key collision at %s scale for %s"%[scale,word[0]])
 
+func check_projected_sight(game):
+	# Observe the real packed HUD during draw, including the first live frame.
+	var observer=GDScript.new()
+	observer.source_code="""
+extends "res://match_sights.gd"
+var calls=0
+var frames=0
+func _draw() -> void:
+    frames+=1
+    super._draw()
+func _bearing(t: Dictionary) -> void:
+    if game.show_aim:calls+=1
+    super._bearing(t)
+"""
+	if observer.reload()!=OK:
+		check(false,"Cannot observe the projected sight")
+		return
+	var view=observer.new()
+	view.game=game
+	view.chart=game.sights.chart
+	game.hud.add_child(view)
+	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var tank=game.by_model[game.me]
+	var saved=[game.pointer_valid,game.pointer,game.hud.mouse_aim]
+	game.by_model[game.me]=tank.duplicate(true)
+	game.pointer=game.sights.size*.5+Vector2(72,18)
+	game.pointer_valid=true
+	game.hud.mouse_aim=true
+	for life in [[100,0],[0,90],[0,0],[100,1],[100,0]]:
+		game.by_model[game.me].health=life[0]
+		game.by_model[game.me].respawnTicksRemaining=life[1]
+		view.frames=0
+		view.calls=0
+		view.queue_redraw()
+		await process_frame
+		await process_frame
+		check(view.frames>0 and view.calls==(view.frames if life==[100,0] else 0),"Projected sight ignored life state %s"%[life])
+	game.by_model[game.me]=tank
+	game.pointer_valid=saved[0]
+	game.pointer=saved[1]
+	game.hud.mouse_aim=saved[2]
+	view.free()
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -428,6 +471,7 @@ func run():
 	check(game.sights.chart.structures==null and game.sights.chart.pending_structures.get_size()==Vector2i(64,64),"Minimap expanded the barricade image")
 	check_delayed_structures(game)
 	check_chart_key(game.sights)
+	await check_projected_sight(game)
 	check_instruments(game.sights)
 	var sights=game.sights
 	var disc=sights.chart.marker_disc

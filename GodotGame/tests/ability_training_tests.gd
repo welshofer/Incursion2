@@ -12,7 +12,6 @@ func run():
 	var viewport=SubViewport.new();viewport.size=Vector2i(1280,720);root.add_child(viewport)
 	var game=TrainingBattlefield.new();game.hud=hud
 	viewport.add_child(game.camera);game.camera.position=Vector3(12,15,-28);game.camera.look_at(Vector3(12,0,-32));game.camera.current=true
-	game.reticle=Node3D.new();viewport.add_child(game.reticle)
 	game.artillery_preview=Node3D.new();viewport.add_child(game.artillery_preview)
 	game.pointer_valid=true;game.pointer=Vector2(640,360)
 	var tank={"id":1,"playerIndex":1,"position":{"x":12,"y":32},"turretAngle":0.0,"tankClass":"heavy","health":100,"respawnTicksRemaining":0,"reloadTicksRemaining":0,"abilityCooldownTicksRemaining":0}
