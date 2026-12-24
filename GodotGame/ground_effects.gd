@@ -34,8 +34,10 @@ func _ready():
 	# The pool owns two fixed profiles. Switching ground on one emitter
 	# must not change the gravity or tint of another burst still in flight.
 	var gradient:=Gradient.new()
-	gradient.set_color(0,Color(0.5,0.43,0.32,0.2))
-	gradient.set_color(1,Color(0.5,0.43,0.32,0))
+	gradient.set_color(0,Color(1,.88,.64,0))
+	gradient.set_color(1,Color(.82,.71,.56,0))
+	gradient.add_point(.12,Color(1,.88,.64,.53))
+	gradient.add_point(.46,Color(.95,.82,.62,.27))
 	var ramp:=GradientTexture1D.new()
 	ramp.gradient=gradient
 	dry_dust.color_ramp=ramp
@@ -44,15 +46,22 @@ func _ready():
 	dry_dust.initial_velocity_min=0.1
 	dry_dust.initial_velocity_max=0.45
 	dry_dust.gravity=Vector3(0,0.05,0)
-	dry_dust.scale_min=0.15
-	dry_dust.scale_max=0.4
+	dry_dust.scale_min=.22
+	dry_dust.scale_max=.63
 	damp_dust=dry_dust.duplicate()
+	damp_dust.scale_min=.28
+	damp_dust.scale_max=.76
 	damp_dust.gravity=Vector3(0,-1.5,0)
 	damp_dust.color=Color(0.45,0.39,0.26,0.8)
 	var mat:=StandardMaterial3D.new()
 	mat.billboard_mode=BaseMaterial3D.BILLBOARD_PARTICLES
 	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	# Lift the dark smoke texture into sunlit soil. Mud keeps the lower,
+	# darker tint of its process profile.
 	mat.albedo_texture=preload("res://assets/smoke.png")
+	mat.albedo_color=Color(2.88,2.44,1.97)
+	mat.vertex_color_use_as_albedo=true
+	mat.billboard_keep_scale=true
 	var quad:=QuadMesh.new()
 	quad.size=Vector2.ONE
 	quad.material=mat
