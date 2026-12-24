@@ -52,7 +52,11 @@ func build(assets: Node3D, definition: Dictionary, ground: Array, desert: bool) 
     if OS.has_environment("CROSSING_DIAGNOSTICS"):
         print(data.title," · ",Time.get_ticks_msec()-start," ms · ",position_count,
             " static placements · ",batches.size()," prop types · ",cover.size()," pieces of cover")
-    specimens.clear()
+    # Only construction uses the starting grid and landmark exclusions.
+    # Later cover changes use Valley's live terrain and the nodes in cover.
+    tiles = []
+    occupied = {}
+    specimens = {}
 
 func animate(dt: float) -> void:
     for shaft in shafts: shaft.rotate_object_local(Vector3.BACK,dt*.194)

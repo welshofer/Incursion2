@@ -134,6 +134,22 @@ func check_cutaways(field):
 	field.cutaways.pop_back()
 	for id in field.vehicles:field.paint_vehicle(id,field.vehicles[id])
 
+func check_field_setup(field, grid: Array):
+	var scene=field.large
+	check(scene.tiles.is_empty() and scene.occupied.is_empty() and scene.specimens.is_empty(),"Field retained construction data")
+	check(grid.size()==4096 and field.terrain==grid,"Field discarded live terrain")
+	check(not field.cover.is_empty(),"Missing destructible cover")
+	if field.cover.is_empty() or grid.size()!=4096:return
+	var cell=field.cover.keys()[0]
+	var piece=field.cover[cell]
+	check(piece.visible and grid[cell] in ["wall","barricade"],"Cover missing at deployment")
+	var opened=grid.duplicate()
+	opened[cell]="groundB"
+	field.update_terrain(opened)
+	check(not piece.visible and field.terrain[cell]=="groundB","Cover ignored updated terrain")
+	field.update_terrain(grid)
+	check(field.large==scene and piece.visible and field.cover[cell]==piece,"Restoring cover rebuilt the field")
+
 func check_clear_field(game):
 	var field=game.field
 	var texture=field.fog_texture
@@ -944,6 +960,7 @@ func run():
 	for texture in ["battlefield-materials-v1","terrain-roughness-v2"]:
 		check(not ResourceLoader.has_cached("res://assets/%s.png"%texture),"Live match loaded unused "+texture)
 	check(game.field.large!=null and game.field.large.position_count>1000,"The Crossing scenery is absent")
+	check_field_setup(game.field,frames[0].terrain)
 	check_clear_field(game)
 	check_chart_veil(game)
 	check(game.sights.chart.structures==null and game.sights.chart.pending_structures.get_size()==Vector2i(64,64),"Minimap expanded the barricade image")
@@ -1069,6 +1086,7 @@ func run():
 	check(kit.get_ref()!=null and game.field.field_kit==kit.get_ref(),"Canyon reloaded the River kit")
 	check(game.field.stage=="canyon" and game.field.large.canyon,"No canyon")
 	check(river_chart.get_ref()==null,"Canyon held the valley aerial")
+	check_field_setup(game.field,frames[2].terrain)
 	check_aerial(sights.chart,"canyon")
 	var canyon_chart=weakref(sights.chart.aerial)
 	for id in game.field.vehicles:
@@ -1098,6 +1116,7 @@ func run():
 	check(bridge.get_ref()==null and game.field.range_scene==null,"Previous bridge geometry survived deployment")
 	check(game.field.large!=null and game.field.large.position_count>1000,"Large scenery missing on return")
 	check(sights.chart.marker_disc==disc,"Changing fields replaced the chart marker texture")
+	check_field_setup(game.field,frames[4].terrain)
 	check_aerial(sights.chart,"river")
 	check(game.variant.is_empty() and not game.solo,"Missing multiplayer fixture")
 	check(sights.chart.structures==null,"Return from the bridge drew the full map early")
