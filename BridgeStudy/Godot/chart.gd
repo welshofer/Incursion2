@@ -23,6 +23,27 @@ var rect := Rect2()
 var scale := 1.
 var spread := 64.
 var marker := Vector2.INF
+# Reuse a single 32×32 white disc for the filled parts of all chart symbols.
+# The thin alpha edge softens larger marks without hollowing out small ones.
+var marker_disc := _make_disc()
+
+static func _make_disc() -> GradientTexture2D:
+    var disc := GradientTexture2D.new()
+    disc.width=32
+    disc.height=32
+    disc.fill=GradientTexture2D.FILL_RADIAL
+    disc.fill_from=Vector2(.5,.5)
+    disc.fill_to=Vector2(1.,.5)
+    disc.gradient=Gradient.new()
+    disc.gradient.offsets=PackedFloat32Array([0.,.94,1.])
+    disc.gradient.colors=PackedColorArray([Color.WHITE,Color.WHITE,Color(1,1,1,0)])
+    return disc
+
+static func marker_bounds(center: Vector2, radius: float) -> Rect2:
+    return Rect2(center-Vector2.ONE*radius,Vector2.ONE*radius*2.)
+
+func _dot(h, center: Vector2, radius: float, color: Color) -> void:
+    h.draw_texture_rect(marker_disc,marker_bounds(center,radius),false,color)
 
 func refresh(game) -> void:
     var image := Image.create(64,64,false,Image.FORMAT_RGB8)
@@ -117,7 +138,7 @@ func _draw_map(h,game,x: float,y: float,side: float,large: bool) -> void:
         for i in range(routes.size()):
             var pt := _point(Vector2(routes[i].x,routes[i].y))
             var color: Color = h.BRASS if game.choice==i else h.PAPER
-            h.draw_circle(pt,12.6*scale,INK)
+            _dot(h,pt,12.6*scale,INK)
             h.draw_arc(pt,11.9*scale,0.,TAU,28,color,1.51*scale,true)
             var letter: String = KEYS[i].left(1) if routes.size()>1 else "C"
             h.label(letter,pt/scale+Vector2(0,4),13,color,true,true)
@@ -137,15 +158,15 @@ func _draw_map(h,game,x: float,y: float,side: float,large: bool) -> void:
         var size := (7.25 if large else 4.67)*scale
         var color: Color = MARKS[id-1]
         if id!=game.me:
-            h.draw_circle(xy,size*1.071,INK)
-            h.draw_circle(xy,size*.787,color)
+            _dot(h,xy,size*1.071,INK)
+            _dot(h,xy,size*.787,color)
             continue
         var axis: Vector2 = Vector2(1,-1)*game.forward(t.bodyAngle)
         var turret: Vector2 = Vector2(1,-1)*game.forward(t.turretAngle)
         var tip := xy+turret*size*2.89
         h.draw_line(xy,tip,INK,3.99*scale,true)
         h.draw_line(xy,tip,h.PAPER,1.71*scale,true)
-        h.draw_circle(xy,size*1.462,INK)
+        _dot(h,xy,size*1.462,INK)
         h.draw_arc(xy,size*1.497,0,TAU,30,h.PAPER,1.53*scale,true)
         var a := xy+axis*size*1.332
         var b := xy+(-axis+axis.orthogonal()*.846)*size
@@ -218,7 +239,7 @@ func _diamond(h,at: Vector2,r: float) -> void:
         shape.append(at+axis*r)
     h.draw_polyline(shape,INK,5.33*scale,true)
     h.draw_polyline(shape,h.BRASS,2.45*scale,true)
-    h.draw_circle(at,2.14*scale,h.BRASS)
+    _dot(h,at,2.14*scale,h.BRASS)
 
 func bearing(h,game) -> void:
     if not marker.is_finite(): return
@@ -251,10 +272,10 @@ func _objectives(h,game,large: bool) -> void:
         var center := _point(Vector2(gun.position.x,gun.position.y))
         var owner := int(gun.ownerPlayerIndex)
         var color: Color = MARKS[owner-1] if owner else h.BRASS
-        h.draw_circle(center,w*1.5,INK)
+        _dot(h,center,w*1.5,INK)
         h.draw_arc(center,w,0.,TAU,14,color,maxf(1.,w*.4),true)
         if gun.health>0:
-            h.draw_circle(center,w*.45,color)
+            _dot(h,center,w*.45,color)
             var barrel: Vector2 = game.forward(gun.turretAngle)*Vector2(1,-1)
             h.draw_line(center,center+barrel*w*2.,color,w*.39,true)
     for item in game.frame.pickups:
@@ -265,8 +286,8 @@ func _objectives(h,game,large: bool) -> void:
         h.draw_rect(Rect2(center-Vector2.ONE*w*.7,Vector2.ONE*w*1.4),color)
     for mine in game.frame.mines:
         var center := _point(Vector2(mine.position.x,mine.position.y))
-        h.draw_circle(center,w,INK)
-        h.draw_circle(center,w*.69,h.RED)
+        _dot(h,center,w,INK)
+        _dot(h,center,w*.69,h.RED)
 
 func _orders(h,game,site: Dictionary,col: float,y: float,s: float,hover: Vector2) -> void:
     field_buttons.clear()

@@ -90,6 +90,10 @@ func run():
 	check(game.field.large!=null and game.field.large.position_count>1000,"The Crossing scenery is absent")
 	check_instruments(game.sights)
 	var sights=game.sights
+	var disc=sights.chart.marker_disc
+	check(disc.get_size()==Vector2(32,32),"Unexpected tactical marker texture size")
+	check(sights.chart.marker_bounds(Vector2(51.5,12),2.5)==Rect2(49,9.5,5,5),"Tactical marker radius or center shifted")
+	check(disc.gradient.sample(0.)==Color.WHITE and disc.gradient.sample(1.).a==0.,"Chart dot lost its solid center or transparent edge")
 	check(sights.ability_status(0,true,false)=="READY" and sights.ability_status(1,true,false)=="1 s","Ability cooldown mismatch")
 	check(sights.ability_status(0,true,true)=="AIMING" and sights.ability_status(0,false,true)=="—","Artillery intent or death missing")
 	check(sights.drop_status(2,1,true)=="0.1 s" and sights.drop_status(2,0,true)=="LEFT","Mine timer reached zero early")
@@ -155,6 +159,7 @@ func run():
 	await process_frame
 	await process_frame
 	check(game.map_open and not game.mine_pressed and not game.fire_pressed,"Map failed to clear weapons")
+	check(sights.chart.marker_disc==disc,"Opening the tactical overlay allocated another marker texture")
 	check(game.sights.chart.field_buttons.size()==3 and game.sights.chart.route_buttons.size()==3,"Missing field controls")
 	key(game,KEY_ESCAPE)
 	check(not game.map_open and not game.paused,"Map escape failed")
@@ -201,6 +206,7 @@ func run():
 	await process_frame
 	check(bridge.get_ref()==null and game.field.range_scene==null,"Previous bridge geometry survived deployment")
 	check(game.field.large!=null and game.field.large.position_count>1000,"Large scenery missing on return")
+	check(sights.chart.marker_disc==disc,"Changing fields replaced the chart marker texture")
 	check(game.variant.is_empty() and not game.solo,"Missing multiplayer fixture")
 	check(game.tanks.size()==1 and game.tanks.has(1),"An opponent carried over into the new match")
 	key(game,KEY_B);key(game,KEY_2);key(game,KEY_T);key(game,KEY_R)
