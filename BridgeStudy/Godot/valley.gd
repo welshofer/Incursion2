@@ -24,6 +24,7 @@ var vehicles := {}
 var sites: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://fields.json"))
 var large: Fields
 var range_scene: Node3D
+var field_kit: PackedScene
 var stage := ""
 var cutaways: Array[ShaderMaterial] = []
 var terrain := []
@@ -124,18 +125,23 @@ func load_field(code: String, grid: Array) -> void:
         large.hide()
         large.queue_free()
         large = null
-    if range_scene: range_scene.hide()
+    if range_scene:
+        range_scene.hide()
+        range_scene.queue_free()
+        range_scene = null
     cover = {}
     if code == "crossing":
-        if not range_scene:
-            range_scene = load("res://models/crossing.glb").instantiate()
-            add_child(range_scene)
-            _dress(range_scene,0)
-        range_scene.show()
+        field_kit = null
+        range_scene = load("res://models/crossing.glb").instantiate()
+        add_child(range_scene)
+        _dress(range_scene,0)
         for item in range_scene.find_children("Cover_*","Node3D",true,false):
             cover[int(item.name.get_slice("_",1))] = item
     else:
-        var kit: Node3D = Fields.KIT.instantiate()
+        # Keep the kit warm across large fields without pinning it on the bridge.
+        if not field_kit:
+            field_kit = load("res://models/field-kit.glb")
+        var kit: Node3D = field_kit.instantiate()
         _dress(kit,0)
         large = Fields.new()
         add_child(large)
