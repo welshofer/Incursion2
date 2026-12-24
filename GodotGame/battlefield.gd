@@ -502,9 +502,7 @@ func reset_round():
 	map_open=false
 	frame={};terrain=[];shot_continuity=false
 	fx.suspend();ground_fx.suspend()
-	for mark in ground_fx.tracks:
-		mark.life=0
-		mark.node.hide()
+	ground_fx.clear_tracks()
 	inspecting=false;artillery_aim=false;requested_target=null
 	mine_pressed=false;ability_pressed=false;fire_pressed=false;suppress_fire=true
 
