@@ -132,6 +132,37 @@ func _gun_tag(pos: Vector2, gun: Dictionary, offer: bool, notice := Rect2()) -> 
     if not detail.is_empty():
         label(detail,Vector2(x+39,y+37),13,PAPER,true)
 
+# Count the final positive fraction as a full second. Late stages
+# change the backplate, without pulsing or animating between snapshots.
+func _round_clock(remaining: float) -> void:
+    var seconds := maxi(0,ceili(remaining))
+    var base := RED if seconds<=15 else (BRASS if seconds<=60 else Color("23363d"))
+    var ink := Color("101e26") if seconds<=60 else PAPER
+    box(326,34,97,29,base)
+    _hourglass(ink,seconds)
+    _fit("%02d:%02d" % [floori(seconds/60.),seconds%60],354,55,64,19,ink)
+
+func _hourglass(ink: Color, seconds: int) -> void:
+    # A stepped silhouette matches the equipment icons and batches with
+    # the plate. The sand shifts down at each warning, even in grayscale.
+    box(334,39,16,2,ink)
+    box(334,56,16,2,ink)
+    for side in [-1,1]:
+        box(341+side*6,41,2,4,ink)
+        box(341+side*4,45,2,2,ink)
+        box(341+side*4,50,2,2,ink)
+        box(341+side*6,52,2,4,ink)
+    box(339,47,6,3,ink)
+    if seconds>15: box(339,44,6,2,ink)
+    if seconds>60: box(337,42,10,2,ink)
+    if seconds<=60: box(337,54,10,2,ink)
+    if seconds<=15: box(339,52,6,2,ink)
+
+func _score_line(x: float, y: float, width: float, kills: int, goal: int, ink: Color) -> void:
+    var fraction := clampf(float(kills)/goal,0.,1.) if goal>0 else 0.
+    box(x,y,width,4,Color("35484f"))
+    if fraction>0.: box(x,y,width*fraction,4,ink)
+
 func _orders(tank: Dictionary) -> void:
     var site: Dictionary = game.field.sites[game.region]
     if game.hud.training_active:
@@ -150,31 +181,39 @@ func _orders(tank: Dictionary) -> void:
         label(line,Vector2(44,y),15,PAPER)
         return
     var drive: bool = not game.variant.is_empty()
-    var seconds := ceili(game.frame.matchTimerSeconds)
-    var score := "FIRST TO  %d" % game.hud.match_rules.killTarget
+    var goal := int(game.hud.match_rules.killTarget)
+    var score := "FIRST TO  %d" % goal
     var title: String = site.title.to_upper()
     if drive:
         score = ("DUEL" if game.region=="crossing" else "SKIRMISH") if game.duel else "FREE DRIVE"
     plate(27.,25.,409.,77.)
+    if drive and game.duel:
+        plate(27.,106.,231.,37.)
+        _score_line(166,123,75,int(tank.kills),goal,chart.MARKS[game.me-1])
+    if not drive:
+        # Keep the colored bars together in the same canvas batch.
+        var x := 44.
+        for standing in game.frame.scores:
+            var color: Color = chart.MARKS[int(standing.playerIndex)-1]
+            box(x,74,3,11,color)
+            _score_line(x,91,77,int(standing.kills),goal,color)
+            x+=98.
+    if not drive or game.duel: _round_clock(game.frame.matchTimerSeconds)
     label(title,Vector2(44,56),18,BRASS,true)
     label(score,Vector2(222,55),15,PAPER,true)
-    if drive and not game.duel:
-        label("B   BATTLE",Vector2(337,55),15,BRASS,true)
-    else:
-        label("%02d:%02d" % [floori(seconds/60.),seconds%60],Vector2(357,56),18,BRASS,true)
     if drive:
+        if game.duel:
+            label("%d   /   %d   KILLS" % [tank.kills,goal],Vector2(44,130),14,PAPER,true)
+        else:
+            label("B   BATTLE",Vector2(337,55),15,BRASS,true)
         label("1   Valley     2   Canyon     3   Bridge     N   Next start",Vector2(44,84),15,DIM)
     else:
         var x := 44.
         for standing in game.frame.scores:
             var id := int(standing.playerIndex)
             var name := "YOU" if id==game.me else "P%d"%id
-            box(x,74,3,11,chart.MARKS[id-1])
             label("%s   %d"%[name,int(standing.kills)],Vector2(x+11,85),15,PAPER if id==game.me else DIM,true)
             x+=98.
-    if drive and game.duel:
-        plate(27.,106.,231.,37.)
-        label("%d   /   %d   KILLS" % [tank.kills,game.hud.match_rules.killTarget],Vector2(44,130),14,PAPER,true)
 
 # A positive simulation tick is never a loaded weapon. Keep fractional
 # progress from the host, including ammunition and class-specific bonuses.
