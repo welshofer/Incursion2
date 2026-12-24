@@ -325,8 +325,7 @@ final class GodotMatchBridge {
               let connection, var snapshot = driver.latest else { return }
         fog.ingest(snapshot, playerIndex: driver.localPlayerIndex)
         let terrain = fog.rememberedTerrain
-        var mask = Data(count: terrain.count)
-        for i in terrain.indices { mask[i] = fog.visibleTileIndices.contains(i) ? 0 : (fog.discoveredTileIndices.contains(i) ? 174 : 255) }
+        let mask = fog.visibilityMask()
         snapshot.terrain = [] // Static/remembered terrain is sent only when it changes.
         let frame = GodotFrame(studyVariant: studyVariant, studyRound: studyVariant == nil ? nil : studyRound,
             map: driver.mapSelection, training: driver.mapSelection.isTraining ? driver.training : nil, matchRules: driver.matchRules, localPlayer: driver.localPlayerIndex, solo: driver.isSolo, snapshot: snapshot,
