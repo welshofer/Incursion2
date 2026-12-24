@@ -6,6 +6,8 @@ var tracks: MultiMeshInstance3D
 var track_time := 0.0
 var last_expiry := 0.0
 var dust=[]
+var dry_dust:=ParticleProcessMaterial.new()
+var damp_dust: ParticleProcessMaterial
 var cursor:=0
 var dust_cursor=0
 var last={}
@@ -29,13 +31,45 @@ func _ready():
 	tracks.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(tracks)
 	tracks.hide()
+	# The pool owns two fixed profiles. Switching ground on one emitter
+	# must not change the gravity or tint of another burst still in flight.
+	var gradient:=Gradient.new()
+	gradient.set_color(0,Color(0.5,0.43,0.32,0.2))
+	gradient.set_color(1,Color(0.5,0.43,0.32,0))
+	var ramp:=GradientTexture1D.new()
+	ramp.gradient=gradient
+	dry_dust.color_ramp=ramp
+	dry_dust.direction=Vector3.UP
+	dry_dust.spread=70
+	dry_dust.initial_velocity_min=0.1
+	dry_dust.initial_velocity_max=0.45
+	dry_dust.gravity=Vector3(0,0.05,0)
+	dry_dust.scale_min=0.15
+	dry_dust.scale_max=0.4
+	damp_dust=dry_dust.duplicate()
+	damp_dust.gravity=Vector3(0,-1.5,0)
+	damp_dust.color=Color(0.45,0.39,0.26,0.8)
+	var mat:=StandardMaterial3D.new()
+	mat.billboard_mode=BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture=preload("res://assets/smoke.png")
+	var quad:=QuadMesh.new()
+	quad.size=Vector2.ONE
+	quad.material=mat
 	for i in 8:
-		var p=GPUParticles3D.new();p.amount=12;p.lifetime=0.8;p.one_shot=true;p.explosiveness=0.8;p.emitting=false;p.local_coords=false
+		var p:=GPUParticles3D.new()
+		p.amount=12
+		p.lifetime=0.8
+		p.one_shot=true
+		p.explosiveness=0.8
+		p.emitting=false
+		p.local_coords=false
 		p.visibility_aabb=AABB(Vector3(-2,-1,-2),Vector3(4,3,4))
-		var process=ParticleProcessMaterial.new();process.direction=Vector3.UP;process.spread=70;process.initial_velocity_min=0.1;process.initial_velocity_max=0.45;process.gravity=Vector3(0,0.05,0);process.scale_min=0.15;process.scale_max=0.4
-		var gradient=Gradient.new();gradient.set_color(0,Color(0.5,0.43,0.32,0.2));gradient.set_color(1,Color(0.5,0.43,0.32,0));var ramp=GradientTexture1D.new();ramp.gradient=gradient;process.color_ramp=ramp;p.process_material=process
-		var quad=QuadMesh.new();quad.size=Vector2.ONE;var mat=StandardMaterial3D.new();mat.billboard_mode=BaseMaterial3D.BILLBOARD_PARTICLES;mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA;mat.albedo_texture=preload("res://assets/smoke.png");quad.material=mat;p.draw_pass_1=quad;p.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(p);dust.append(p)
+		p.process_material=dry_dust
+		p.draw_pass_1=quad
+		p.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(p)
+		dust.append(p)
 
 static func mark_transform(at: Vector3, heading: Basis, side: int) -> Transform3D:
 	return Transform3D(heading,at+heading.x*(side*0.48)+Vector3.UP*0.016)
@@ -62,9 +96,8 @@ func observe(id: int, position: Vector3, angle: float, cell: String):
 	tracks.show()
 	if cell in ["groundA","groundB","groundC","mud","forest"]:
 		var p=dust[dust_cursor%dust.size()];dust_cursor+=1;p.position=position+Vector3(0,0.13,0)
-		# Damp terrain throws a low, dark spray; dry soil gives a faint dust wake.
-		p.process_material.gravity=Vector3(0,-1.5 if cell=="mud" else 0.05,0)
-		p.process_material.color=Color(0.45,0.39,0.26,0.8) if cell=="mud" else Color.WHITE
+		var profile:=damp_dust if cell=="mud" else dry_dust
+		if p.process_material!=profile:p.process_material=profile
 		p.restart();p.emitting=true
 
 func advance(delta: float, fog: PackedByteArray, low_effects: bool):
