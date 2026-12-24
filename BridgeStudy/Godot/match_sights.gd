@@ -26,7 +26,16 @@ func _draw() -> void:
     if game.paused or hud_hidden or not game.by_model.has(game.me): return
     var tank: Dictionary = game.by_model[game.me]
     var alive: bool = tank.health>0 and tank.respawnTicksRemaining<=0
-    _equipment(tank)
+    var hint: String = game.hud.targeting_status.text
+    var show_hint: bool = game.inspecting or game.artillery_aim or (game.show_aim and hint.begins_with("OUT OF RANGE"))
+    var notice := Rect2()
+    if alive and game.frame.get("winnerPlayerIndex")==null:
+        if show_hint:
+            notice = Rect2(area.x*.5-225,area.y-159,450,41)
+        elif game.hud.effects_status.visible:
+            var w := maxf(188.,float(game.hud.effects_status.text.length())*10.5+25)
+            notice = Rect2(27.,area.y-149,w,34.)
+    _equipment(tank,notice)
     if not game.inspecting:
         for id in game.by_model:
             var other: Dictionary = game.by_model[id]
@@ -39,28 +48,35 @@ func _draw() -> void:
     _orders(tank)
     if game.hud.show_map: chart.small(self,game)
     _instruments(tank,alive)
-    var hint: String = game.hud.targeting_status.text
     if game.frame.get("winnerPlayerIndex")!=null:
         _banner(("VICTORY" if int(game.frame.winnerPlayerIndex)==game.me else "DEFEAT")+"   ·   R  RESTART")
     elif not alive:
         _banner("RETURNING    %.1f s" % (tank.respawnTicksRemaining/30.))
-    elif game.inspecting or game.artillery_aim or (game.show_aim and hint.begins_with("OUT OF RANGE")):
-        plate(area.x*.5-225,area.y-159,450,41)
-        label(hint,Vector2(area.x*.5,area.y-132),15,game.hud.targeting_status.modulate,true,true)
-    elif game.hud.effects_status.visible:
-        var text: String = game.hud.effects_status.text
-        var w := maxf(188.,float(text.length())*10.5+25)
-        plate(27.,area.y-149,w,34.)
-        label(text,Vector2(41,area.y-126),14,CYAN,true)
+    elif notice.has_area():
+        plate(notice.position.x,notice.position.y,notice.size.x,notice.size.y)
+        if show_hint:
+            label(hint,Vector2(area.x*.5,area.y-132),15,game.hud.targeting_status.modulate,true,true)
+        else:
+            label(game.hud.effects_status.text,Vector2(41,area.y-126),14,CYAN,true)
 
-func _tag(p: Vector2, height: float, text: String, color: Color) -> void:
+func _turret_bottom(panel: Rect2, notice: Rect2) -> float:
+    if panel.end.y<=area.y-159.: return panel.end.y
+    # Check the two plates from _instruments first. Lifting the label
+    # over either of them may put it behind the higher temporary notice.
+    for plate_rect in [Rect2(27.,area.y-106.,649.,79.),Rect2(area.x-392.,area.y-98.,365.,71.),notice]:
+        if plate_rect.has_area() and panel.intersects(plate_rect):
+            panel.position.y = plate_rect.position.y-5.-panel.size.y
+    return panel.end.y
+
+func _tag(p: Vector2, height: float, text: String, color: Color, turret := false, notice := Rect2()) -> void:
     var at: Vector2 = game.field.screen(p-Vector2(32,32),height)/units
     var w := 18.+strong.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(13.*units)).x/units
     if at.x<w*.5 or at.x>area.x-w*.5 or at.y<26 or at.y>area.y-12: return
+    if turret: at.y = _turret_bottom(Rect2(at.x-w*.5,at.y-22,w,22),notice)
     box(at.x-w*.5,at.y-22,w,22,SHADE)
     label(text,at-Vector2(0,6),13,color,true,true)
 
-func _equipment(tank: Dictionary) -> void:
+func _equipment(tank: Dictionary, notice := Rect2()) -> void:
     var here := Vector2(tank.position.x,tank.position.y)
     for item in game.frame.pickups:
         if not item.isActive: continue
@@ -73,9 +89,9 @@ func _equipment(tank: Dictionary) -> void:
         if game.mask[int(pos.y)*64+int(pos.x)]!=0: continue
         var nearby := here.distance_squared_to(pos)<=5.5*5.5
         var active: bool = tank.health>0 and tank.respawnTicksRemaining<=0
-        _gun_tag(pos,gun,nearby and equipment_available(active) and not game.artillery_aim)
+        _gun_tag(pos,gun,nearby and equipment_available(active) and not game.artillery_aim,notice)
 
-func _gun_tag(pos: Vector2, gun: Dictionary, offer: bool) -> void:
+func _gun_tag(pos: Vector2, gun: Dictionary, offer: bool, notice := Rect2()) -> void:
     var at: Vector2 = game.field.screen(pos-Vector2(32,32),1.46)/units
     if at.x<0. or at.x>area.x or at.y<26. or at.y>area.y-12.: return
     var owner := int(gun.ownerPlayerIndex)
@@ -97,8 +113,10 @@ func _gun_tag(pos: Vector2, gun: Dictionary, offer: bool) -> void:
     var x := at.x-width*.5
     var y := at.y-height
     if x<0. or x+width>area.x or y<4.:
-        _tag(pos,1.46,compact,team)
+        _tag(pos,1.46,compact,team,true,notice)
         return
+    at.y = _turret_bottom(Rect2(x,y,width,height),notice)
+    y = at.y-height
     box(x,y,width,height,INK)
     box(x,y,3,height,team)
     # Low armored cupola and raised barrel, keyed to the ownership ring.

@@ -173,17 +173,21 @@ extends "res://match_sights.gd"
 var words=[]
 var colors=[]
 var bars=[]
+var panel=Rect2()
 func label(text: String, _at: Vector2, _px: int, ink:=PAPER, _bold:=false, _centered:=false) -> void:
     words.append(text)
     colors.append(ink)
 func box(_x: float, y: float, w: float, h: float, _color: Color) -> void:
-    if h==3 and y==game.field.anchor.y-5:
+    if _color in [INK,SHADE]:
+        panel=Rect2(_x,y,w,h)
+    if h==3 and y==panel.end.y-5:
         bars.append(w)
-func show_gun(tank):
+func show_gun(tank,notice:=Rect2()):
     words.clear()
     colors.clear()
     bars.clear()
-    _equipment(tank)
+    panel=Rect2()
+    _equipment(tank,notice)
     return words
 """
 	if recorder.reload()!=OK:
@@ -229,6 +233,20 @@ func show_gun(tank):
 	view.game.inspecting=true
 	check(view.show_gun(tank)==["NEUTRAL TURRET  200 HP"],"Inspect offered capture")
 	view.game.inspecting=false
+	var hint=Rect2(335,509,450,41)
+	var effects=Rect2(27,519,410,34)
+	var detail=["NEUTRAL TURRET  200 HP","LAST HIT CAPTURES"]
+	for layout in [[560,Rect2(),557],[900,Rect2(),565],[560,hint,504],[200,effects,514]]:
+		view.game.field.anchor=Vector2(layout[0],630)
+		check(view.show_gun(tank,layout[1])==detail and view.bars.size()==2,"Lifted turret lost capture or health")
+		check(is_equal_approx(view.panel.get_center().x,layout[0]) and view.panel.end.y==layout[2],"Turret crossed a lower HUD panel or moved sideways")
+	var half=9.+view.strong.get_string_size("NEUTRAL TURRET  200",HORIZONTAL_ALIGNMENT_LEFT,-1,13).x*.5
+	view.game.field.anchor=Vector2(half+1,623)
+	check(view.show_gun(tank,effects)==["NEUTRAL TURRET  200"] and view.panel.end.y==514,"Compact marker behind effects")
+	view.game.field.anchor=Vector2(560,658)
+	check(view.show_gun(tank,hint).is_empty(),"Offscreen gun was pulled into view")
+	view.game.field.anchor=Vector2(560,300)
+	check(view.show_gun(tank,hint)==detail and view.panel.end.y==300,"Clear turret moved away from its mount")
 	view.game.field.anchor.y=26
 	check(view.show_gun(tank)==["NEUTRAL TURRET  200"],"Compact turret marker lost at top edge")
 	view.free()
