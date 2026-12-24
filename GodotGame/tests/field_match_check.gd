@@ -330,6 +330,16 @@ func check_chart_veil(game):
 			check(texture.get_image().get_data()==previous,"Invalid input cleared the last good shade")
 	chart.remember(game.mask)
 
+func check_aerial(chart,region):
+	var path="res://charts/"+region+".png" if region in ["river","canyon"] else ""
+	for name in ["river","canyon"]:
+		var asset="res://charts/"+name+".png"
+		check(ResourceLoader.has_cached(asset)==(asset==path),"Unexpected chart residency for "+name+" on "+region)
+	if path.is_empty():
+		check(chart.aerial==null,"Inactive aerial retained on "+region)
+	else:
+		check(chart.aerial!=null and chart.aerial.resource_path==path and chart.aerial.get_size()==Vector2(1024,1024),"Wrong active chart on "+region)
+
 func check_delayed_structures(game):
 	var chart=game.sights.chart.get_script().new()
 	var tiles=[]
@@ -842,6 +852,7 @@ func run():
 	game.hud.bindings.reset()
 	game.hud.show_map=true
 	check(not ResourceLoader.has_cached("res://models/field-kit.glb"),"Large-field kit loaded before deployment")
+	check_aerial(game.sights.chart,"startup")
 	var fog=game.field.fog_texture
 	check(game.field.fog.get_shader_parameter("all_clear")==false,"Uninitialized field exposed hidden tiles")
 	check(fog!=null and game.assets.fog_texture==fog and game.field.fog.get_shader_parameter("memory")==fog,"Field and effects use separate fog")
@@ -853,6 +864,8 @@ func run():
 	game.consume(frames[0])
 	await process_frame
 	check(game.field.stage=="river","Cold start missed River Valley")
+	check_aerial(game.sights.chart,"river")
+	var river_chart=weakref(game.sights.chart.aerial)
 	check(game.assets.original_terrain.is_empty() and game.assets.terrain_mask==null and game.assets.vegetation_mask==null,"Live match built reference masks")
 	for texture in ["battlefield-materials-v1","terrain-roughness-v2"]:
 		check(not ResourceLoader.has_cached("res://assets/%s.png"%texture),"Live match loaded unused "+texture)
@@ -953,6 +966,7 @@ func run():
 	await process_frame
 	check(not game.ground_fx.tracks.visible and game.ground_fx.cursor==0,"Previous round left tracks")
 	check(not game.pending and game.duel and game.region=="river","No skirmish started")
+	check(river_chart.get_ref()!=null and river_chart.get_ref()==sights.chart.aerial,"Same-field deployment reloaded the aerial")
 	check(game.objects.has("mine1") and game.objects.mine1.primer!=null,"Dropped mine missing")
 	check(game.guns.size()==4 and game.objects.pillbox1.turret!=null,"Stationary turrets missing")
 	check(game.objects.pillbox1.intact.visible and not game.objects.pillbox1.damaged.visible,"Wrong turret condition")
@@ -978,6 +992,9 @@ func run():
 	check(game.field.fog_texture==fog and game.mask==Marshalls.base64_to_raw(frames[2].fog),"Canyon lost shared visibility")
 	check(kit.get_ref()!=null and game.field.field_kit==kit.get_ref(),"Canyon reloaded the River kit")
 	check(game.field.stage=="canyon" and game.field.large.canyon,"No canyon")
+	check(river_chart.get_ref()==null,"Canyon held the valley aerial")
+	check_aerial(sights.chart,"canyon")
+	var canyon_chart=weakref(sights.chart.aerial)
 	for id in game.field.vehicles:
 		game.field.paint_vehicle(id,game.field.vehicles[id])
 		check_cutaway_pose(game.field,id)
@@ -987,6 +1004,11 @@ func run():
 	game.consume(frames[3])
 	await process_frame
 	check(game.field.stage=="crossing" and game.field.range_scene.visible,"No bridge range")
+	check(canyon_chart.get_ref()==null,"Bridge held the canyon aerial")
+	check_aerial(sights.chart,"crossing")
+	var training=sights.chart.get_script().new()
+	training.refresh({"region":"training","field":game.field,"mask":game.mask})
+	check_aerial(training,"training")
 	check(sights.chart.structures==null and sights.chart.pending_structures==null,"Bridge retained aerial obstacles")
 	check(game.field.large==null and game.tanks.size()==2,"Previous field survived range switch")
 	check(kit.get_ref()==null and game.field.field_kit==null,"Bridge kept the large-field kit")
@@ -1000,6 +1022,7 @@ func run():
 	check(bridge.get_ref()==null and game.field.range_scene==null,"Previous bridge geometry survived deployment")
 	check(game.field.large!=null and game.field.large.position_count>1000,"Large scenery missing on return")
 	check(sights.chart.marker_disc==disc,"Changing fields replaced the chart marker texture")
+	check_aerial(sights.chart,"river")
 	check(game.variant.is_empty() and not game.solo,"Missing multiplayer fixture")
 	check(sights.chart.structures==null,"Return from the bridge drew the full map early")
 	check(game.tanks.size()==1 and game.tanks.has(1),"An opponent carried over into the new match")
