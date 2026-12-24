@@ -434,6 +434,55 @@ func _bearing(t: Dictionary) -> void:
 	game.hud.mouse_aim=saved[2]
 	view.free()
 
+func check_optional_overlays(game):
+	var hud=game.hud
+	var cue=hud.direction_cues
+	var info=hud.diagnostics
+	var saved=[game.focused,game.pointer,game.span]
+	game.focused=true
+	info.text="idle"
+	cue.north=Vector2.ZERO
+	game._process(0.)
+	check(not info.visible and info.text=="idle","Hidden F3 text was formatted")
+	check(not cue.visible and cue.north==Vector2.ZERO,"Regular play projected a hidden compass")
+	key(game,KEY_F3)
+	game.pointer=Vector2(217,163)
+	game._process(0.)
+	check(info.visible and info.text.contains("TICK %d"%game.frame.tick) and info.text.contains("POINTER 217, 163"),"F3 showed stale data on entry")
+	key(game,KEY_F3)
+	var last=info.text
+	game.pointer=Vector2(185,141)
+	game._process(0.)
+	check(not info.visible and info.text==last,"Hidden diagnostics kept updating")
+	key(game,KEY_F3)
+	game._process(0.)
+	check(info.visible and info.text.contains("POINTER 185, 141"),"F3 missed pointer motion while hidden")
+	key(game,KEY_F3)
+	hud.update_training({"completed":[]})
+	game._process(0.)
+	check(cue.visible and cue.lane.size()==2 and cue.north!=Vector2.ZERO,"Missing training arrow on lesson entry")
+	for panel in ["map","menu"]:
+		game.map_open=panel=="map"
+		hud.menu.visible=panel=="menu"
+		cue.north=Vector2.ZERO
+		game.span+=2
+		game._process(0.)
+		check(not cue.visible and cue.north==Vector2.ZERO and cue.lane.is_empty(),"Hidden lane still active behind "+panel)
+		game.map_open=false
+		hud.menu.visible=false
+		game._process(0.)
+		var start=cue.training_map.spawnPoints[0]
+		var origin=game.camera.unproject_position(Vector3(start.x,.08,-start.y))/hud.root.scale
+		check(cue.visible and cue.lane.size()==2 and cue.lane[0].distance_to(origin)<.01,"Stale lane after closing "+panel)
+	hud.update_training({"completed":["blind"]})
+	game._process(0.)
+	check(not cue.visible and cue.lane.is_empty(),"Training arrow survived the lesson")
+	hud.update_training(null)
+	game.focused=saved[0]
+	game.pointer=saved[1]
+	game.span=saved[2]
+	game.update_camera(0.)
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -472,6 +521,7 @@ func run():
 	check_delayed_structures(game)
 	check_chart_key(game.sights)
 	await check_projected_sight(game)
+	check_optional_overlays(game)
 	check_instruments(game.sights)
 	var sights=game.sights
 	var disc=sights.chart.marker_disc

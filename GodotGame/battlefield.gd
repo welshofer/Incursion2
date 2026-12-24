@@ -287,7 +287,8 @@ func _process(delta):
 	hud.update_direction_cues(camera,target)
 	sync_pointer_after_window_change()
 	var aim=aim_point(pointer)
-	hud.diagnostics.text="RENDER UPDATES %d/s · TICK %d · %d×%d · WIDTH %.0f\nPOINTER %.0f, %.0f · WORLD %.2f, %.2f"%[Engine.get_frames_per_second(),frame.tick,get_viewport().size.x,get_viewport().size.y,span,pointer.x,pointer.y,aim.x,-aim.z]
+	if hud.diagnostics.visible:
+		hud.diagnostics.text="RENDER UPDATES %d/s · TICK %d · %d×%d · WIDTH %.0f\nPOINTER %.0f, %.0f · WORLD %.2f, %.2f"%[Engine.get_frames_per_second(),frame.tick,get_viewport().size.x,get_viewport().size.y,span,pointer.x,pointer.y,aim.x,-aim.z]
 	update_targeting(aim)
 	var hide_cursor=show_aim and by_model.has(player) and frame_logic.is_alive(by_model[player]) and not paused and not map_open and not artillery_aim and not remote_host_stalled and not sights.hud_hidden
 	var mode=Input.MOUSE_MODE_HIDDEN if hide_cursor else Input.MOUSE_MODE_VISIBLE
