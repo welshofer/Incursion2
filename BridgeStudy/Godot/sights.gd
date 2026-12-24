@@ -113,11 +113,24 @@ func _health(other: Dictionary, id: int) -> void:
     var v: Dictionary = game.field.vehicles[id]
     var xy: Vector2 = game.field.screen(v.position,1.27)/units+Vector2(-39,-35)
     box(xy.x-2,xy.y-2,82,8,SHADE)
-    box(xy.x,xy.y,78.,4.,Color("53423b"))
     if other.invulnerabilityTicksRemaining > 0:
         box(xy.x-27,xy.y-26,132,23,SHADE)
         label("PROTECTED",xy+Vector2(39,-10),12,PAPER,true,true)
-    box(xy.x,xy.y,78.*other.health/float(other.maxHealth),4.,chart.MARKS[id-1])
+
+    # Snap both ends to pixels so the first and last point of damage
+    # stay visible as the tank moves through fractional screen positions.
+    var left := roundf(xy.x*units)/units
+    var width := maxi(2,roundi(78.*units))
+    var capacity := maxf(1.,other.maxHealth)
+    var fill := width
+    if other.health<capacity:
+        fill = clampi(roundi(width*other.health/capacity),1,width-1)
+    var team: Color = chart.MARKS[id-1]
+    box(left,xy.y,width/units,4.,Color("53423b"))
+    box(left,xy.y,fill/units,4.,team)
+    box(left,xy.y,fill/units,maxf(1.,1./units),team.lightened(.28))
+    for i in range(1,5):
+        box(left+roundf(width*i/5.)/units,xy.y,maxf(1.,1./units),4.,Color("0b18218c"))
 
 func _bearing(t: Dictionary) -> void:
     var field = game.field
