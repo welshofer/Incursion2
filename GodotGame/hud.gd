@@ -219,7 +219,8 @@ func update_frame(snapshot: Dictionary, player: int, terrain: Array, fog: Packed
 		ready_bar.max_value=1;ready_bar.value=snapshot.reloadProgressByPlayerIndex.get(str(player),1) if alive else 0
 		var buffs=[]
 		for effect in [["PROTECTED",tank.invulnerabilityTicksRemaining],["SPEED",tank.speedBoostTicksRemaining],["FIREPOWER",tank.attackBoostTicksRemaining]]:
-			if effect[1]>0:buffs.append("%s %.1fs"%[effect[0],effect[1]/30.0])
+			# A single active tick rounds to zero at tenths precision.
+			if effect[1]>0:buffs.append("%s %.1fs"%[effect[0],maxf(.1,effect[1]/30.0)])
 		effects_status.text=" · ".join(buffs);effects_status.visible=not buffs.is_empty()
 		if field_sights!=null:continue
 		var names={"light":"SCOUT","medium":"VANGUARD","heavy":"JUGGERNAUT"}
