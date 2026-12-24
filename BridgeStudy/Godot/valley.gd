@@ -30,6 +30,8 @@ var cutaways: Array[ShaderMaterial] = []
 var _painted_cutaways: Dictionary[int, int] = {}
 var _cutaway_centers: Dictionary[int, Vector3] = {}
 var _cutaway_bores: Dictionary[int, Vector2] = {}
+var _painted_damage: Dictionary[int, float] = {}
+var _painted_phase: Dictionary[int, float] = {}
 var terrain := []
 var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://layout.json"))
 
@@ -188,6 +190,10 @@ func _dress(asset: Node3D, identity: int) -> void:
                     mat.set_shader_parameter("cutaway",true)
                     cutaways.append(mat)
             finishes[key] = mat
+            # A different chassis may add a previously unused finish.
+            if identity!=0:
+                _painted_damage.erase(identity)
+                _painted_phase.erase(identity)
         m.material_override = finishes[key]
         if tag in ["Meadow", "River", "Spray", "Ruts", "Tar", "Ochre", "Soil"]:
             m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -221,13 +227,20 @@ func paint_vehicle(id: int, vehicle: Dictionary) -> void:
         for i in range(bore_start,count):
             cutaways[i].set_shader_parameter(parameter,bore)
     if sent!=count: _painted_cutaways[id]=count
-    for finish in ["Foundry","Enamel","Tracks"]:
-        var mat: ShaderMaterial = finishes.get(str(id)+finish)
-        if mat:
-            mat.set_shader_parameter("hit",vehicle.damage)
-    var tracks: ShaderMaterial = finishes.get(str(id)+"Tracks")
-    if tracks:
-        tracks.set_shader_parameter("tread_phase",vehicle.phase)
+    # An idle hull can still take a hit. Tread scroll also continues
+    # independently of both the damage pulse and the foliage cutaways.
+    var damage: float = vehicle.damage
+    if _painted_damage.get(id)!=damage:
+        _painted_damage[id]=damage
+        var prefix := str(id)
+        for finish in ["Foundry","Enamel","Tracks"]:
+            var mat: ShaderMaterial = finishes.get(prefix+finish)
+            if mat: mat.set_shader_parameter("hit",damage)
+    var phase: float = vehicle.phase
+    if _painted_phase.get(id)!=phase:
+        _painted_phase[id]=phase
+        var tracks: ShaderMaterial = finishes.get(str(id)+"Tracks")
+        if tracks: tracks.set_shader_parameter("tread_phase",phase)
 
 func follow(at: Vector2, dt: float, instant := false) -> void:
     var blend := 1.0 if instant else 1.0 - exp(-dt*8.5)

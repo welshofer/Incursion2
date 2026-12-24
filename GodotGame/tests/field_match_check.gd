@@ -584,6 +584,56 @@ func check_dust_pool(game):
 	check(fx.dust_cursor==24 and fx.dust.all(func(p):return not p.visible and not p.emitting),"Reduced mode kept throwing dirt")
 	fx.free()
 
+func check_armor_paint(field):
+	for id in range(1,5):
+		var v=field.vehicles[id]
+		var damage=v.damage
+		var phase=v.phase
+		var key=str(id)+"Tracks"
+		var tracks=field.finishes[key]
+		var parts=[field.finishes[str(id)+"Foundry"],field.finishes[str(id)+"Enamel"],tracks]
+		v.damage=.63
+		v.phase=1.5
+		field.paint_vehicle(id,v)
+		# A sentinel survives only when the channel is skipped.
+		for mat in parts:mat.set_shader_parameter("hit",.91)
+		tracks.set_shader_parameter("tread_phase",-2.)
+		field.paint_vehicle(id,v)
+		for mat in parts:check(mat.get_shader_parameter("hit")==.91,"Repeated idle hit write")
+		check(tracks.get_shader_parameter("tread_phase")==-2.,"Repeated idle scroll write")
+		v.phase=-.83
+		field.paint_vehicle(id,v)
+		for mat in parts:check(mat.get_shader_parameter("hit")==.91,"Scroll rewrote hit")
+		check(tracks.get_shader_parameter("tread_phase")==v.phase,"Reverse scroll lost")
+		tracks.set_shader_parameter("tread_phase",-2.)
+		v.damage=.42
+		field.paint_vehicle(id,v)
+		for mat in parts:check(mat.get_shader_parameter("hit")==v.damage,"Hit did not reach every panel")
+		check(tracks.get_shader_parameter("tread_phase")==-2.,"Hit rewrote scroll")
+		v.phase-=1.e-7
+		v.damage-=1.e-7
+		field.paint_vehicle(id,v)
+		check(tracks.get_shader_parameter("tread_phase")==v.phase and tracks.get_shader_parameter("hit")==v.damage,"Small visual change skipped")
+		# Exercise _dress adding a new finish with unchanged damage and scroll.
+		field.finishes.erase(key)
+		var late=field.make_vehicle(id,"scout")
+		field.add_child(late.root)
+		late.phase=v.phase
+		late.damage=v.damage
+		field.paint_vehicle(id,late)
+		var fresh=field.finishes[key]
+		check(fresh!=tracks and fresh.get_shader_parameter("hit")==v.damage and fresh.get_shader_parameter("tread_phase")==v.phase,"Fresh material missed current values")
+		late.root.free()
+		field.finishes[key]=tracks
+		v.damage=0.
+		v.phase=0.
+		field.paint_vehicle(id,v)
+		for mat in parts:check(mat.get_shader_parameter("hit")==0.,"Hit stuck after reset")
+		check(tracks.get_shader_parameter("tread_phase")==0.,"Tracks stuck after reset")
+		v.damage=damage
+		v.phase=phase
+		field.paint_vehicle(id,v)
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -725,6 +775,7 @@ func run():
 		if pickup.type not in kinds:kinds.append(pickup.type)
 	check(kinds.size()==6,"Missing supply type")
 	check_cutaways(game.field)
+	check_armor_paint(game.field)
 	var kit=weakref(game.field.field_kit)
 	key(game,KEY_2)
 	check(game.pending,"Canyon switch failed")
