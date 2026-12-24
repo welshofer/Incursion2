@@ -1,6 +1,6 @@
 extends RefCounted
 ## A north-up field chart. Only the positions of currently visible tanks are passed in.
-const AERIAL := {"river":preload("res://charts/river.png"),"canyon":preload("res://charts/canyon.png")}
+const AERIAL := {"river":"res://charts/river.png","canyon":"res://charts/canyon.png"}
 const CODE := ["river","canyon","crossing"]
 const KEYS := ["NORTH","CENTER","SOUTH"]
 const INK := Color("09171c")
@@ -12,6 +12,7 @@ const PALETTE := {
     "water":Color("246477"), "road":Color("c9ac80")
 }
 const MARKS := [Color("79dfff"),Color("ff6854"),Color("ffcf42"),Color("67f1a0")]
+var aerial: Texture2D
 var paper: ImageTexture
 var shade: ImageTexture
 var veil_colors := _veil_palette()
@@ -48,8 +49,13 @@ func _dot(h, center: Vector2, radius: float, color: Color) -> void:
     h.draw_texture_rect(marker_disc,marker_bounds(center,radius),false,color)
 
 func refresh(game) -> void:
+    # Deployments bring the terrain before either map is drawn. Release the
+    # old aerial here and keep it across terrain edits on the same field.
+    var path: String = AERIAL.get(game.region,"")
+    if aerial and aerial.resource_path!=path: aerial = null
+    if not aerial and not path.is_empty(): aerial = load(path)
     var image := Image.create(64,64,false,Image.FORMAT_RGB8)
-    var cover: Image = Image.create(64,64,false,Image.FORMAT_RGBA8) if game.region in AERIAL else null
+    var cover: Image = Image.create(64,64,false,Image.FORMAT_RGBA8) if aerial else null
     var tiles: Array = game.field.terrain
     for i in range(4096):
         var x := i%64
@@ -130,9 +136,9 @@ func _draw_map(h,game,x: float,y: float,side: float,large: bool) -> void:
     spread = 30. if game.region=="crossing" else 64.
     var source := Rect2(Vector2.ONE*(32.-spread*.5),Vector2.ONE*spread)
     h.draw_texture_rect_region(paper,rect,Rect2(source.position*8.,source.size*8.))
-    if game.region in AERIAL:
+    if aerial:
         var tint := Color(1.,1.,1.,.669 if large else .267)
-        h.draw_texture_rect(AERIAL[game.region],rect,false,tint)
+        h.draw_texture_rect(aerial,rect,false,tint)
         if large: h.draw_texture_rect_region(_structure_texture(),rect,Rect2(source.position*8.,source.size*8.))
     if shade: h.draw_texture_rect_region(shade,rect,source)
     if large:
