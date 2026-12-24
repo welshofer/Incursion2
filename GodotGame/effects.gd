@@ -39,8 +39,12 @@ func _ready():
  var smoke=load("res://assets/smoke.png")
  for i in 16:
   var fireball=AnimatedSprite3D.new();fireball.sprite_frames=frames;fireball.billboard=BaseMaterial3D.BILLBOARD_ENABLED;fireball.pixel_size=3.0/cell.x;fireball.shaded=false;fireball.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(fireball);fireball.hide();fireball.animation_finished.connect(func():fireball.hide());fireballs.append(fireball)
-  bursts.append([particle(32,0.65,2.5,0.04,-3,spark),particle(12,1.4,0.4,0.25,0.1,smoke)])
-  muzzle.append(particle(24,0.2,2,0.10,0,spark))
+  if i==0:
+   bursts.append([particle(32,0.65,2.5,0.04,-3,spark),particle(12,1.4,0.4,0.25,0.1,smoke)])
+   muzzle.append(particle(24,0.2,2,0.10,0,spark))
+  else:
+   bursts.append([_pool_slot(bursts[0][0]),_pool_slot(bursts[0][1])])
+   muzzle.append(_pool_slot(muzzle[0]))
  for i in 24:
   var voice=AudioStreamPlayer3D.new();voice.max_distance=35;voice.unit_size=8;add_child(voice);voices.append(voice)
 
@@ -120,10 +124,6 @@ func suspend():
  for ball in fireballs:ball.stop();ball.hide()
 
 func particle(count: int, life: float, speed: float, size: float, gravity: float, texture: Texture2D) -> GPUParticles3D:
- var p := GPUParticles3D.new()
- p.amount = count; p.lifetime = life; p.one_shot = true; p.explosiveness = 1
- p.emitting = false; p.local_coords = false; p.fixed_fps = 60
- p.visibility_aabb = AABB(Vector3(-10,-5,-10),Vector3(20,20,20))
  var process := ParticleProcessMaterial.new()
  process.direction = Vector3.UP; process.spread = 90
  process.initial_velocity_min = speed*0.6; process.initial_velocity_max = speed*1.4
@@ -133,7 +133,6 @@ func particle(count: int, life: float, speed: float, size: float, gravity: float
  var curve_tex := CurveTexture.new(); curve_tex.curve = curve; process.scale_curve = curve_tex
  var gradient := Gradient.new(); gradient.set_color(0,Color.WHITE); gradient.set_color(1,Color(1,1,1,0))
  var ramp := GradientTexture1D.new(); ramp.gradient = gradient; process.color_ramp = ramp
- p.process_material = process
  var quad := QuadMesh.new(); quad.size = Vector2.ONE
  var m := StandardMaterial3D.new()
  m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -146,7 +145,21 @@ func particle(count: int, life: float, speed: float, size: float, gravity: float
   m.albedo_texture=texture.atlas
   m.uv1_scale=Vector3(region.size.x/atlas_size.x,region.size.y/atlas_size.y,1)
   m.uv1_offset=Vector3(region.position.x/atlas_size.x,region.position.y/atlas_size.y,0)
- quad.material = m; p.draw_pass_1 = quad
+ quad.material = m
+ return _emitter(count,life,process,quad)
+
+# Each slot needs its own position, seed, restart and amount ratio.
+# Only the three pooled styles are immutable. Cloud processes stay private.
+func _pool_slot(source: GPUParticles3D) -> GPUParticles3D:
+ return _emitter(source.amount,source.lifetime,source.process_material,source.draw_pass_1)
+
+func _emitter(count: int, life: float, process: Material, quad: Mesh) -> GPUParticles3D:
+ var p := GPUParticles3D.new()
+ p.amount = count; p.lifetime = life; p.one_shot = true; p.explosiveness = 1
+ p.emitting = false; p.local_coords = false; p.fixed_fps = 60
+ p.visibility_aabb = AABB(Vector3(-10,-5,-10),Vector3(20,20,20))
+ p.process_material = process
+ p.draw_pass_1 = quad
  p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  add_child(p)
  return p
