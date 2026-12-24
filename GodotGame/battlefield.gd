@@ -30,7 +30,6 @@ var reticle_material=StandardMaterial3D.new()
 var frame_logic=preload("res://frame_logic.gd")
 var terrain: Array=[]
 var mask=PackedByteArray()
-var fog_texture: ImageTexture
 var assets=preload("res://scene_assets.gd").new()
 var camera=Camera3D.new()
 var audio_listener=AudioListener3D.new()
@@ -115,12 +114,13 @@ func _ready():
 		elif args[i]=="--map":map_name=args[i+1]
 		elif args[i]=="--playable-benchmark":benchmark_output=args[i+1]
 	mask.resize(4096);mask.fill(255)
-	fog_texture=ImageTexture.create_from_image(Image.create_from_data(64,64,false,Image.FORMAT_R8,mask))
-	assets.fog_texture=fog_texture
 	field=load("res://valley.gd").new()
 	field.match_mode=true
 	field.position=Vector3(32,0,-32)
 	add_child(field)
+	# Bind effects once, before they enter the tree. The field updates this texture in place.
+	field.set_mask(mask)
+	assets.fog_texture=field.fog_texture
 	camera.free()
 	camera=field.camera
 	equipment=preload("res://field_equipment.gd").new(field)
@@ -510,8 +510,20 @@ func reset_round():
 
 func consume(message: Dictionary):
 	var serial=int(message.get("studyRound",0))
-	if serial!=round_id:
+	# A partial first frame must not tear down the previous deployment.
+	if frame.is_empty() or serial!=round_id:
 		if not message.has("terrain") or not message.has("fog"):return
+	if message.has("terrain"):
+		if not message.terrain is Array or message.terrain.size()!=4096:return
+		for tile in message.terrain:
+			if not tile is String or tile.is_empty():return
+	var next_mask: PackedByteArray=mask
+	if message.has("fog"):
+		if not message.fog is String:return
+		next_mask=Marshalls.base64_to_raw(message.fog)
+		if next_mask.size()!=4096:return
+	var fog_changed: bool=next_mask!=mask
+	if serial!=round_id:
 		round_id=serial
 		reset_round()
 		pending=false
@@ -537,15 +549,14 @@ func consume(message: Dictionary):
 		if region=="crossing":hud.map_name="THE CROSSING"
 
 	if message.has("terrain"):terrain=message.terrain
-	if message.has("fog"):
-		mask=Marshalls.base64_to_raw(message.fog)
-		if mask.size()==4096:fog_texture.update(Image.create_from_data(64,64,false,Image.FORMAT_R8,mask))
+	if fog_changed:
+		mask=next_mask
+		field.set_mask(mask)
 	if first:
 		field.load_field(region,terrain)
 	if message.has("terrain"):field.update_terrain(terrain)
-	if message.has("fog"):field.set_mask(mask)
 	if message.has("terrain"):sights.chart.refresh(self)
-	elif message.has("fog"):sights.chart.remember(mask)
+	elif fog_changed:sights.chart.remember(mask)
 	guns=message.pillboxMemory
 	by_model.clear()
 	for model in tanks.values():model.node.hide()
