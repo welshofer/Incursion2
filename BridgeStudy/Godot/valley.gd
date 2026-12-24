@@ -27,6 +27,9 @@ var range_scene: Node3D
 var field_kit: PackedScene
 var stage := ""
 var cutaways: Array[ShaderMaterial] = []
+var _painted_cutaways: Dictionary[int, int] = {}
+var _cutaway_centers: Dictionary[int, Vector3] = {}
+var _cutaway_bores: Dictionary[int, Vector2] = {}
 var terrain := []
 var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://layout.json"))
 
@@ -201,9 +204,23 @@ func paint_vehicle(id: int, vehicle: Dictionary) -> void:
     var anchor: String = ["blue","red","gold","green"][id-1]
     var position3: Vector3 = vehicle.root.global_position if vehicle.root.visible else Vector3(90,0,90)
     var tip: Vector3 = -vehicle.turret.global_basis.z * vehicle.length
-    for foliage in cutaways:
-        foliage.set_shader_parameter(anchor,position3)
-        foliage.set_shader_parameter(anchor+"_bore", Vector2(tip.x-.134,tip.z-.266))
+    var bore := Vector2(tip.x-.134,tip.z-.266)
+    # _dress only appends. For a stationary channel, start at the first
+    # material that has never received this player's pose.
+    var count := cutaways.size()
+    var sent: int = _painted_cutaways.get(id,0)
+    var center_start := sent if _cutaway_centers.get(id)==position3 else 0
+    var bore_start := sent if _cutaway_bores.get(id)==bore else 0
+    if center_start<count:
+        _cutaway_centers[id]=position3
+        for i in range(center_start,count):
+            cutaways[i].set_shader_parameter(anchor,position3)
+    if bore_start<count:
+        _cutaway_bores[id]=bore
+        var parameter := anchor+"_bore"
+        for i in range(bore_start,count):
+            cutaways[i].set_shader_parameter(parameter,bore)
+    if sent!=count: _painted_cutaways[id]=count
     for finish in ["Foundry","Enamel","Tracks"]:
         var mat: ShaderMaterial = finishes.get(str(id)+finish)
         if mat:

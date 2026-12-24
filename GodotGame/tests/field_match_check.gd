@@ -57,6 +57,83 @@ func check_instruments(sights):
 		check(sights.cannon_readout(example[0],true)==example[1],"Incorrect class or modified reload time")
 	check(sights.armor_ink(.28,Color.BLUE)==sights.RED and sights.armor_ink(.29,Color.BLUE)==Color.BLUE,"Armor danger signal lost")
 
+func check_cutaway_pose(field, id: int):
+	var vehicle=field.vehicles[id]
+	var name=["blue","red","gold","green"][id-1]
+	var center=vehicle.root.global_position if vehicle.root.visible else Vector3(90,0,90)
+	var tip=-vehicle.turret.global_basis.z*vehicle.length
+	var bore=Vector2(tip.x-.134,tip.z-.266)
+	for mat in field.cutaways:
+		check(mat.get_shader_parameter(name)==center,"Wrong cutaway center for "+name)
+		check(mat.get_shader_parameter(name+"_bore")==bore,"Wrong cutaway bore for "+name)
+
+func check_cutaways(field):
+	check(field.vehicles.size()==4 and field.cutaways.size()>1,"Missing cutaway fixture")
+	var probe=field.cutaways[0]
+	for id in range(1,5):
+		var v=field.vehicles[id]
+		var name=["blue","red","gold","green"][id-1]
+		var position=v.root.position
+		var angle=v.turret.rotation
+		var visible=v.root.visible
+		var damage=v.damage
+		var phase=v.phase
+		v.root.show()
+		field.paint_vehicle(id,v)
+		check_cutaway_pose(field,id)
+		# Temporary sentinels reveal a redundant write even if its value was identical.
+		probe.set_shader_parameter(name,Vector3.ONE)
+		probe.set_shader_parameter(name+"_bore",Vector2.ONE)
+		v.damage=.41
+		v.phase=1.25
+		field.paint_vehicle(id,v)
+		check(probe.get_shader_parameter(name)==Vector3.ONE and probe.get_shader_parameter(name+"_bore")==Vector2.ONE,"Rewrote stationary cutaway")
+		for part in ["Foundry","Enamel","Tracks"]:
+			var mat=field.finishes.get(str(id)+part)
+			if mat:check(is_equal_approx(mat.get_shader_parameter("hit"),.41),"Lost stationary hit")
+		check(is_equal_approx(field.finishes[str(id)+"Tracks"].get_shader_parameter("tread_phase"),1.25),"Lost stationary tread update")
+		v.root.position.x+=0.125
+		field.paint_vehicle(id,v)
+		check(probe.get_shader_parameter(name)==v.root.global_position and probe.get_shader_parameter(name+"_bore")==Vector2.ONE,"Movement rewrote bearing or lost center")
+		probe.set_shader_parameter(name,Vector3.ONE)
+		v.turret.rotation.y+=.3
+		field.paint_vehicle(id,v)
+		check(probe.get_shader_parameter(name)==Vector3.ONE,"Aiming rewrote the center")
+		probe.set_shader_parameter(name,v.root.global_position)
+		check_cutaway_pose(field,id)
+		v.root.hide()
+		field.paint_vehicle(id,v)
+		check_cutaway_pose(field,id)
+		v.root.show()
+		field.paint_vehicle(id,v)
+		check_cutaway_pose(field,id)
+		v.root.position=position
+		v.root.visible=visible
+		v.turret.rotation=angle
+		v.damage=damage
+		v.phase=phase
+		field.paint_vehicle(id,v)
+	# Each new material needs all players, without refreshing the old ones.
+	var existing=field.cutaways.duplicate()
+	var fresh=ShaderMaterial.new()
+	fresh.shader=probe.shader
+	field.cutaways.append(fresh)
+	for id in range(1,5):
+		var name=["blue","red","gold","green"][id-1]
+		var center=probe.get_shader_parameter(name)
+		var bore=probe.get_shader_parameter(name+"_bore")
+		for mat in existing:
+			mat.set_shader_parameter(name,Vector3.ONE)
+			mat.set_shader_parameter(name+"_bore",Vector2.ONE)
+		field.paint_vehicle(id,field.vehicles[id])
+		for mat in existing:
+			check(mat.get_shader_parameter(name)==Vector3.ONE and mat.get_shader_parameter(name+"_bore")==Vector2.ONE,"Appending a material repainted an existing one")
+			mat.set_shader_parameter(name,center)
+			mat.set_shader_parameter(name+"_bore",bore)
+		check_cutaway_pose(field,id)
+	field.cutaways.pop_back()
+	for id in field.vehicles:field.paint_vehicle(id,field.vehicles[id])
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -181,6 +258,7 @@ func run():
 		check(marks.size()==1 and marks[0].name=="Mark_"+pickup.type,"Bad supply badge for "+pickup.type)
 		if pickup.type not in kinds:kinds.append(pickup.type)
 	check(kinds.size()==6,"Missing supply type")
+	check_cutaways(game.field)
 	var kit=weakref(game.field.field_kit)
 	key(game,KEY_2)
 	check(game.pending,"Canyon switch failed")
@@ -189,6 +267,9 @@ func run():
 	check(game.field.fog_texture==fog and game.mask==Marshalls.base64_to_raw(frames[2].fog),"Canyon lost shared visibility")
 	check(kit.get_ref()!=null and game.field.field_kit==kit.get_ref(),"Canyon reloaded the River kit")
 	check(game.field.stage=="canyon" and game.field.large.canyon,"No canyon")
+	for id in game.field.vehicles:
+		game.field.paint_vehicle(id,game.field.vehicles[id])
+		check_cutaway_pose(game.field,id)
 	check(not game.objects.has("mine1"),"Mine survived map change")
 	check(game.tanks[1].root.find_child("Quickfire*",true,false)!=null,"Missing Scout")
 	key(game,KEY_3)
