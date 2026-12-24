@@ -710,6 +710,76 @@ func check_live_hud(game):
 	hud.health.value=health[1]
 	hud.update_frame(game.frame,game.me,game.terrain,game.mask)
 
+func check_round_orders(game):
+	# Record the actual text and rectangles from the packaged instruments.
+	var replay=GDScript.new()
+	replay.source_code="""
+extends "res://match_sights.gd"
+var words=[]
+var clock=[]
+var base
+var bars=[]
+var sand=[]
+func plate(_x: float,_y: float,_w: float,_h: float) -> void:pass
+func box(x: float,y: float,w: float,h: float,color: Color) -> void:
+    if y==34:base=color
+    if y==91 or y==123:bars.append([x,w,color])
+    if x==337 or x==339:sand.append(y)
+func label(text: String,_at: Vector2,_px: int,_ink:=PAPER,_bold:=false,_centered:=false) -> void:
+    words.append(text)
+func _fit(text: String,_x: float,_y: float,_w: float,_px: int,ink: Color) -> void:
+    clock.append([text,ink])
+func render(kills: int):
+    words.clear()
+    clock.clear()
+    sand.clear()
+    bars.clear()
+    base=null
+    _orders({"kills":kills})
+"""
+	if replay.reload()!=OK:
+		check(false,"Cannot record round orders")
+		return
+	var view=replay.new()
+	view.game={"region":"river","field":game.field,"me":3,"variant":"river/1/vanguard/duel","duel":true,
+		"hud":{"training_active":false,"match_rules":{"killTarget":10}},"frame":{"matchTimerSeconds":720.,"scores":[]}}
+	var normal=Color("23363d")
+	for sample in [[1799.98,"30:00",normal],[60.01,"01:01",normal],[60.,"01:00",view.BRASS],[15.01,"00:16",view.BRASS],[15.,"00:15",view.RED],[1./30.,"00:01",view.RED],[0.,"00:00",view.RED]]:
+		view.game.frame.matchTimerSeconds=sample[0]
+		view.render(6)
+		check(view.clock.size()==1 and view.clock[0][0]==sample[1] and view.base==sample[2],"Clock or alert changed at "+str(sample[0]))
+		check((42. in view.sand)==(sample[0]>60.) and (54. in view.sand)==(sample[0]<=60.),"Hourglass ignored final minute")
+		check((52. in view.sand)==(sample[0]<=15.) and (44. in view.sand)==(sample[0]>15.),"Hourglass ignored final seconds")
+		check("6   /   10   KILLS" in view.words and view.bars.size()==2 and view.bars[1]==[166.,45.,view.chart.MARKS[2]],"Duel lost local score")
+	view.game.duel=false
+	view.render(3)
+	check(view.clock.is_empty() and view.bars.is_empty() and "B   BATTLE" in view.words,"Free drive gained a timer")
+	view.game.variant=""
+	view.game.hud.match_rules.killTarget=50
+	for id in [4,3,1,2]:view.game.frame.scores.append({"playerIndex":id,"kills":id*10})
+	view.render(0)
+	check(view.words.slice(1)==["FIRST TO  50","P4   40","YOU   30","P1   10","P2   20"],"Multiplayer reordered scores or lost the local mark")
+	check(view.bars.size()==8,"Missing multiplayer progress")
+	if view.bars.size()!=8:
+		view.free()
+		return
+	for i in 4:
+		var id=view.game.frame.scores[i].playerIndex
+		var bar=view.bars[2*i+1]
+		check(bar[0]==44+98*i and is_equal_approx(bar[1],77.*id/5.) and bar[2]==view.chart.MARKS[id-1],"Progress disagrees with the player's score")
+	for scale in [.63,.723,.84,1.,1.35,2.]:
+		# Cleared edges are the timer, duel line and end of the last score.
+		for item in [["FIRST TO  50",222,326,15],["50   /   50   KILLS",44,166,14],["YOU   50",349,426,15]]:
+			var width=game.sights.strong.get_string_size(item[0],HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(scale*item[3])).x
+			check(roundf(scale*item[1])+width<scale*item[2],"Round text reached the next instrument")
+	for goal in [10,50]:
+		for kills in range(goal+2):
+			view.bars.clear()
+			view._score_line(0,91,100,kills,goal,view.CYAN)
+			var actual=0. if view.bars.size()==1 else view.bars[1][1]
+			check(is_equal_approx(actual,minf(100.,100.*kills/goal)),"Score line missed its target")
+	view.free()
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -749,6 +819,7 @@ func run():
 	check_chart_key(game.sights)
 	await check_projected_sight(game)
 	check_optional_overlays(game)
+	check_round_orders(game)
 	check_instruments(game.sights)
 	var sights=game.sights
 	var disc=sights.chart.marker_disc
