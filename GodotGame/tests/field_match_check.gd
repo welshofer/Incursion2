@@ -501,6 +501,46 @@ func check_optional_overlays(game):
 	game.span=saved[2]
 	game.update_camera(0.)
 
+func check_dust_pool(game):
+	var fx=preload("res://ground_effects.gd").new(game.assets)
+	game.add_child(fx)
+	var quad=fx.dust[0].draw_pass_1
+	var dry=fx.dry_dust
+	var wet=fx.damp_dust
+	check(fx.dust.size()==8 and dry!=wet,"Dust pool lost independent profiles")
+	check(dry.color_ramp==wet.color_ramp and dry.color_ramp.gradient==wet.color_ramp.gradient,"Duplicate dust fade resources")
+	check(dry.gravity==Vector3(0,.05,0) and dry.color==Color.WHITE,"Dry plume defaults changed")
+	check(wet.gravity==Vector3(0,-1.5,0) and wet.color==Color(.45,.39,.26,.8),"Mud tint or gravity changed")
+	var start=Vector3(8,0,-24)
+	fx.observe(1,start,0.,"groundA")
+	var expected=[]
+	for i in 8:
+		var p=fx.dust[i]
+		check(p.draw_pass_1==quad and p.process_material==dry and p.amount==12 and is_equal_approx(p.lifetime,.8),"Dust emitter setup changed")
+		expected.append(dry)
+	for i in 24:
+		var slot=i%8
+		var mud=(slot+i/8)%2==1
+		var cell="mud" if mud else ["groundA","groundB","groundC","forest"][i%4]
+		var point=start+Vector3.RIGHT*(i+1)*.25
+		fx.observe(1,point,0.,cell)
+		expected[slot]=wet if mud else dry
+		check(fx.dust_cursor==i+1 and fx.dust[slot].position==point+Vector3.UP*.13,"Missed a burst during pool reuse")
+		for j in 8:
+			var p=fx.dust[j]
+			var profile=expected[j]
+			check(p.process_material==profile and p.draw_pass_1==quad,"Switching soil changed another slot")
+			check(profile.gravity==Vector3(0,-1.5 if profile==wet else .05,0) and profile.color==(Color(.45,.39,.26,.8) if profile==wet else Color.WHITE),"Another burst mutated the profile")
+	var fog=PackedByteArray()
+	fog.resize(4096)
+	fog[24*64+14]=174
+	fx.advance(.01,fog,false)
+	check(not fx.dust[7].visible and fx.dust[6].visible,"Dust ignored fog or hid other slots")
+	fx.advance(.01,fog,true)
+	fx.observe(1,start,0.,"mud")
+	check(fx.dust_cursor==24 and fx.dust.all(func(p):return not p.visible and not p.emitting),"Reduced mode kept throwing dirt")
+	fx.free()
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -619,6 +659,7 @@ func run():
 	check(game.sights.chart.field_buttons.size()==3 and game.sights.chart.route_buttons.size()==3,"Missing field controls")
 	key(game,KEY_ESCAPE)
 	check(not game.map_open and not game.paused,"Map escape failed")
+	check_dust_pool(game)
 	check_tracks(game)
 	key(game,KEY_B)
 	check(game.pending,"No skirmish requested")
