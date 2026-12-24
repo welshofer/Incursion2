@@ -59,6 +59,38 @@ func _draw() -> void:
         else:
             label(game.hud.effects_status.text,Vector2(41,area.y-126),14,CYAN,true)
 
+# The outer corners follow the requested point. The separate central dot
+# remains a projection of the current barrel heading, even during reload.
+func _bracket_ink(armed: bool, locked: bool) -> Color:
+    var status: String = game.hud.targeting_status.text
+    if status.begins_with("OUT OF RANGE"): return RED
+    if not equipment_available(true): return DIM
+    if not armed: return CYAN
+    return BRASS if locked and status=="READY" else PAPER
+
+func _mouse_marks(mouse: Vector2, armed: bool, locked: bool) -> void:
+    var ink := _bracket_ink(armed,locked)
+    var radius := 11. if ink==BRASS else 14.
+    var center := mouse/units
+    for i in 4:
+        var left := (i&1)==0
+        var top := i<2
+        var x := center.x+(-radius if left else radius)
+        var y := center.y+(-radius if top else radius)
+        var across := x-1.25 if left else x-6.75
+        var down := y-1.25 if top else y-6.75
+        box(across-1.5,y-2.75,11,5.5,SHADE)
+        box(x-2.75,down-1.5,5.5,11,SHADE)
+        box(across,y-1.25,8,2.5,ink)
+        box(x-1.25,down,2.5,8,ink)
+
+func _reload_sweep(mouse: Vector2, progress: float) -> void:
+    var start := -PI*.5
+    var radius := 22.*units
+    draw_arc(mouse,radius,start,start+TAU,48,SHADE,4.6*units,true)
+    if progress>0.:
+        draw_arc(mouse,radius,start,start+TAU*minf(progress,1.),48,BRASS,2.5*units,true)
+
 func _turret_bottom(panel: Rect2, notice: Rect2) -> float:
     if panel.end.y<=area.y-159.: return panel.end.y
     # Check the two plates from _instruments first. Lifting the label

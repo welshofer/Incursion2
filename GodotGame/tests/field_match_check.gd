@@ -409,6 +409,42 @@ func check_chart_key(sights):
 			var width=sights.strong.get_string_size(word[0],HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(scale*word[2])).x
 			check(roundf(word[1].x*scale)+width<scale*[64,125,259,359,438,503][i],"Chart key collision at %s scale for %s"%[scale,word[0]])
 
+func check_mouse_sight(game,view,tank):
+	var status=game.hud.targeting_status
+	var progress=game.frame.reloadProgressByPlayerIndex
+	var player=str(game.me)
+	var saved=[game.focused,game.cannon_range,game.remote_host_stalled,status.text,status.modulate,
+		tank.reloadTicksRemaining,progress[player],tank.turretAngle]
+	game.focused=true
+	var at=game.field.vehicles[game.me].position
+	game.pointer=game.field.screen(at+game.forward(tank.turretAngle)*4.,.72)
+	for mode in ["aligned","far","turn","last tick","stalled","restored"]:
+		var cycling=mode=="last tick"
+		game.cannon_range=2. if mode=="far" else 22.
+		game.remote_host_stalled=mode=="stalled"
+		tank.turretAngle=saved[7]+(.5 if mode=="turn" else 0.)
+		tank.reloadTicksRemaining=1 if cycling else 0
+		progress[player]=224./225. if cycling else 1.
+		game.update_targeting(game.aim_point(game.pointer))
+		view.marks=[]
+		view.sweep=[]
+		view.queue_redraw()
+		await process_frame
+		await process_frame
+		var ink={"far":view.RED,"turn":view.PAPER,"last tick":view.CYAN,"stalled":view.DIM}.get(mode,view.BRASS)
+		check(view.marks==[game.pointer,not cycling,not cycling and mode!="turn",ink],"Mouse sight mismatch for %s (%s, %s)"%[mode,status.text,view.marks])
+		check(view.sweep==([game.pointer,progress[player]] if cycling else []),"Reload sweep mismatch for "+mode)
+		if mode=="turn":
+			check(view._bracket_ink(true,true)==view.PAPER,"Close projection overrode the traversing warning")
+	game.focused=saved[0]
+	game.cannon_range=saved[1]
+	game.remote_host_stalled=saved[2]
+	status.text=saved[3]
+	status.modulate=saved[4]
+	tank.reloadTicksRemaining=saved[5]
+	progress[player]=saved[6]
+	tank.turretAngle=saved[7]
+
 func check_projected_sight(game):
 	# Observe the real packed HUD during draw, including the first live frame.
 	var observer=GDScript.new()
@@ -422,6 +458,14 @@ func _draw() -> void:
 func _bearing(t: Dictionary) -> void:
     if game.show_aim:calls+=1
     super._bearing(t)
+var marks=[]
+var sweep=[]
+func _mouse_marks(mouse: Vector2, armed: bool, locked: bool) -> void:
+    marks=[mouse,armed,locked,_bracket_ink(armed,locked)]
+    super._mouse_marks(mouse,armed,locked)
+func _reload_sweep(mouse: Vector2, progress: float) -> void:
+    sweep=[mouse,progress]
+    super._reload_sweep(mouse,progress)
 """
 	if observer.reload()!=OK:
 		check(false,"Cannot observe the projected sight")
@@ -447,6 +491,7 @@ func _bearing(t: Dictionary) -> void:
 		await process_frame
 		check(view.frames>0 and view.calls==(view.frames if life==[100,0] else 0),"Projected sight ignored life state %s"%[life])
 	game.by_model[game.me]=tank
+	await check_mouse_sight(game,view,tank)
 	game.pointer_valid=saved[0]
 	game.pointer=saved[1]
 	game.hud.mouse_aim=saved[2]
