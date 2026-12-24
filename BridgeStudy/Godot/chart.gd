@@ -16,6 +16,7 @@ var paper: ImageTexture
 var shade: ImageTexture
 var veil_colors := _veil_palette()
 var structures: ImageTexture
+var pending_structures: Image
 var field_buttons := []
 var route_buttons := []
 var small_button := Rect2()
@@ -48,7 +49,7 @@ func _dot(h, center: Vector2, radius: float, color: Color) -> void:
 
 func refresh(game) -> void:
     var image := Image.create(64,64,false,Image.FORMAT_RGB8)
-    var cover := Image.create(64,64,false,Image.FORMAT_RGBA8)
+    var cover: Image = Image.create(64,64,false,Image.FORMAT_RGBA8) if game.region in AERIAL else null
     var tiles: Array = game.field.terrain
     for i in range(4096):
         var x := i%64
@@ -60,17 +61,24 @@ func refresh(game) -> void:
             if y<63 and tiles[i+64]!=tile: color = color.lightened(.219)
             if y>0 and tiles[i-64]!=tile: color = color.darkened(.157)
         if tile=="forest" and game.region=="canyon": color = Color("374836")
-        if tile=="wall" or tile=="barricade": cover.set_pixel(x,63-y,color)
+        if (tile=="wall" or tile=="barricade") and cover!=null: cover.set_pixel(x,63-y,color)
         image.set_pixel(x,63-y,color.darkened(.058*float((x*13+y*23+x*y*5)%19)/18.))
     image.resize(512,512,Image.INTERPOLATE_NEAREST)
-    cover.resize(512,512,Image.INTERPOLATE_NEAREST)
-    if paper:
-        paper.update(image)
-        structures.update(cover)
-    else:
-        paper = ImageTexture.create_from_image(image)
-        structures = ImageTexture.create_from_image(cover)
+    if paper: paper.update(image)
+    else: paper = ImageTexture.create_from_image(image)
+    # Only a full aerial chart shows this layer. Keep the latest 64×64
+    # snapshot while closed so wall changes coalesce before the next draw.
+    pending_structures = cover
+    if not cover: structures = null
     remember(game.mask)
+
+func _structure_texture() -> ImageTexture:
+    if pending_structures:
+        pending_structures.resize(512,512,Image.INTERPOLATE_NEAREST)
+        if structures: structures.update(pending_structures)
+        else: structures = ImageTexture.create_from_image(pending_structures)
+        pending_structures = null
+    return structures
 
 # Use the engine's own RGBA8 conversion once. Keep each texel as four
 # opaque bytes grouped together for the copy, without assuming channel shifts.
@@ -125,7 +133,7 @@ func _draw_map(h,game,x: float,y: float,side: float,large: bool) -> void:
     if game.region in AERIAL:
         var tint := Color(1.,1.,1.,.669 if large else .267)
         h.draw_texture_rect(AERIAL[game.region],rect,false,tint)
-        if large: h.draw_texture_rect_region(structures,rect,Rect2(source.position*8.,source.size*8.))
+        if large: h.draw_texture_rect_region(_structure_texture(),rect,Rect2(source.position*8.,source.size*8.))
     if shade: h.draw_texture_rect_region(shade,rect,source)
     if large:
         for j in range(1,8):
