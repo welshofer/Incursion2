@@ -552,9 +552,12 @@ func consume(message: Dictionary):
 	elif fog_changed:sights.chart.remember(mask)
 	guns=message.pillboxMemory
 	by_model.clear()
-	for model in tanks.values():model.node.hide()
+	# A repeated tick can have a different roster. Track this packet by
+	# tank ID without hiding and redisplaying every attached mesh.
+	var present: Dictionary[int,bool]={}
 	for state in frame.tanks:
 		var id=int(state.id)
+		present[id]=true
 		by_model[int(state.playerIndex)]=state
 		if not tanks.has(id):
 			var vehicle=field.make_vehicle(int(state.playerIndex),MODELS[state.tankClass])
@@ -591,7 +594,9 @@ func consume(message: Dictionary):
 		model.node.get_node("protection").visible=state.invulnerabilityTicksRemaining>0
 		# JSON numbers decode as floats; Swift's dictionary keys are integer strings.
 		hud.update_tank_indicator(state,player,frame.reloadProgressByPlayerIndex.get(str(int(state.playerIndex)),0))
-	for model in tanks.values():
+	for id in tanks:
+		var model=tanks[id]
+		if not present.has(id):model.node.hide()
 		if not model.node.visible:field.paint_vehicle(int(model.state.playerIndex),model)
 	shot_continuity=focused and not paused and not remote_host_stalled
 	if first:update_camera(0)

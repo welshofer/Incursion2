@@ -634,6 +634,46 @@ func check_armor_paint(field):
 		v.phase=phase
 		field.paint_vehicle(id,v)
 
+func check_snapshot_visibility(game, source: Dictionary):
+	var packet=source.duplicate(true)
+	packet.erase("terrain")
+	packet.erase("fog")
+	var roster=packet.snapshot.tanks
+	var actor=game.tanks[int(roster[1].id)]
+	var player_id=int(roster[1].playerIndex)
+	var changes=[0]
+	var count_change=func():changes[0]+=1
+	for v in game.tanks.values():v.node.visibility_changed.connect(count_change)
+	# Hold the tick fixed while the roster changes. The other tanks
+	# stay visible until the entire roster drops out.
+	for step in ["stay","omit","omit","protected","dead","respawning","back","empty","restore"]:
+		var next=roster.duplicate(true)
+		var active=step not in ["omit","dead","respawning","empty"]
+		next[1].invulnerabilityTicksRemaining=3 if step=="protected" else 0
+		match step:
+			"omit":next.remove_at(1)
+			"dead":next[1].health=0
+			"respawning":next[1].respawnTicksRemaining=1
+			"empty":next.clear()
+			"restore":next.reverse()
+		var expected=0
+		for v in game.tanks.values():
+			var visible=active if v==actor else step!="empty"
+			if v.node.visible!=visible:expected+=1
+		changes[0]=0
+		packet.snapshot.tanks=next
+		game.consume(packet)
+		check(changes[0]==expected,"Redundant or missing tank visibility change during "+step)
+		check(game.by_model.size()==next.size() and actor.node.visible==active,"Wrong visible roster during "+step)
+		check(game.tanks[int(roster[1].id)]==actor,"Rebuilt a hidden tank")
+		if active:
+			check(actor.node.get_node("protection").visible==(step=="protected"),"Wrong protection after reveal")
+			game.field.paint_vehicle(player_id,actor)
+		check_cutaway_pose(game.field,player_id)
+		for v in game.tanks.values():
+			if v!=actor:check(v.node.visible==(step!="empty"),"Other tank visibility changed during "+step)
+	for v in game.tanks.values():v.node.visibility_changed.disconnect(count_change)
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -776,6 +816,7 @@ func run():
 	check(kinds.size()==6,"Missing supply type")
 	check_cutaways(game.field)
 	check_armor_paint(game.field)
+	check_snapshot_visibility(game,frames[1])
 	var kit=weakref(game.field.field_kit)
 	key(game,KEY_2)
 	check(game.pending,"Canyon switch failed")
