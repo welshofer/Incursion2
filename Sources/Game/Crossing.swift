@@ -210,20 +210,75 @@ struct Crossing: Decodable {
         }
     }
 
-    func battlefield(for field: Field, lane: Int = 1, heavyFirst: Bool = false,
-                     equipped: Bool = true) throws -> TankArenaMapGenerator.GeneratedMap {
-        let site = try Site.read(field)
-        guard site.routes.indices.contains(lane) else { throw CocoaError(.fileReadCorruptFile) }
-        let tiles = try terrain(for: field, site: site)
-        func placed(_ index: Int, at route: Site.Route) -> Spawn {
-            var spawn = tanks[index]
-            spawn.x += Double(route.x - 32)
-            spawn.y += Double(route.y - 32)
-            return spawn
+    private typealias Start = (point: TankArenaVector2, hull: Double, turret: Double)
+
+    // Regular matches enter from four corners, with the first two players diagonally
+    // opposite. A selected route puts the driver on that approach instead.
+    private func battleStarts(for field: Field, site: Site, lane: Int?, heavyFirst: Bool) -> [Start] {
+        func entry(_ x: Int, _ y: Int, _ heading: Double) -> Start {
+            (.init(x: Double(x) + 0.5, y: Double(y) + 0.5), heading, heading)
         }
-        var spawns = [placed(heavyFirst ? 1 : 0, at: site.routes[lane]), placed(heavyFirst ? 0 : 1, at: site.routes[lane])]
-        for (index, route) in site.routes.enumerated() where index != lane {
-            spawns.append(placed(spawns.count == 2 ? 0 : 1, at: route))
+        func approach(_ x: Int, _ y: Int, _ route: Site.Route, offset: Int = 0) -> Start {
+            let dx = Double(route.x + offset - x) - 0.5
+            let dy = Double(route.y - y) - 0.5
+            return entry(x, y, atan2(-dx, dy))
+        }
+        let east = -Double.pi / 2, west = Double.pi / 2
+        var starts: [Start]
+        switch field {
+        case .river where lane == field.center:
+            starts = [entry(18, 31, east), entry(45, 32, west), entry(36, 58, .pi), entry(27, 5, 0)]
+        case .canyon where lane == field.center:
+            starts = [entry(18, 33, east), entry(45, 33, west), entry(52, 59, .pi), entry(11, 5, 0)]
+        case .crossing:
+            starts = [entry(19, 25, east), entry(41, 39, west)]
+        case .river, .canyon:
+            let north = site.routes[0], south = site.routes[2]
+            let nw, ne, sw, se: Start
+            if field == .river {
+                nw = approach(8, 51, north)
+                se = approach(55, 12, south)
+                // Follow the side roads to the junctions, avoiding the muddy fields.
+                let bankHeading = 0.2
+                sw = entry(6, 8, bankHeading)
+                ne = entry(57, 55, bankHeading - .pi)
+            } else {
+                nw = approach(10, 53, north)
+                ne = approach(53, 53, north)
+                // Approach the two ends of Miner's Gate around the wall and mud.
+                sw = approach(8, 11, south, offset: -6)
+                se = approach(55, 11, south, offset: 6)
+            }
+            switch lane {
+            case 0: starts = [nw, ne, sw, se]
+            case 2: starts = [sw, se, nw, ne]
+            default: starts = [nw, se, sw, ne]
+            }
+        }
+        if heavyFirst { starts.swapAt(0, 1) }
+        return starts
+    }
+
+    func battlefield(for field: Field, lane: Int? = nil, heavyFirst: Bool = false,
+                     equipped: Bool = true, practice: Bool = false) throws -> TankArenaMapGenerator.GeneratedMap {
+        let site = try Site.read(field)
+        if let lane, !site.routes.indices.contains(lane) { throw CocoaError(.fileReadCorruptFile) }
+        let tiles = try terrain(for: field, site: site)
+        var spawns = battleStarts(for: field, site: site, lane: lane, heavyFirst: heavyFirst)
+        if practice, let lane {
+            // Free Drive keeps the player's bridge view. Only the standalone
+            // Blender study poses a stationary target directly across the span.
+            func posed(_ index: Int, at route: Site.Route) -> Start {
+                let tank = tanks[index]
+                return (.init(x: Double(route.x) + tank.x, y: Double(route.y) + tank.y), tank.hull, tank.turret)
+            }
+            spawns[0] = posed(heavyFirst ? 1 : 0, at: site.routes[lane])
+            if !equipped {
+                spawns = [spawns[0], posed(heavyFirst ? 0 : 1, at: site.routes[lane])]
+                for (index, route) in site.routes.enumerated() where index != lane {
+                    spawns.append(posed(spawns.count == 2 ? 0 : 1, at: route))
+                }
+            }
         }
         func points(_ cells: [(Int, Int)]) throws -> [TankArenaVector2] {
             try cells.map { x, y in
@@ -242,7 +297,7 @@ struct Crossing: Decodable {
     func simulation(heavy: Bool, duel: Bool, field: Field = .crossing, lane: Int = 0,
                     scout: Bool = false, equipped: Bool = false,
                     battleLength: TankArenaBattleLength = .short) throws -> TankArenaSimulation {
-        let map = try battlefield(for: field, lane: lane, heavyFirst: heavy, equipped: equipped)
+        let map = try battlefield(for: field, lane: lane, heavyFirst: heavy, equipped: equipped, practice: !duel)
         var config = field.base.config(battleLength: battleLength)
         if equipped && !duel {
             // Practice has no competitive score or short-round countdown.

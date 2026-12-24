@@ -15,7 +15,7 @@ You can also [build from this source](#build-and-play).
 
 ## Play The Crossing
 
-Build 4 opens directly at the center bridge in River Valley. You're driving the
+Free Drive opens directly at the center bridge in River Valley. You're driving the
 blue Vanguard. Move with **W / S**, steer with **A / D**, aim the turret with
 the mouse and click to fire. Target tanks hold their positions in Free Drive.
 Neutral turrets guard the approaches and will fire if they see you. Press
@@ -34,6 +34,12 @@ Neutral turrets guard the approaches and will fire if they see you. Press
 
 Changing the tank, route, field or battle mode starts a fresh round.
 In full matches the map lets you set a waypoint while the host controls the battlefield.
+
+In **Play Solo** and **Play With Friends**, every tank starts in a different
+corner, at least 42 tiles from its nearest opponent. In a **B** skirmish you
+start on the approach to your selected crossing. Even on the small bridge map,
+opponents start beyond cannon range. You have time to pick a route and set a
+mine before making contact.
 
 | In the lobby | What you can play |
 | --- | --- |

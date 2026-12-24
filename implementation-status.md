@@ -1,11 +1,22 @@
 # Incursion 2 implementation and acceptance status
 
-Updated 23 December 2026 UTC. The [September audit](audit/CHANGELOG.md) and
+Updated 24 December 2026 UTC. The [September audit](audit/CHANGELOG.md) and
 the older implementation plans below are historical records.
 
 ## Mac beta · 0.1.0
 
-- **Build 4 opens at the River Valley bridge.** The Swift app puts the player
+- **Build 5 separates opponents at deployment.** Solo and Game Center use
+  four corner approaches. The closest pair starts 43 tiles apart in River
+  Valley and 42 in Canyon Pass. All seven route skirmishes start at least
+  26 tiles apart, beyond the 22-tile cannon range. Free Drive keeps the
+  bridge view and moves the stationary targets out of sight and earshot.
+- Verification passed 133 native tests, 16 Godot suites and eight Python
+  tests. Local checks covered one to four human slots, the first full and
+  dynamic snapshots, all three classes, a restart after contact and ten
+  seconds of driving four Juggernauts without turret fire. Five opening
+  scenes were checked using the signed archive's two Godot packs. A live
+  two-Mac Game Center match remains outstanding.
+- **Free Drive opens at the River Valley bridge.** The Swift app puts the player
   in a Vanguard on launch. B starts a bot battle. Esc opens the route back to
   Lobby / Friends for scored rounds, Game Center and Training. All those modes
   use The Crossing's Blender artwork, shaders and camera.
@@ -24,9 +35,7 @@ the older implementation plans below are historical records.
   Separate local checks covered all 30 supplies, self-damage and mine expiration.
 - The Mac installed build 4 through TestFlight and launched the game and its
   helper from Applications. Both installed packs, the launch image, map data,
-  content and rules hashes matched the signed archive. Verification passed
-  129 native tests, 16 standalone Godot suites and eight Python tests. A
-  separate signed two-Mac match is still outstanding.
+  content and rules hashes matched that signed archive.
 - [TestFlight](https://appstoreconnect.apple.com/apps/6851025782/testflight/macos)
   shows live processing and group status for **Incursion 2 – The Crossing**.
   The [archive and upload procedure](Distribution/README.md#sign-for-testflight)

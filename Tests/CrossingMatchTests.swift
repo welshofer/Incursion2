@@ -25,7 +25,7 @@ final class CrossingMatchTests: XCTestCase {
         XCTAssertEqual(scene.terrain, soloTerrain)
         XCTAssertEqual(scene.tanks.first?.position, try Crossing.read().tanks[0].point)
         XCTAssertEqual(scene.tanks.first?.tankClass, .medium)
-        XCTAssertEqual(scene.tanks.last?.tankClass, .heavy)
+        XCTAssertEqual(scene.tanks.map(\.playerIndex), [1])
         XCTAssertTrue(scene.pickups.contains { $0.type == .shield })
         XCTAssertEqual(scene.tanks.first?.minesRemaining, 3)
         driver.ready = true
@@ -39,6 +39,7 @@ final class CrossingMatchTests: XCTestCase {
         XCTAssertGreaterThan(try XCTUnwrap(driver.latest?.tanks.first?.position.x), scene.tanks[0].position.x)
         try driver.stageCrossing(XCTUnwrap(Crossing.Deployment("canyon/1/scout/duel")))
         XCTAssertEqual(driver.latest?.tanks.first?.tankClass, .light)
+        XCTAssertEqual(driver.latest?.tanks.map(\.playerIndex), [1])
         XCTAssertEqual(driver.latest?.mines.count, 0)
         XCTAssertEqual(driver.latest?.terrain, try TankArenaMapSelection.canyonPass.makeMap().terrain)
         driver.stop()
@@ -51,6 +52,122 @@ final class CrossingMatchTests: XCTestCase {
         lobby.startSoloMatch()
         XCTAssertNil(lobby.crossingDeployment)
         XCTAssertEqual(lobby.matchClassSelections[1], .light)
+    }
+
+    private func checkOpening(_ simulation: TankArenaSimulation, field: Crossing.Field,
+                              separation: Double, context: String) {
+        let state = simulation.snapshot()
+        let config = field.base.config
+        XCTAssertEqual(state.tanks.count, field.playerCount, context)
+        for (index, tank) in state.tanks.enumerated() {
+            let view = simulation.playerSnapshot(forPlayerIndex: tank.playerIndex)
+            XCTAssertEqual(view.tanks.map(\.playerIndex), [tank.playerIndex], context)
+            XCTAssertTrue(view.lastKnownEnemyPositions.isEmpty, context)
+            XCTAssertTrue(view.audibleEngines?.isEmpty == true, context)
+            for opponent in state.tanks.dropFirst(index + 1) {
+                XCTAssertGreaterThanOrEqual((opponent.position - tank.position).length, separation,
+                    "\(context) players \(tank.playerIndex) and \(opponent.playerIndex)")
+            }
+            for gun in state.pillboxes {
+                XCTAssertGreaterThan((gun.position - tank.position).length, config.pillbox.rangeTiles, context)
+            }
+            for supply in state.pickups {
+                XCTAssertGreaterThan((supply.position - tank.position).length, config.physics.pickupConsumeRadius, context)
+            }
+            // Leave room to turn the largest hull and drive out along its initial heading.
+            let forward = TankArenaVector2(x: -sin(tank.bodyAngle), y: cos(tank.bodyAngle))
+            for step in 0...8 {
+                let point = tank.position + forward * (Double(step) / 2)
+                XCTAssertFalse(TankArenaCollision.isBlocked(point, radius: TankArenaCollision.hullRadius(for: .heavy),
+                    width: 64, height: 64, terrain: state.terrain), "\(context) player \(tank.playerIndex) at \(point)")
+            }
+        }
+    }
+
+    func testSoloAndGameCenterDeployAllFourPlayersOnSeparateApproaches() throws {
+        for field in [Crossing.Field.river, .canyon] {
+            let map = try field.base.makeMap()
+            for humans in 1...4 {
+                let sim = try TankArenaSimulation(config: field.base.config, humanPlayerCount: humans,
+                    arenaWidthTiles: map.width, arenaHeightTiles: map.height,
+                    humanPlayerIndices: Set(1...humans), battlefield: map)
+                checkOpening(sim, field: field, separation: 40, context: "\(field) with \(humans) humans")
+                for player in 1...humans {
+                    let full = try roundTrip(sim.playerSnapshot(forPlayerIndex: player), as: .fullSnapshot)
+                    let delta = try roundTrip(sim.dynamicSnapshot(forPlayerIndex: player), as: .dynamicState)
+                    XCTAssertEqual(full.tanks.map(\.playerIndex), [player])
+                    XCTAssertEqual(delta.tanks, full.tanks)
+                }
+            }
+        }
+    }
+
+    func testEvenFourJuggernautsCanDriveOutBeforeComingUnderFire() throws {
+        for region in TankArenaMapSelection.battlefields {
+            let sim = try TankArenaSimulation(config: region.config, humanPlayerCount: 4,
+                arenaWidthTiles: 64, arenaHeightTiles: 64, humanPlayerIndices: [1, 2, 3, 4],
+                classSelections: [1: .heavy, 2: .heavy, 3: .heavy, 4: .heavy], battlefield: region.makeMap())
+            let start = sim.snapshot()
+            var forward = TankArenaInputState.idle
+            forward.throttle = 1
+            for _ in 0..<(10 * TankArenaSimulation.ticksPerSecond) {
+                for tank in start.tanks { sim.setInput(for: tank.playerIndex, input: forward) }
+                sim.advanceTick()
+                guard sim.snapshot().projectiles.isEmpty else {
+                    return XCTFail("A turret fired on the opening approach in \(region)")
+                }
+            }
+            for (before, after) in zip(start.tanks, sim.snapshot().tanks) {
+                XCTAssertEqual(after.health, before.health)
+                XCTAssertGreaterThan((after.position - before.position).length, 8, "\(region) player \(after.playerIndex)")
+                XCTAssertEqual(sim.playerSnapshot(forPlayerIndex: after.playerIndex).tanks.map(\.playerIndex), [after.playerIndex])
+            }
+        }
+    }
+
+    func testEveryRouteStartsClearOfOpponentsAndNeutralTurrets() throws {
+        let layout = try Crossing.read()
+        for field in Crossing.Field.allCases {
+            let physics = field.base.config.physics
+            let beyondCannon = (physics.maximumShellRangeTiles ?? 22) + physics.tankHitRadius
+            for lane in try Crossing.Site.read(field).routes.indices {
+                for vehicle in TankClass.allCases {
+                    for duel in [false, true] {
+                        let sim = try layout.simulation(heavy: vehicle == .heavy, duel: duel,
+                            field: field, lane: lane, scout: vehicle == .light, equipped: true)
+                        let context = "\(field) lane \(lane) \(vehicle) duel=\(duel)"
+                        checkOpening(sim, field: field, separation: duel ? max(25, beyondCannon) : 12, context: context)
+                    }
+                }
+            }
+        }
+    }
+
+    @MainActor
+    func testRestartAfterContactRestoresAnEmptyApproach() throws {
+        let driver = try TankArenaMatchDriver(mode: .solo, localPlayerIndex: 1, classSelections: nil,
+            humanPlayerIndices: [1], randomSeed: 9)
+        defer { driver.stop() }
+        let deployment = try XCTUnwrap(Crossing.Deployment("river/1/vanguard/duel"))
+        try driver.stageCrossing(deployment)
+        let opening = try XCTUnwrap(driver.latest)
+        XCTAssertEqual(opening.tanks.map(\.playerIndex), [1])
+        driver.ready = true
+        driver.advance(at: 0)
+        var drive = TankArenaInputState.idle
+        drive.throttle = 1
+        for step in 1...150 {
+            let time = Double(step) / 10
+            driver.setInput(drive, at: time)
+            driver.advance(at: time)
+            if driver.latest?.tanks.count ?? 0 > 1 { break }
+        }
+        XCTAssertGreaterThan(try XCTUnwrap(driver.latest?.tanks.count), 1, "The bridge should still see combat")
+        try driver.stageCrossing(deployment)
+        let restart = try XCTUnwrap(driver.latest)
+        XCTAssertEqual(restart.tanks, opening.tanks)
+        XCTAssertTrue(restart.lastKnownEnemyPositions.isEmpty)
+        XCTAssertEqual(restart.audibleEngines, opening.audibleEngines)
     }
 
     func testAllBridgeRoutesUseTheBiggerMapsWithEquipmentAndDistinctReloads() throws {

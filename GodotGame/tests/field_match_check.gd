@@ -38,6 +38,7 @@ func run():
 	check(game.sights.get_script().resource_path.contains("match_sights"),"Wrong HUD")
 	check(game.camera==game.field.camera and is_equal_approx(game.camera.size,24.),"Wrong opening camera")
 	check(game.tanks[1].root.find_child("Glacis*",true,false)!=null,"Wrong Vanguard model")
+	check(game.tanks.size()==1,"Free Drive started with an opponent on screen")
 	check(not game.hud.health.get_parent().get_parent().visible,"Legacy panel visible")
 	check(game.equipment.scenes.size()==3,"Missing field equipment")
 	key(game,KEY_M)
@@ -83,6 +84,7 @@ func run():
 	game.consume(frames[4])
 	await process_frame
 	check(game.variant.is_empty() and not game.solo,"Missing multiplayer fixture")
+	check(game.tanks.size()==1 and game.tanks.has(1),"An opponent carried over into the new match")
 	key(game,KEY_B);key(game,KEY_2);key(game,KEY_T);key(game,KEY_R)
 	check(not game.pending and not game.map_open,"Network client requested range deployment")
 	key(game,KEY_TAB)
