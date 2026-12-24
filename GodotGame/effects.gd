@@ -35,13 +35,13 @@ func _ready():
  var cell=Vector2(atlas.get_width(),atlas.get_height())/4.0
  for i in 16:
   var texture=AtlasTexture.new();texture.atlas=atlas;texture.region=Rect2(Vector2(i%4,i/4)*cell,cell);frames.add_frame("default",texture)
- var spark=AtlasTexture.new();spark.atlas=atlas;spark.region=Rect2(Vector2.ZERO,cell)
+ var spark=_ember_texture()
  var smoke=load("res://assets/smoke.png")
  for i in 16:
   var fireball=AnimatedSprite3D.new();fireball.sprite_frames=frames;fireball.billboard=BaseMaterial3D.BILLBOARD_ENABLED;fireball.pixel_size=3.0/cell.x;fireball.shaded=false;fireball.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(fireball);fireball.hide();fireball.animation_finished.connect(func():fireball.hide());fireballs.append(fireball)
   if i==0:
-   bursts.append([particle(32,0.65,2.5,0.04,-3,spark),particle(12,1.4,0.4,0.25,0.1,smoke)])
-   muzzle.append(particle(24,0.2,2,0.10,0,spark))
+   bursts.append([particle(32,0.65,2.5,0.11,-3,spark,true),particle(12,1.4,0.4,0.25,0.1,smoke)])
+   muzzle.append(particle(24,0.2,2,0.17,0,spark,true))
   else:
    bursts.append([_pool_slot(bursts[0][0]),_pool_slot(bursts[0][1])])
    muzzle.append(_pool_slot(muzzle[0]))
@@ -123,35 +123,59 @@ func suspend():
  for p in muzzle: p.emitting=false
  for ball in fireballs:ball.stop();ball.hide()
 
-func particle(count: int, life: float, speed: float, size: float, gravity: float, texture: Texture2D) -> GPUParticles3D:
+# One small white-hot tip trailing off to copper along the local -Y axis.
+# The full ignition frame belongs to the impact itself.
+func _ember_texture() -> Texture2D:
+ var image=Image.create(16,32,false,Image.FORMAT_RGBA8)
+ var copper=Color("ff4110")
+ var core=Color("ffed96")
+ for y in 32:
+  var t=y/31.0
+  var width=lerpf(1.0,0.16,t)
+  var tail=smoothstep(0.0,0.15,t)*(1.0-smoothstep(0.2,1.0,t))
+  for x in 16:
+   var dist=absf(x/7.5-1.0)/width
+   var heat=tail*(1.0-smoothstep(0.0,1.0,dist))
+   var color=copper.lerp(core,heat*heat)
+   color.a=heat
+   image.set_pixel(x,y,color)
+ return ImageTexture.create_from_image(image)
+
+func particle(count: int, life: float, speed: float, size: float, gravity: float, texture: Texture2D, ember: bool=false) -> GPUParticles3D:
  var process := ParticleProcessMaterial.new()
  process.direction = Vector3.UP; process.spread = 90
  process.initial_velocity_min = speed*0.6; process.initial_velocity_max = speed*1.4
  process.gravity = Vector3(0,gravity,0)
  process.scale_min = size; process.scale_max = size
- var curve := Curve.new(); curve.add_point(Vector2(0,1)); curve.add_point(Vector2(1,0.2 if gravity<0 else 2))
+ var curve := Curve.new(); curve.add_point(Vector2(0,1)); curve.add_point(Vector2(1,0.38 if ember else 2))
  var curve_tex := CurveTexture.new(); curve_tex.curve = curve; process.scale_curve = curve_tex
  var gradient := Gradient.new(); gradient.set_color(0,Color.WHITE); gradient.set_color(1,Color(1,1,1,0))
  var ramp := GradientTexture1D.new(); ramp.gradient = gradient; process.color_ramp = ramp
  var quad := QuadMesh.new(); quad.size = Vector2.ONE
  var m := StandardMaterial3D.new()
  m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
- m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; m.albedo_texture = texture
- # StandardMaterial3D samples the backing texture; unlike Sprite3D it does not
- # apply AtlasTexture regions. Restrict particle UVs to the ignition cell.
- if texture is AtlasTexture:
-  var atlas_size=Vector2(texture.atlas.get_size())
-  var region=texture.region
-  m.albedo_texture=texture.atlas
-  m.uv1_scale=Vector3(region.size.x/atlas_size.x,region.size.y/atlas_size.y,1)
-  m.uv1_offset=Vector3(region.position.x/atlas_size.x,region.position.y/atlas_size.y,0)
+ m.albedo_texture = texture
+ if ember:
+  # Vary the streak lengths without changing flight time or velocity.
+  process.scale_min = size*0.55
+  process.scale_max = size*1.22
+  quad.size = Vector2(1.0,4.2)
+  m.vertex_color_use_as_albedo = true
+  m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+ else:
+  m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
  quad.material = m
- return _emitter(count,life,process,quad)
+ var p=_emitter(count,life,process,quad)
+ if ember:
+  p.transform_align=GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
+ return p
 
 # Each slot needs its own position, seed, restart and amount ratio.
 # Only the three pooled styles are immutable. Cloud processes stay private.
 func _pool_slot(source: GPUParticles3D) -> GPUParticles3D:
- return _emitter(source.amount,source.lifetime,source.process_material,source.draw_pass_1)
+ var p=_emitter(source.amount,source.lifetime,source.process_material,source.draw_pass_1)
+ p.transform_align=source.transform_align
+ return p
 
 func _emitter(count: int, life: float, process: Material, quad: Mesh) -> GPUParticles3D:
  var p := GPUParticles3D.new()
