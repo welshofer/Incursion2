@@ -340,6 +340,57 @@ func check_delayed_structures(game):
 		reference.fill(Color(0,0,0,0))
 		check(texture.get_image().get_data()==reference.get_data(),"A destroyed wall stayed on the full chart")
 
+class ChartInk:
+	const RED=Color("fe8e66")
+	const DIM=Color("b8c5c5")
+	const PAPER=Color("f4ebd6")
+	const BRASS=Color("f4c373")
+	var units=1.
+	var words=[]
+	var dots=[]
+	var hull
+	var strokes=[]
+	func label(title,at,points,_color,_bold):words.append([title,at,points])
+	func draw_texture_rect(_disc,rect,_tile,color):dots.append([rect,color])
+	func draw_colored_polygon(_shape,color):hull=color
+	func draw_line(a,b,color,width,_smooth):
+		if color==RED:strokes.append([a,b,width])
+	func draw_arc(_pos,_radius,_start,_end,_count,_color,_width,_smooth):pass
+	func box(_x,_y,_w,_h,_color):pass
+
+func check_chart_key(sights):
+	var chart=sights.chart.get_script().new()
+	chart.rect=Rect2(0,0,640,640)
+	var state={"frame":{"mines":[],"pickups":[]},"guns":[]}
+	var ink=ChartInk.new()
+	chart._objectives(ink,state,true)
+	check(ink.strokes.is_empty() and ink.dots.is_empty(),"Chart invented a mine")
+	for x in [6,8,10]:state.frame.mines.append({"position":{"x":x,"y":32}})
+	chart._objectives(ink,state,true)
+	check(ink.dots.size()==3 and ink.strokes.size()==6,"Mines lack a distinct cross")
+	for i in ink.strokes.size():
+		var line=ink.strokes[i]
+		var center=Vector2(60+floori(i/2.)*20,320)
+		var delta=line[1]-line[0]
+		check((line[0]+line[1])*.5==center and line[0].distance_to(center)+line[2]*.5<=6.5,"Mine moved or outgrew its dot")
+		check(delta.y>0 and (delta.x>0 if i%2==0 else delta.x<0),"Missing diagonal on mine")
+	ink=ChartInk.new()
+	chart._objectives(ink,state,false)
+	check(ink.dots.size()==6 and ink.strokes.is_empty() and ink.dots[1][1]==ink.RED,"Minimap mine changed")
+	for me in range(1,5):
+		ink=ChartInk.new()
+		chart._match_key(ink,me,Vector2.ZERO)
+		var rivals=chart.MARKS.duplicate()
+		rivals.remove_at(me-1)
+		check(ink.hull==chart.MARKS[me-1] and ink.dots.slice(0,3).map(func(dot):return dot[1])==rivals,"Legend confused local and rival colors")
+		check(ink.strokes.size()==2 and ink.words.map(func(word):return word[0])==["Hull","Gun","Visible foe","Landmark","Turret","Mine"],"Chart legend omitted a symbol")
+	# Right edge of each caption must clear the next sample and the footer edge.
+	for scale in [.63,.723,1.,1.35,2.]:
+		for i in ink.words.size():
+			var word=ink.words[i]
+			var width=sights.strong.get_string_size(word[0],HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(scale*word[2])).x
+			check(roundf(word[1].x*scale)+width<scale*[64,125,259,359,438,503][i],"Chart key collision at %s scale for %s"%[scale,word[0]])
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -376,6 +427,7 @@ func run():
 	check_chart_veil(game)
 	check(game.sights.chart.structures==null and game.sights.chart.pending_structures.get_size()==Vector2i(64,64),"Minimap expanded the barricade image")
 	check_delayed_structures(game)
+	check_chart_key(game.sights)
 	check_instruments(game.sights)
 	var sights=game.sights
 	var disc=sights.chart.marker_disc

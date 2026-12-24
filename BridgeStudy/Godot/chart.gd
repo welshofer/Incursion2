@@ -209,6 +209,37 @@ func small(h,game) -> void:
     h.label((h.key("tactical_map") if game.field.match_mode else "M")+"   FIELD MAP",Vector2(x+13,y+205),14,h.BRASS,true)
     h.label("N ↑",Vector2(x+149,y+205),14,h.PAPER,true)
 
+# Icons are samples, independent of the current roster and the fog of war.
+const LEGEND := ["Hull","Gun","Visible foe","Landmark","Turret","Mine"]
+const CAPTIONS := [22,86,162,275,383,458]
+
+func _match_key(h,me: int,at: Vector2) -> void:
+    var s: float = h.units
+    for i in LEGEND.size():
+        h.label(LEGEND[i],at+Vector2(CAPTIONS[i],5),14,h.DIM,true)
+    var hull := PackedVector2Array([Vector2(8,-8),Vector2(15,6),Vector2(8,3),Vector2(1,6)])
+    for i in hull.size(): hull[i] = (at+hull[i])*s
+    h.draw_colored_polygon(hull,MARKS[me-1])
+    h.draw_line((at+Vector2(65,4))*s,(at+Vector2(79,-4))*s,h.PAPER,2.*s,true)
+    var x := 130.
+    for i in MARKS.size():
+        if i==me-1: continue
+        _dot(h,(at+Vector2(x,0))*s,4.1*s,MARKS[i])
+        x += 10.
+    h.box(at.x+260,at.y-3.5,7.,7.,h.PAPER)
+    var gun := (at+Vector2(368,0))*s
+    h.draw_arc(gun,6.5*s,0.,TAU,14,h.BRASS,2.6*s,true)
+    _dot(h,gun,2.925*s,h.BRASS)
+    h.draw_line(gun,gun+Vector2(9,-9)*s,h.BRASS,2.535*s,true)
+    _mine(h,(at+Vector2(446,0))*s,7.5*s)
+
+func _mine(h,center: Vector2,radius: float) -> void:
+    _dot(h,center,radius,INK)
+    var offset := Vector2.ONE*radius*.47
+    h.draw_line(center-offset,center+offset,h.RED,radius*.43,true)
+    offset.x = -offset.x
+    h.draw_line(center-offset,center+offset,h.RED,radius*.43,true)
+
 func overlay(h,game) -> void:
     var x: float = roundf(h.area.x*.5-475)
     var y: float = roundf(h.area.y*.5-310)
@@ -221,7 +252,10 @@ func overlay(h,game) -> void:
     h.label(site.title.to_upper(),Vector2(x+33,y+41),22,h.BRASS,true)
     h.label("FIELD MAP    /    NORTH ↑",Vector2(x+320,y+40),15,h.DIM,true)
     _draw_map(h,game,x+33,y+74,503.,true)
-    h.label("▲   Hull      ━   Gun      ●   Visible opponent      ▪   Landmark",Vector2(x+34,y+604),14,h.DIM)
+    if game.field.match_mode:
+        _match_key(h,game.me,Vector2(x+33,y+599))
+    else:
+        h.label("▲   Hull      ━   Gun      ●   Visible opponent      ▪   Landmark",Vector2(x+34,y+604),14,h.DIM)
     if game.field.match_mode and game.variant.is_empty():
         _orders(h,game,site,col,y,s,hover)
         return
@@ -311,8 +345,10 @@ func _objectives(h,game,large: bool) -> void:
         h.draw_rect(Rect2(center-Vector2.ONE*w*.7,Vector2.ONE*w*1.4),color)
     for mine in game.frame.mines:
         var center := _point(Vector2(mine.position.x,mine.position.y))
-        _dot(h,center,w,INK)
-        _dot(h,center,w*.69,h.RED)
+        if large: _mine(h,center,w)
+        else:
+            _dot(h,center,w,INK)
+            _dot(h,center,w*.69,h.RED)
 
 func _orders(h,game,site: Dictionary,col: float,y: float,s: float,hover: Vector2) -> void:
     field_buttons.clear()
