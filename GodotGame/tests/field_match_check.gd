@@ -674,6 +674,42 @@ func check_snapshot_visibility(game, source: Dictionary):
 			if v!=actor:check(v.node.visible==(step!="empty"),"Other tank visibility changed during "+step)
 	for v in game.tanks.values():v.node.visibility_changed.disconnect(count_change)
 
+func check_live_hud(game):
+	var hud=game.hud
+	check(hud.field_sights==game.sights and game.frame.tanks.size()==4,"Missing live HUD fixture")
+	check(hud.tank_indicators.is_empty() and hud.tank_layer.get_child_count()==0,"Allocated hidden tank controls")
+	var labels=[hud.score,hud.tank_status,hud.equipment,hud.gun_status]
+	var original=[]
+	for control in labels:
+		original.append(control.text)
+		control.text="inactive"
+	var health=[hud.health.max_value,hud.health.value]
+	hud.health.max_value=999
+	hud.health.value=3
+	var state=game.frame.duplicate(true)
+	var tank=state.tanks[0]
+	tank.invulnerabilityTicksRemaining=60
+	tank.speedBoostTicksRemaining=45
+	tank.attackBoostTicksRemaining=120
+	state.reloadProgressByPlayerIndex["1"]=.375
+	tank.reloadTicksRemaining=141
+	hud.update_frame(state,1,game.terrain,game.mask)
+	check(hud.ready_bar.value==.375,"Missing live reload fraction")
+	check(hud.effects_status.visible and hud.effects_status.text=="PROTECTED 2.0s · SPEED 1.5s · FIREPOWER 4.0s","Lost live effect text")
+	tank.health=0
+	tank.invulnerabilityTicksRemaining=0
+	tank.speedBoostTicksRemaining=0
+	tank.attackBoostTicksRemaining=0
+	hud.update_frame(state,1,game.terrain,game.mask)
+	check(hud.ready_bar.value==0. and hud.effects_status.text.is_empty() and not hud.effects_status.visible,"Stale live reload or effects")
+	for i in labels.size():
+		check(labels[i].text=="inactive","Updated a hidden fallback label")
+		labels[i].text=original[i]
+	check(hud.health.max_value==999 and hud.health.value==3,"Updated a hidden health bar")
+	hud.health.max_value=health[0]
+	hud.health.value=health[1]
+	hud.update_frame(game.frame,game.me,game.terrain,game.mask)
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -805,6 +841,7 @@ func run():
 	check(game.guns.size()==4 and game.objects.pillbox1.turret!=null,"Stationary turrets missing")
 	check(game.objects.pillbox1.intact.visible and not game.objects.pillbox1.damaged.visible,"Wrong turret condition")
 	check(is_equal_approx(game.objects.pillbox1.turret.rotation.y,.6),"Wrong turret heading")
+	check_live_hud(game)
 	check_turret_tags(game)
 	check_rings(game)
 	var kinds: Array=[]
