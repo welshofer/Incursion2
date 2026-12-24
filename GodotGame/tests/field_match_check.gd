@@ -312,6 +312,34 @@ func check_chart_veil(game):
 			check(texture.get_image().get_data()==previous,"Invalid input cleared the last good shade")
 	chart.remember(game.mask)
 
+func check_delayed_structures(game):
+	var chart=game.sights.chart.get_script().new()
+	var tiles=[]
+	tiles.resize(4096)
+	tiles.fill("groundA")
+	var field={"region":"river","field":{"terrain":tiles},"mask":game.mask}
+	var reference=Image.create(64,64,false,Image.FORMAT_RGBA8)
+	tiles[0]="wall"
+	chart.refresh(field)
+	tiles[0]="groundA"
+	tiles[63]="barricade"
+	tiles[4032]="wall"
+	reference.set_pixel(63,63,Color("b48b53"))
+	reference.set_pixel(0,0,Color("c9c4a3"))
+	chart.refresh(field)
+	check(chart.structures==null and chart.pending_structures.get_data()==reference.get_data(),"Delayed overlay kept a missing wall or lost an addition")
+	var texture=chart._structure_texture()
+	check(texture!=null and chart.pending_structures==null and chart._structure_texture()==texture,"Map reopen rebuilt a clean structure layer")
+	if DisplayServer.get_name()!="headless":
+		reference.resize(512,512,Image.INTERPOLATE_NEAREST)
+		check(texture.get_image().get_data()==reference.get_data(),"First aerial image differs from the current walls")
+	tiles.fill("road")
+	chart.refresh(field)
+	check(chart._structure_texture()==texture,"Editing walls replaced the expanded texture")
+	if DisplayServer.get_name()!="headless":
+		reference.fill(Color(0,0,0,0))
+		check(texture.get_image().get_data()==reference.get_data(),"A destroyed wall stayed on the full chart")
+
 func _initialize():run.call_deferred()
 
 func run():
@@ -346,6 +374,8 @@ func run():
 	check(game.field.large!=null and game.field.large.position_count>1000,"The Crossing scenery is absent")
 	check_clear_field(game)
 	check_chart_veil(game)
+	check(game.sights.chart.structures==null and game.sights.chart.pending_structures.get_size()==Vector2i(64,64),"Minimap expanded the barricade image")
+	check_delayed_structures(game)
 	check_instruments(game.sights)
 	var sights=game.sights
 	var disc=sights.chart.marker_disc
@@ -421,6 +451,7 @@ func run():
 	await process_frame
 	check(game.map_open and not game.mine_pressed and not game.fire_pressed,"Map failed to clear weapons")
 	check(sights.chart.marker_disc==disc,"Opening the tactical overlay allocated another marker texture")
+	check(sights.chart.structures!=null and sights.chart.pending_structures==null,"Opening the full River map skipped the obstacle layer")
 	check(game.sights.chart.field_buttons.size()==3 and game.sights.chart.route_buttons.size()==3,"Missing field controls")
 	key(game,KEY_ESCAPE)
 	check(not game.map_open and not game.paused,"Map escape failed")
@@ -462,6 +493,7 @@ func run():
 	game.consume(frames[3])
 	await process_frame
 	check(game.field.stage=="crossing" and game.field.range_scene.visible,"No bridge range")
+	check(sights.chart.structures==null and sights.chart.pending_structures==null,"Bridge retained aerial obstacles")
 	check(game.field.large==null and game.tanks.size()==2,"Previous field survived range switch")
 	check(kit.get_ref()==null and game.field.field_kit==null,"Bridge kept the large-field kit")
 	var bridge=weakref(game.field.range_scene)
@@ -475,6 +507,7 @@ func run():
 	check(game.field.large!=null and game.field.large.position_count>1000,"Large scenery missing on return")
 	check(sights.chart.marker_disc==disc,"Changing fields replaced the chart marker texture")
 	check(game.variant.is_empty() and not game.solo,"Missing multiplayer fixture")
+	check(sights.chart.structures==null,"Return from the bridge drew the full map early")
 	check(game.tanks.size()==1 and game.tanks.has(1),"An opponent carried over into the new match")
 	key(game,KEY_B);key(game,KEY_2);key(game,KEY_T);key(game,KEY_R)
 	check(not game.pending and not game.map_open,"Network client requested range deployment")
@@ -483,6 +516,7 @@ func run():
 	await process_frame
 	await process_frame
 	check(game.sights.chart.field_buttons.is_empty() and game.sights.chart.route_buttons.is_empty(),"Remote game exposes deployment controls")
+	check(sights.chart.structures!=null and sights.chart.pending_structures==null,"No aerial overlay after bridge return")
 	key(game,KEY_TAB)
 	key(game,KEY_ESCAPE)
 	check(game.paused and game.hud.menu.visible,"Missing match menu")
