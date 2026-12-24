@@ -59,6 +59,12 @@ func run():
 		check(assets.load_world(world,ImageTexture.create_from_image(image),map_name),"Map failed to render: "+map_name)
 		var source=JSON.parse_string(FileAccess.get_file_as_string("res://maps/%s.json"%map_name))
 		check(assets.original_terrain==source.terrain,"Rendered map differs from source: "+map_name)
+		var ground=assets.material({"color":[1,1,1,1],"ground_texture":true})
+		check(assets.terrain_mask!=null and ground.get_shader_parameter("terrain_mask")==assets.terrain_mask,"Reference ground mask missing")
+		for layer in ["albedo","normal","roughness"]:
+			check(ground.get_shader_parameter("terrain_"+layer)!=null,"Reference ground missing "+layer)
+		var rock=assets.material({"color":[1,1,1,1],"surface_kind":3})
+		check(rock.get_shader_parameter("surface_atlas")!=null,"Reference prop atlas missing")
 		for index in assets.props:
 			check(assets.props[index].position.distance_to(Vector3(index%64+0.5,assets.props[index].position.y,-(index/64+0.5)))<0.001,"Prop offset does not match cell")
 		for kind in ["light","medium","heavy"]:

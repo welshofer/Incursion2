@@ -541,8 +541,6 @@ func consume(message: Dictionary):
 		mask=Marshalls.base64_to_raw(message.fog)
 		if mask.size()==4096:fog_texture.update(Image.create_from_data(64,64,false,Image.FORMAT_R8,mask))
 	if first:
-		assets.original_terrain=terrain.duplicate()
-		assets.create_vegetation_mask()
 		field.load_field(region,terrain)
 	if message.has("terrain"):field.update_terrain(terrain)
 	if message.has("fog"):field.set_mask(mask)

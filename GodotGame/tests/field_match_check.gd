@@ -34,6 +34,9 @@ func run():
 	game.consume(frames[0])
 	await process_frame
 	check(game.field.stage=="river","Cold start missed River Valley")
+	check(game.assets.original_terrain.is_empty() and game.assets.terrain_mask==null and game.assets.vegetation_mask==null,"Live match built reference masks")
+	for texture in ["battlefield-materials-v1","terrain-roughness-v2"]:
+		check(not ResourceLoader.has_cached("res://assets/%s.png"%texture),"Live match loaded unused "+texture)
 	check(game.field.large!=null and game.field.large.position_count>1000,"The Crossing scenery is absent")
 	check(game.sights.get_script().resource_path.contains("match_sights"),"Wrong HUD")
 	check(game.camera==game.field.camera and is_equal_approx(game.camera.size,24.),"Wrong opening camera")

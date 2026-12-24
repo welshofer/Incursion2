@@ -7,12 +7,8 @@ var original_terrain: Array = []
 var materials: Dictionary = {}
 var terrain_shader = preload("res://terrain.gdshader")
 var armor_atlas=preload("res://assets/armor-surface-atlas-v1.png")
-var surface_atlas=preload("res://assets/battlefield-materials-v1.png")
 var vegetation_mask: ImageTexture
 var terrain_mask: ImageTexture
-var terrain_albedo=preload("res://assets/terrain-albedo-v2.png")
-var terrain_normal=preload("res://assets/terrain-normal-v2.png")
-var terrain_roughness=preload("res://assets/terrain-roughness-v2.png")
 var models
 
 func material(spec: Dictionary) -> ShaderMaterial:
@@ -29,15 +25,18 @@ func material(spec: Dictionary) -> ShaderMaterial:
 	elif c[0]<0.12 and c[1]>0.25 and spec.get("metallic",0)>0.3:kind=4
 	m.set_shader_parameter("paint",color)
 	m.set_shader_parameter("surface_kind",kind)
-	m.set_shader_parameter("surface_atlas",surface_atlas)
-	if kind==5:
+	# Crossing uses this palette for solid effects. Only reference worlds need the maps.
+	if spec.get("ground_texture",false):
+		m.set_shader_parameter("vegetation_mask",vegetation_mask)
+		m.set_shader_parameter("terrain_mask",terrain_mask)
+		m.set_shader_parameter("terrain_albedo",load("res://assets/terrain-albedo-v2.png"))
+		m.set_shader_parameter("terrain_normal",load("res://assets/terrain-normal-v2.png"))
+		m.set_shader_parameter("terrain_roughness",load("res://assets/terrain-roughness-v2.png"))
+	elif kind in [0,1,2,3]:
+		m.set_shader_parameter("surface_atlas",load("res://assets/battlefield-materials-v1.png"))
+	elif kind==5:
 		m.set_shader_parameter("armor_atlas",armor_atlas)
 		m.set_shader_parameter("armor_variant",int(spec.get("armor_variant",0)))
-	m.set_shader_parameter("vegetation_mask",vegetation_mask)
-	m.set_shader_parameter("terrain_mask",terrain_mask)
-	m.set_shader_parameter("terrain_albedo",terrain_albedo)
-	m.set_shader_parameter("terrain_normal",terrain_normal)
-	m.set_shader_parameter("terrain_roughness",terrain_roughness)
 	m.set_meta("material_spec",spec)
 	m.set_shader_parameter("metal", spec.get("metallic",0))
 	m.set_shader_parameter("rough", spec.get("roughness",0.8))
