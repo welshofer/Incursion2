@@ -57,6 +57,17 @@ struct TankArenaFogOfWarModel: Equatable, Sendable {
         discoveredTileIndices = Set(discoveredTileIndices.filter { $0 >= 0 && $0 < tileCount })
     }
 
+    /// One byte per terrain cell in snapshot order for the Godot bridge.
+    func visibilityMask() -> Data {
+        var mask = Data(repeating: 255, count: rememberedTerrain.count)
+        mask.withUnsafeMutableBytes { (bytes: UnsafeMutableRawBufferPointer) in
+            for index in discoveredTileIndices where bytes.indices.contains(index) { bytes[index] = 174 }
+            // Visible cells also belong to the discovered set. Paint them last.
+            for index in visibleTileIndices where bytes.indices.contains(index) { bytes[index] = 0 }
+        }
+        return mask
+    }
+
     func state(for tileIndex: Int) -> TankArenaFogTileState {
         if visibleTileIndices.contains(tileIndex) {
             return .visible

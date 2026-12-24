@@ -28,6 +28,48 @@ final class TankArenaFogRegressionTests: XCTestCase {
         XCTAssertEqual(fog.discoveredTileIndices, Set([1]))
     }
 
+    func testBridgeMaskPreservesVisibilityAndSnapshotOrder() throws {
+        let simulation = try TankArenaSimulation(config: .v1, humanPlayerCount: 2,
+            arenaWidthTiles: 64, arenaHeightTiles: 64, randomSeed: 27)
+        var snapshot = simulation.snapshot()
+        let count = snapshot.terrain.count
+        XCTAssertEqual(count, 4096)
+        var fog = TankArenaFogOfWarModel()
+        XCTAssertTrue(fog.visibilityMask().isEmpty)
+
+        var previous = Data()
+        let views = [[], [-1, 2, 2, count - 1, count], [3, count - 1], [3, count - 1],
+                     Array(0..<count), [], [1, 63, 64, 128]]
+        for (tick, visible) in views.enumerated() {
+            snapshot.tick = tick
+            snapshot.visibleTileIndicesByPlayer[1] = visible
+            snapshot.visibleTileIndicesByPlayer[2] = [0]
+            fog.ingest(snapshot, playerIndex: 1)
+            let expected = Data(snapshot.terrain.indices.map { index -> UInt8 in
+                if fog.visibleTileIndices.contains(index) { return 0 }
+                return fog.discoveredTileIndices.contains(index) ? 174 : 255
+            })
+            let mask = fog.visibilityMask()
+            XCTAssertEqual(mask, expected, "Mask mismatch at tick \(tick)")
+            if tick == 2 {
+                XCTAssertEqual(Array(mask.prefix(4)), [255, 255, 174, 0])
+                XCTAssertEqual(mask.last, 0)
+            }
+            if tick == 3 { XCTAssertEqual(mask, previous) }
+            if tick == 5 { XCTAssertEqual(mask, Data(repeating: 174, count: count)) }
+            previous = mask
+        }
+
+        // A caller can sanitize new indices before the terrain array has changed.
+        fog.ingestVisibleTileIndices([0, count], tileCount: count + 1)
+        XCTAssertEqual(fog.visibilityMask().count, count)
+        XCTAssertEqual(fog.visibilityMask().first, 0)
+        fog.reset()
+        XCTAssertTrue(fog.visibilityMask().isEmpty)
+        XCTAssertEqual(previous.count, count)
+        XCTAssertEqual(previous[1], 0)
+    }
+
     func testTimelineGuardResetsOnTickRestart() {
         XCTAssertTrue(TankArenaTimelineGuard.shouldResetFogMemory(previousTick: 400, newTick: 0))
         XCTAssertTrue(TankArenaTimelineGuard.shouldResetFogMemory(previousTick: 300, newTick: 100))
