@@ -81,3 +81,21 @@ measured minutes. `--background --seconds 80` measures the foreground for 50
 seconds, then hides/minimizes the window for 30 seconds. Process sampling continues
 even if rendering callbacks stop. Earlier results without a foreground clock gate
 are retained locally for diagnosis and excluded from published aggregates.
+
+## Bot rounds and four active tanks
+
+Run `python3 Benchmarks/scripts/run_bot_rounds.py DerivedData/BotRounds --max-quiet 10`
+to build the Swift probe, play 48 short bot rounds and retain per-second paths
+and a summary by map and side. Use `--source PATH --check-build7` against a clean
+export of 66d30aa to verify the [reference results](Results/Build7Combat.md).
+The runner reads bot movement requests once per second. The longest stall
+counts consecutive samples requesting movement within half a tile of the
+anchor. Slow turns can contribute. Quiet intervals and contact use every tick.
+Paths store tenths of a tile, health, visible opponent count and drive intent.
+These diagnostics use a separate process and are excluded from frame timings.
+
+The playable runner also accepts `--workload four-tanks`. All four vehicles
+drive two opposing lanes in Canyon Pass, traverse their guns, fire and use
+abilities. This synthetic stress test keeps all four protected and in view.
+Use `normal-effects` for actual combat with fog and bot decisions. Use the
+same camera width and effects rate for both revisions.

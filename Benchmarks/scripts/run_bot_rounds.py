@@ -1,0 +1,107 @@
+"""Run the same 48 real Swift matches on both sides of a gameplay change."""
+import argparse
+import collections
+import concurrent.futures
+import csv
+import itertools
+import json
+from pathlib import Path
+import shutil
+import statistics
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[2]
+MAPS = {"river_valley": "River Valley", "canyon_pass": "Canyon Pass"}
+
+
+def compile_probe(root, out):
+    resources = out / "GodotGame"
+    (resources / "maps").mkdir(parents=True, exist_ok=True)
+    for name in ("layout.json", "fields.json"):
+        shutil.copyfile(root / "BridgeStudy/Art" / name, resources / name)
+    shutil.copyfile(root / "GodotGame/maps/canyon_pass.json", resources / "maps/canyon_pass.json")
+    sources = root / "Sources/Game"
+    files = [root / "Sources/Renderer/Battlefield3DCamera.swift", sources / "Crossing.swift",
+             sources / "TankAssetManifest.swift"]
+    files += [sources / ("TankArena" + name + ".swift") for name in (
+        "Types", "Config", "Archetypes", "Simulation", "Actions", "MapGenerator", "MapSelection",
+        "RiverValleyMap", "CanalMap", "Combat", "Collision", "Pathfinding", "StateHasher",
+        "NetworkLimits", "RuntimeSettings", "NetworkMessages")]
+    files += sorted(sources.glob("TankArenaBot*.swift"))
+    subprocess.run(["swiftc", "-O", "-whole-module-optimization", "-module-cache-path", out / "modules",
+                    *files, ROOT / "Benchmarks/BotRounds/main.swift", "-o", out / "probe"], check=True)
+
+
+def summary(games):
+    def total(key):
+        return sum(g[key] for g in games)
+
+    def values(key):
+        return [n for g in games for n in g[key]]
+
+    tools = collections.Counter()
+    for g in games:
+        tools.update(g["tools"])
+    sightings = values("firstSight")
+    first = [t / 30 for t in sightings if t >= 0]
+    return dict(rounds=len(games), quiet_pct=round(100 * sum(values("quiet")) / (4 * total("ticks")), 3),
+                contact_pct=round(100 * sum(values("contact")) / sum(values("live")), 3),
+                first_sight_median_s=round(statistics.median(first), 2) if first else None,
+                never_saw_rival=sightings.count(-1), no_contact_by_60s=sum(t < 0 or t > 1800 for t in sightings),
+                longest_stalled_s=max(values("stalledSeconds")), time_limits=sum(g["ticks"] == 21600 for g in games),
+                draws=sum(g["winner"] == 0 for g in games), scoreless=sum(not any(g["kills"]) for g in games),
+                median_lead=statistics.median(max(g["kills"]) for g in games),
+                deaths=total("deaths"), neutral_deaths=total("neutralDeaths"), captures=total("captures"),
+                defenses=total("defenses"), contests=sum(g["contests"] > 0 for g in games), tools=dict(tools))
+
+
+def check_reference(games):
+    with (ROOT / "Benchmarks/Results/Build7BotRounds.csv").open() as report:
+        expected = {(r["map"], r["starts"], int(r["seed"])): r for r in csv.DictReader(report)
+                    if r["condition"] == "Build 7"}
+    for g in games:
+        key = MAPS[g["field"]], "swapped" if g["swapped"] else "original", g["seed"]
+        row = expected[key]
+        for field, actual in dict(quiet_bot_ticks=sum(g["quiet"]), round_ticks=g["ticks"],
+                                  high_score=max(g["kills"]), deaths=g["deaths"], winner_slot=g["winner"],
+                                  neutral_gun_deaths=g["neutralDeaths"], captures=g["captures"],
+                                  defenses=g["defenses"], contested_gun_ticks=g["contests"]).items():
+            if actual != int(row[field]):
+                raise ValueError(f"{key} {field} expected {row[field]}, got {actual}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("out", type=Path, help="directory for compiled probe, per-second paths and results")
+    ap.add_argument("--source", type=Path, default=ROOT, help="checkout containing the simulation under test")
+    ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--check-build7", action="store_true")
+    ap.add_argument("--max-quiet", type=float)
+    args = ap.parse_args()
+    out = args.out.resolve()
+    out.mkdir(exist_ok=True, parents=True)
+    compile_probe(args.source.resolve(), out)
+
+    def measure(case):
+        field, swap, seed = case
+        result = subprocess.check_output([out / "probe", field, str(seed), str(swap)])
+        (out / f"{field}-{swap}-{seed}.json").write_bytes(result)
+        return json.loads(result)
+
+    scenarios = itertools.product(MAPS, range(2), range(1, 13))
+    with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
+        games = list(pool.map(measure, scenarios))
+    if args.check_build7:
+        check_reference(games)
+    report = {"all": summary(games)}
+    for field, swap in itertools.product(MAPS, (False, True)):
+        label = field + ("_swapped" if swap else "_original")
+        report[label] = summary([g for g in games if g["field"] == field and g["swapped"] == swap])
+    (out / "summary.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    print(json.dumps(report["all"], indent=2, sort_keys=True))
+    if args.max_quiet is not None and report["all"]["quiet_pct"] >= args.max_quiet:
+        raise SystemExit(f"Quiet time must be below {args.max_quiet}%")
+
+
+if __name__ == "__main__":
+    main()

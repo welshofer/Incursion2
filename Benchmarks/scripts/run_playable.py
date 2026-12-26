@@ -7,7 +7,7 @@ from playable_timings import return_footprints, summarize_frames
 p=argparse.ArgumentParser();p.add_argument('name');p.add_argument('--trace',action='store_true');p.add_argument('--app',type=Path);p.add_argument('--baseline-art');p.add_argument('--width',type=int,default=1920);p.add_argument('--height',type=int,default=1080)
 p.add_argument('--fullscreen',action='store_true');p.add_argument('--span',type=float,default=36)
 p.add_argument('--warmup',type=float,default=30);p.add_argument('--duration',type=float,default=600)
-p.add_argument('--workload',choices=['normal','normal-effects','legacy-stress'],default='normal')
+p.add_argument('--workload',choices=['normal','normal-effects','legacy-stress','four-tanks'],default='normal')
 p.add_argument('--battle-length',choices=['short','strategic'],default='short')
 p.add_argument('--effects-per-second',type=float,default=4)
 p.add_argument('--display-trace',action='store_true',help='Record Instruments Display for the measured route')
@@ -26,7 +26,7 @@ if not 0<=args.map_cycles<=100 or (args.map_cycles and args.control_probe):
     p.error('Use either a control probe or 1–100 map cycles')
 if args.map_cycles and args.duration < 6 * args.map_cycles + 5:
     p.error('Allow at least 6 seconds per map cycle plus 5 seconds, and extra time for loading')
-if (args.control_probe or args.map_cycles) and args.workload=='legacy-stress':
+if (args.control_probe or args.map_cycles) and args.workload in ('legacy-stress','four-tanks'):
     p.error('Use a normal workload for control and map probes')
 if not all(math.isfinite(v) for v in [args.width,args.height,args.span,args.duration,args.warmup,args.effects_per_second]) or min(args.width,args.height,args.span,args.duration)<=0 or args.warmup<0 or args.effects_per_second<0:
     p.error('Dimensions, span and duration must be positive; warmup/effects must be nonnegative')

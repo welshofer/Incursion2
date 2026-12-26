@@ -11,6 +11,8 @@ The project and scheme are `Incursion2` in `Incursion2.xcodeproj`, with bundle I
 | Guide | Use it for |
 |---|---|
 | [Project overview](../README.md) | Setup, build, play and validation commands |
+| [Plan for Builds 8–11](Builds-8-11.md) | Proposed bot, armor, gameplay, performance and release milestones |
+| [Build 7 combat baseline](../Benchmarks/Results/Build7Combat.md) | Bot match data and measured front, side and rear damage |
 | [Agent instructions](../AGENTS.md) | Repository boundaries and core ownership |
 | [Godot runtime](../GodotGame/README.md) | Runtime setup, bridge protocol, assets and verification |
 | [Implementation and acceptance status](../implementation-status.md) | Delivered work and remaining acceptance |

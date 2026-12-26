@@ -85,17 +85,45 @@ final class TankArenaMatchDriver {
         wireNetwork()
     }
 
-    func prepareBenchmark() {
+    private var fourTankDrill = false
+
+    func prepareBenchmark(fourTanks: Bool = false) {
         guard let simulation, isSolo else { return }
         benchmarking = true
+        fourTankDrill = fourTanks
         var state = simulation.snapshot()
         for i in state.tanks.indices {
+            if fourTanks {
+                let west = i.isMultiple(of: 2)
+                state.tanks[i].position = .init(x: west ? 28 : 36, y: i < 2 ? 33 : 35)
+                state.tanks[i].bodyAngle = west ? -.pi / 2 : .pi / 2
+                state.tanks[i].turretAngle = state.tanks[i].bodyAngle
+                state.tanks[i].invulnerabilityTicksRemaining = 90_000
+                continue
+            }
             state.tanks[i].position = .init(x: 22.5 + Double(i) * 3, y: 33.5)
             state.tanks[i].bodyAngle = -.pi / 2; state.tanks[i].turretAngle = -.pi / 2
             state.tanks[i].invulnerabilityTicksRemaining = 10_000
         }
         simulation.restoreState(from: state)
         latest = benchmarkSnapshot(simulation.snapshot())
+    }
+
+    /// Fixed positions on two open lanes. Keep all four models moving, firing and in
+    /// view even on a baseline where bots can get stuck. Only the benchmark uses this.
+    private func driveFormation(_ simulation: TankArenaSimulation) {
+        guard let latest else { return }
+        for (i, tank) in latest.tanks.enumerated() {
+            let west = i.isMultiple(of: 2)
+            let phase = (simulation.currentTick + i * 60) % 360
+            let goal = (west ? 28.0 : 36.0) + (phase < 180 ? 1.5 : -1.5)
+            var input = TankArenaInputState.idle
+            input.throttle = min(1, max(-1, (goal - tank.position.x) * (west ? 1 : -1)))
+            input.aim = .init(x: west ? 1 : -1, y: sin(Double(phase) * .pi / 180) * 0.06)
+            input.firing = true
+            input.abilityActivated = phase == 0
+            simulation.setInput(for: tank.playerIndex, input: input)
+        }
     }
 
     private func benchmarkSnapshot(_ source: TankArenaSnapshot) -> TankArenaSnapshot {
@@ -220,7 +248,11 @@ final class TankArenaMatchDriver {
                     simulation.setInput(for: player, input: controls.sample(
                         at: simulation.currentTick, life: simulation.currentLife(of: player)))
                 }
-                simulation.setInput(for: localPlayerIndex, input: command)
+                if fourTankDrill {
+                    driveFormation(simulation)
+                } else {
+                    simulation.setInput(for: localPlayerIndex, input: command)
+                }
                 if let onSimulationSample {
                     let tickStart = CACurrentMediaTime()
                     simulation.advanceTick()

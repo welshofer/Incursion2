@@ -139,7 +139,8 @@ final class GodotMatchBridge {
         }
     }
 
-    func start(headless: Bool = false, testOutput: String? = nil, benchmarkOutput: String? = nil, normalBenchmark: Bool = false) throws {
+    func start(headless: Bool = false, testOutput: String? = nil, benchmarkOutput: String? = nil,
+               normalBenchmark: Bool = false, fourTanks: Bool = false) throws {
         self.benchmarkOutput = benchmarkOutput
         if benchmarkOutput != nil {
             timing = .init()
@@ -149,7 +150,7 @@ final class GodotMatchBridge {
                 else { timing?.droppedTicks += 1 }
             }
         }
-        if benchmarkOutput != nil && !normalBenchmark { driver.prepareBenchmark() }
+        if benchmarkOutput != nil && !normalBenchmark { driver.prepareBenchmark(fourTanks: fourTanks) }
         guard listener == nil, !stopped else { return }
         terminationObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.stop() }

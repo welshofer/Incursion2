@@ -35,7 +35,7 @@ static func validate_config(value: Dictionary) -> String:
 	for key in ["warmup","effects_per_second"]:
 		if not value.has(key) or not (value[key] is float or value[key] is int) or not is_finite(float(value[key])) or float(value[key])<0:return "Invalid "+key
 	if not value.get("fullscreen",false) is bool:return "Invalid fullscreen"
-	if value.get("workload","") not in ["normal","normal-effects","legacy-stress"]:return "Invalid workload"
+	if value.get("workload","") not in ["normal","normal-effects","legacy-stress","four-tanks"]:return "Invalid workload"
 	if not value.get("control_probe",false) is bool:return "Invalid control probe"
 	var cycles=value.get("map_cycles",0)
 	if not (cycles is int or cycles is float) or not is_finite(float(cycles)) or cycles<0 or cycles>100 or int(cycles)!=cycles:return "Invalid map cycles"
