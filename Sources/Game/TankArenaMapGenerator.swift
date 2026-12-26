@@ -9,6 +9,15 @@ enum TankArenaMapGenerator {
         var pickupSpawnPoints: [TankArenaVector2]
         var pillboxSpawnPoints: [TankArenaVector2]
         var facing: [(hull: Double, turret: Double)] = []
+
+        /// Authored in opposing pairs. Keep each start's heading and respawn
+        /// anchor together, without changing the player/team IDs or classes.
+        mutating func swapApproaches() {
+            for i in stride(from: 1, to: spawnPoints.count, by: 2) {
+                spawnPoints.swapAt(i - 1, i)
+                if facing.indices.contains(i) { facing.swapAt(i - 1, i) }
+            }
+        }
     }
 
     static func generate(

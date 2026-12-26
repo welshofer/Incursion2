@@ -1,9 +1,48 @@
 # Incursion 2 implementation and acceptance status
 
-Updated 24 December 2026 UTC. The [September audit](audit/CHANGELOG.md) and
+Updated 26 December 2026 UTC. The [September audit](audit/CHANGELOG.md) and
 the older implementation plans below are historical records.
 
 ## Mac beta · 0.1.0
+
+### Build 7 · Local candidate
+
+The active game is still The Crossing. The SwiftUI lobby launches Godot
+Forward+ on Metal. Swift owns the 30 Hz simulation, visibility, damage and
+Game Center decisions. Reloads remain 5 seconds for the Scout, 7.5 for the
+Vanguard and 10 for the Juggernaut. The local Apple Silicon package is for
+solo testing. The build offered in TestFlight is unchanged.
+
+- **Steering and aiming.** The native match clock now requests timely
+  wakeups while the visible Godot window is playing. Input sampling carries
+  fractional time across frames. The local tank previews one tick of hull
+  and turret rotation. A shot uses the actual muzzle bearing on the firing
+  tick. A warning explains a shot taken while the turret was still turning.
+- **Action confirmation.** Fire, mine and ability presses have individual
+  IDs, short retry windows and private host decisions. The HUD shows whether
+  Swift accepted each press, rejected it or never replied. A quick tap while
+  reloading cannot become a delayed shot. Holding the trigger still works.
+  See the [command protocol](GodotGame/README.md#commands-and-feedback-in-build-7).
+- **Turret defense.** After the captured turret rebuilds, hold within five
+  tiles for 30 seconds. The timer pauses if the owner dies, moves away or
+  faces a visible challenger in the zone. A takeover clears progress.
+  Defenses earn separate results credit and leave the win rules unchanged.
+  Rematches swap opposing starts and headings. Training and Free Drive
+  keep their practice rules.
+- **Verification.** 152 Swift tests, 17 Godot suites and 19 Python tests
+  passed. An unsigned Release build compiled for arm64 and x86_64. The
+  [local playability checks](Benchmarks/Results/Build7.md) cover the
+  Apple Silicon package, simulated loss and reordering, and the packaged
+  turret indicators. A signed two-Mac Game Center test remains open.
+- **Playability.** In three pairs of local input runs, the typical time to
+  see the hull turn fell from 85 to 16 ms and the turret from 99 to 16 ms.
+  All 444 taps produced a feedback frame and an authoritative outcome.
+  Two ten-minute build 7 battles delivered 9,000 updates apiece. There was
+  one render pause of 176 ms. Godot's physical footprint leveled off near
+  1,200 MiB in both versions. The [comparison](Benchmarks/Results/Build7.md#ten-minutes-in-battle)
+  includes one complete matched pair and one more build 7 sample.
+
+### Earlier builds
 
 - **Build 5 separates opponents at deployment.** Solo and Game Center use
   four corner approaches. The closest pair starts 43 tiles apart in River
@@ -62,6 +101,7 @@ cycles use the same IDs for different work.
 | [Second audit: lift-up-plan-20260907-1.md](lift-up-plan-20260907-1.md) | Proposals at baseline 6ee4a17; [item outcomes](lift-up-plan-20260907-1.md#item-status) and [publication](lift-up-plan-20260907-1.md#published-outcome--2026-09-08) supersede its action list |
 | [September local acceptance](Distribution/LocalAcceptance-20260908.md) | Local solo release, native/Godot checks, visual spot checks and outstanding acceptance |
 | [Long-match results](Benchmarks/Results/BurnDownLongMatch-20260908.md) | Four local ten-minute samples; one normal/effects pair per resolution, not a statistical speedup or scanout measurement |
+| [Build 7 playability checks](Benchmarks/Results/Build7.md) | Local control, simulated network, deployment, memory and compositor measurements at the default 24-tile camera width |
 
 ## Remaining acceptance
 
@@ -69,7 +109,7 @@ cycles use the same IDs for different work.
 |---|---|---|
 | Two-Mac Game Center | Install the same TestFlight build on both Macs and test invitations, a complete match, rematch, disconnect and recovery with distinct accounts | [Distribution checklist](Distribution/README.md#two-mac-acceptance-record) |
 | Manual interaction and lifecycle | Complete ability lessons/Escape, sustained driving/inspection, subjective audio, sleep/wake and second-display/Dock recovery | [Latest local limitations](Distribution/LocalAcceptance-20260908.md) and [lifecycle checklist](Distribution/README.md#window-lifecycle-acceptance) |
-| Broader performance | Mainstream Apple Silicon, repeated paired samples, verified presentation/scanout and energy measurements | [Long-match matrix](Benchmarks/LongMatchMatrix.md) |
+| Broader performance | Finish the remaining long-match pairs, investigate the late pause and early memory growth, repeat on mainstream Apple Silicon and fullscreen, measure full-run presentation, scanout and energy | [Long-match matrix](Benchmarks/LongMatchMatrix.md) |
 | Optional direct solo release | Distribution signing, notarization and downloaded-install acceptance | [Direct distribution](Distribution/README.md#optional-direct-solo-release) |
 
 The September 8 record says the second device/account was not ready; current

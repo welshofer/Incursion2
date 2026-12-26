@@ -51,6 +51,12 @@ mine before making contact.
 The Scout reloads in **5 seconds**, the Vanguard in **7.5** and the Juggernaut
 in **10**. Their special abilities are smoke, radar and artillery respectively.
 
+In the build 7 source, watch the cannon, ability and mine panels when you
+press a control. **SENT** means the game is waiting for the host. **FIRED**,
+**ACTIVE** and **PLACED** confirm what happened. **RELOAD** means the shot
+didn't fire. Tap again when the gun is ready, or hold fire to shoot on each
+reload. The barrel can still be turning when a shot leaves the tank.
+
 ![A Scout approaching the central quarry road in Canyon Pass.](Docs/Playtest/Canyon-Pass.png)
 
 The [Blender sources and standalone study](BridgeStudy/README.md) are available
@@ -130,6 +136,13 @@ Each large map has four neutral gun turrets, also called pillboxes. The player
 who lands the last hit captures the gun. It takes five seconds to rebuild.
 Once it's back, it shoots at enemies in sight and credits the owner for hits.
 Rivals can capture it again. Trees can conceal an approach.
+
+In a scored battle in build 7, stay within five tiles of your rebuilt turret
+for 30 seconds to earn a defense. The countdown pauses if you leave, die
+or a visible rival contests the area. A takeover resets it. Defenses appear
+separately from kills on the results screen. [See the contested turret
+in River Valley](Docs/Playtest/Defense.png). On a rematch, opponents trade
+starting positions. In a finished skirmish, press **R** to switch sides.
 
 For a quick practice run, press **Esc → Lobby / Friends → Training**. The
 first neutral turret is already in view and holds fire. Watch its label

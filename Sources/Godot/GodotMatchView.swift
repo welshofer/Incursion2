@@ -13,6 +13,7 @@ struct GodotMatchView: View {
     let randomSeed: UInt64
     var map: TankArenaMapSelection = .riverValley
     var battleLength: TankArenaBattleLength = .short
+    var swapApproaches = false
     var crossingDeployment: String? = nil
     var onRestartTraining: (() -> Void)? = nil
     let onMatchEnded: (TankArenaSnapshot) -> Void
@@ -53,7 +54,8 @@ struct GodotMatchView: View {
             do {
                 let session = try GodotMatchBridge(mode: mode, localPlayerIndex: localPlayerIndex,
                     classSelections: classSelections, humanPlayerIndices: humanPlayerIndices,
-                    randomSeed: randomSeed, map: map, battleLength: battleLength, onMatchEnded: onMatchEnded)
+                    randomSeed: randomSeed, map: map, battleLength: battleLength,
+                    swapApproaches: swapApproaches, onMatchEnded: onMatchEnded)
                 if let crossingDeployment { try session.setUpCrossing(crossingDeployment) }
                 bridge = session; session.onLeave = onLeave; session.onRestartTraining = onRestartTraining
                 let args = ProcessInfo.processInfo.arguments

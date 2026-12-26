@@ -118,12 +118,13 @@ final class TankArenaLobbyState {
     private(set) var matchSessionID = UUID()
     private(set) var crossingDeployment: String?
     private(set) var matchRandomSeed: UInt64 = 0xC0FFEE
+    private(set) var swapApproaches = false
     private(set) var matchHumanPlayerIndices: Set<Int> = [1]
     private(set) var matchClassSelections: [Int: TankClass] = [:]
     private(set) var matchLocalPlayerIndex: Int = 1
     private(set) var matchWinnerPlayerIndex: Int?
     private(set) var matchElapsedSeconds: Double = 0
-    private(set) var matchPlayerStats: [Int: (kills: Int, deaths: Int)] = [:]
+    private(set) var matchPlayerStats: [Int: (kills: Int, deaths: Int, defenses: Int)] = [:]
     private static let maxLobbyPlayers = 4
     private static let minLobbyPlayers = 2
     private static let maxDisplayNameCharacters = 24
@@ -197,6 +198,7 @@ final class TankArenaLobbyState {
     // MARK: - Solo Match
 
     func startSoloMatch() {
+        swapApproaches = phase == .postMatch && matchMap == selectedMap && !swapApproaches
         invalidateMatchmakingAttempt()
         matchMap = selectedMap
         matchBattleLength = selectedBattleLength
@@ -219,6 +221,7 @@ final class TankArenaLobbyState {
 
     func startTraining() {
         startSoloMatch()
+        swapApproaches = false
         matchMap = .trainingGround
         matchHumanPlayerIndices = [1, 2, 3, 4]
     }
@@ -327,6 +330,7 @@ final class TankArenaLobbyState {
             classSelections[playerIndex] = botClasses[(playerIndex - 1) % botClasses.count]
         }
 
+        swapApproaches = phase == .postMatch && matchMap == selectedMap && !swapApproaches
         matchMap = selectedMap
         matchBattleLength = selectedBattleLength
         matchRandomSeed = seed
@@ -340,7 +344,8 @@ final class TankArenaLobbyState {
             humanPlayerIndices: Array(humanIndices).sorted(),
             classSelections: classSelections,
             playerIndexByGamePlayerID: session.playerIndexByGamePlayerID,
-            compatibility: .current(map: selectedMap, battleLength: selectedBattleLength)
+            compatibility: .current(map: selectedMap, battleLength: selectedBattleLength),
+            swapApproaches: swapApproaches
         )
         phase = .starting
         session.sendStartMatch(startMessage) { [weak self] in self?.phase = .inMatch }
@@ -371,10 +376,11 @@ final class TankArenaLobbyState {
     func matchEnded(_ snapshot: TankArenaSnapshot) {
         matchWinnerPlayerIndex = snapshot.winnerPlayerIndex
         matchElapsedSeconds = snapshot.elapsedSeconds
-        var playerStats: [Int: (kills: Int, deaths: Int)] = [:]
+        var playerStats: [Int: (kills: Int, deaths: Int, defenses: Int)] = [:]
         for tank in snapshot.scores {
             guard Self.isValidPlayerIndex(tank.playerIndex) else { continue }
-            playerStats[tank.playerIndex] = (kills: max(0, tank.kills), deaths: max(0, tank.deaths))
+            playerStats[tank.playerIndex] = (kills: max(0, tank.kills), deaths: max(0, tank.deaths),
+                                            defenses: max(0, tank.defenses ?? 0))
         }
         matchPlayerStats = playerStats
         phase = .postMatch
@@ -588,6 +594,7 @@ final class TankArenaLobbyState {
             self.matchMap = message.compatibility?.map ?? .riverValley
             self.matchBattleLength = message.compatibility?.battleLength ?? .short
             self.matchRandomSeed = message.randomSeed
+            self.swapApproaches = message.swapApproaches ?? false
             self.matchHumanPlayerIndices = normalizedHumanIndices
             self.matchClassSelections = normalizedClassSelections
             self.matchLocalPlayerIndex = localIndex

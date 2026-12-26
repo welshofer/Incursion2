@@ -296,9 +296,11 @@ struct Crossing: Decodable {
 
     func simulation(heavy: Bool, duel: Bool, field: Field = .crossing, lane: Int = 0,
                     scout: Bool = false, equipped: Bool = false,
-                    battleLength: TankArenaBattleLength = .short) throws -> TankArenaSimulation {
-        let map = try battlefield(for: field, lane: lane, heavyFirst: heavy, equipped: equipped, practice: !duel)
+                    battleLength: TankArenaBattleLength = .short, swapApproaches: Bool = false) throws -> TankArenaSimulation {
+        var map = try battlefield(for: field, lane: lane, heavyFirst: heavy, equipped: equipped, practice: !duel)
+        if duel && swapApproaches { map.swapApproaches() }
         var config = field.base.config(battleLength: battleLength)
+        if !duel || !equipped { config.rules.turretDefenseSeconds = nil }
         if equipped && !duel {
             // Practice has no competitive score or short-round countdown.
             config.rules.killTarget = 100_000

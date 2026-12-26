@@ -191,7 +191,12 @@ struct TankArenaLobbyView: View {
                 .font(ArenaStyle.heading(48))
             Text(lobby.postMatchHeader).foregroundStyle(ArenaStyle.gold)
             VStack(spacing: 0) {
-                HStack { Text("COMMANDER"); Spacer(); Text("KILLS").frame(width: 60); Text("DEATHS").frame(width: 70) }
+                HStack {
+                    Text("COMMANDER"); Spacer()
+                    Text("KILLS").frame(width: 60)
+                    Text("DEATHS").frame(width: 70)
+                    Text("DEFENSES").frame(width: 86)
+                }
                     .font(ArenaStyle.label(10)).foregroundStyle(.secondary).padding(14)
                 ForEach(rankedPlayers, id: \.self) { index in
                     HStack {
@@ -200,9 +205,12 @@ struct TankArenaLobbyView: View {
                         Spacer()
                         Text("\(lobby.matchPlayerStats[index]?.kills ?? 0)").frame(width: 60)
                         Text("\(lobby.matchPlayerStats[index]?.deaths ?? 0)").frame(width: 70)
+                        Text("\(lobby.matchPlayerStats[index]?.defenses ?? 0)").frame(width: 86)
                     }.padding(14).background(index == lobby.matchWinnerPlayerIndex ? ArenaStyle.gold.opacity(0.1) : .clear)
                 }
             }.frame(width: 550).background(ArenaStyle.ink.opacity(0.93), in: RoundedRectangle(cornerRadius: 9))
+            Text("Rematch to switch starting positions. Turret defenses earn separate credit.")
+                .font(.callout).foregroundStyle(.secondary)
             HStack {
                 if lobby.networkSession == nil {
                     Button("PLAY AGAIN") { lobby.startSoloMatch() }.buttonStyle(ArenaButtonStyle(prominent: true))

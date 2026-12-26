@@ -4,6 +4,84 @@ import GameKit
 
 final class TankArenaHostStallTests: XCTestCase {
     @MainActor
+    func testLongSoloPauseKeepsTheFirstFreshTapAndNeverAdvancesPausedTime() throws {
+        for loseFocus in [false, true] {
+            var now = 0.0
+            let driver = try TankArenaMatchDriver(mode: .solo, localPlayerIndex: 1,
+                classSelections: nil, humanPlayerIndices: [1], randomSeed: 206, clock: { now })
+            defer { driver.stop() }
+            driver.ready = true
+            driver.advance(at: now)
+            driver.setRendererActivity(focused: !loseFocus, paused: !loseFocus)
+            // Inactive timer callbacks may be many seconds apart.
+            now = 5
+            driver.advance(at: now)
+            XCTAssertEqual(driver.latest?.tick, 0)
+            now = 40
+            driver.setRendererActivity(focused: true, paused: false)
+            driver.setRendererInput(.idle, generation: 0,
+                tap: .init(id: 1, kind: .fire, observedTick: 0, life: 0))
+            now += 1.0 / 30
+            driver.advance(at: now)
+            XCTAssertEqual(driver.latest?.tick, 1)
+            XCTAssertEqual(driver.latest?.actionReceipts?.first?.result, .accepted)
+        }
+    }
+
+    @MainActor
+    func testDuplicateWindowActivationPreservesTapButFocusLossAndPauseCancelIt() throws {
+        var time = 0.0
+        let driver = try TankArenaMatchDriver(mode: .solo, localPlayerIndex: 1,
+            classSelections: nil, humanPlayerIndices: [1], randomSeed: 205, clock: { time })
+        defer { driver.stop() }
+        driver.ready = true
+        driver.advance(at: time)
+        driver.setRendererInput(.idle, generation: 0,
+            tap: .init(id: 1, kind: .fire, observedTick: 0, life: 0))
+        XCTAssertFalse(driver.setRendererActivity(focused: true, paused: false))
+        time += 1.0 / 30
+        driver.advance(at: time)
+        XCTAssertEqual(driver.latest?.actionReceipts?.first?.result, .accepted)
+        for id in [2, 3] {
+            driver.setRendererInput(.idle, generation: 0,
+                tap: .init(id: id, kind: .mine, observedTick: try XCTUnwrap(driver.latest?.tick), life: 0))
+            XCTAssertTrue(driver.setRendererActivity(focused: id == 3, paused: id == 3))
+            XCTAssertTrue(driver.setRendererActivity(focused: true, paused: false))
+            time += 1.0 / 30
+            driver.advance(at: time)
+            XCTAssertTrue(try XCTUnwrap(driver.latest?.mines).isEmpty)
+            XCTAssertEqual(driver.latest?.actionReceipts?.map(\.id), [1])
+        }
+    }
+
+    @MainActor
+    func testNativeClockActivityTracksPlayAndNeverOutlivesTheMatch() throws {
+        for solo in [true, false] {
+            let mode = solo ? TankArenaSceneMode.solo : .host(TankArenaNetworkSession(match: GKMatch()))
+            let driver = try TankArenaMatchDriver(mode: mode, localPlayerIndex: 1,
+                classSelections: nil, humanPlayerIndices: [1, 2], randomSeed: 1)
+            driver.start()
+            driver.advance(at: 0)
+            XCTAssertFalse(driver.hasMatchActivity)
+            driver.ready = true
+            driver.advance(at: 0.05)
+            XCTAssertTrue(driver.hasMatchActivity)
+            driver.focused = false
+            driver.advance(at: 0.10)
+            XCTAssertEqual(driver.hasMatchActivity, !solo)
+            driver.focused = true
+            driver.paused = true
+            driver.advance(at: 0.15)
+            XCTAssertEqual(driver.hasMatchActivity, !solo)
+            driver.paused = false
+            driver.advance(at: 0.20)
+            XCTAssertTrue(driver.hasMatchActivity)
+            driver.stop()
+            XCTAssertFalse(driver.hasMatchActivity)
+        }
+    }
+
+    @MainActor
     func testSnapshotBlackholeDiscardsInputAndRecoversOnlyOnProgress() throws {
         var now = 0.0
         let session = TankArenaNetworkSession(match: GKMatch())

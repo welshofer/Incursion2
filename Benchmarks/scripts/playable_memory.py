@@ -1,6 +1,55 @@
 """Summarize the same active window as run_playable's process measurements."""
 
+import ctypes
+import sys
 from statistics import median
+
+
+class _UsageV0(ctypes.Structure):
+    """Darwin sys/resource.h, rusage_info_v0. Use the fixed version, not CURRENT."""
+    _fields_ = [("uuid", ctypes.c_uint8 * 16)] + [
+        (name, ctypes.c_uint64) for name in
+        ("user", "system", "idle_wakeups", "interrupt_wakeups", "pageins", "wired",
+         "resident", "phys_footprint", "start", "exit")
+    ]
+
+
+_usage = None
+if sys.platform == "darwin":
+    _usage = ctypes.CDLL(None).proc_pid_rusage
+    _usage.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.POINTER(_UsageV0)]
+    _usage.restype = ctypes.c_int
+
+
+def footprint_kib(pid):
+    usage = _UsageV0()
+    if _usage is not None and _usage(pid, 0, ctypes.byref(usage)) == 0:
+        return usage.phys_footprint / 1024
+    return None
+
+
+def physical_memory(rows, warmup, duration):
+    """Keep paired peaks and compare equally sized windows after warmup."""
+    result = {}
+    width = min(60, duration / 3)
+    for name in ("swift", "godot", "paired_sum"):
+        samples = []
+        for row in rows:
+            t = row.get("scene_elapsed_s")
+            if t is None or not warmup < t < warmup + duration:
+                continue
+            keys = ("swift", "godot") if name == "paired_sum" else (name,)
+            values = [row.get(k + "_footprint_kib") for k in keys]
+            if None not in values:
+                samples.append((t - warmup, sum(values)))
+        result[name] = _stats([v for _, v in samples])
+        for edge, values in (
+                ("first", [v for t, v in samples if t <= width]),
+                ("last", [v for t, v in samples if t > duration - width])):
+            result[name][edge + "_median_kib"] = median(values) if values else None
+    result["window_seconds"] = width
+    result["note"] = "Darwin ri_phys_footprint. Paired sums are process charges, not system memory use."
+    return result
 
 
 def _stats(values):

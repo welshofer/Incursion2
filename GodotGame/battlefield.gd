@@ -4,6 +4,9 @@ var peer=StreamPeerTCP.new()
 var buffer=PackedByteArray()
 var token=""
 var hello_sent=false
+var native_port=0
+var opening_attempts=0
+var handshake_complete=false
 var player=1
 var solo=true
 var map_name="river_valley"
@@ -41,6 +44,7 @@ var region=""
 var variant=""
 var round_id=0
 var pending=false
+var prepared_field: PackedScene
 const REGIONS={"river_valley":"river", "canyon_pass":"canyon", "training_ground":"training"}
 const MODELS={"light":"scout","medium":"vanguard","heavy":"juggernaut"}
 var tanks: Dictionary={}
@@ -70,6 +74,14 @@ var fire_pressed=false
 var ability_pressed=false
 var mine_pressed=false
 var input_elapsed=0.0
+const INPUT_PERIOD=1./30.
+var feedback=preload("res://action_feedback.gd").new()
+var trigger_start=-1.
+var turn_steps={}
+var firing_hint=""
+var firing_hint_until=0.
+var test_taps_sent=false
+var test_receipts={}
 var pointer=Vector2.ZERO
 var pointer_valid=false
 var pointer_window_rect=Rect2i()
@@ -94,7 +106,6 @@ var test_engine_max_pitch=0.0
 var test_stray: StreamPeerTCP
 var test_stray_sent=false
 var test_stray_rejected=false
-var test_port=0
 var heartbeat_pongs=0
 
 func _ready():
@@ -147,9 +158,10 @@ func _ready():
 	if port<=0:
 		hud.score.text="Open Incursion 2 and choose Play Solo to start a match."
 	else:
+		native_port=port
 		if not test_output.is_empty():
-			test_port=port;test_stray=StreamPeerTCP.new();test_stray.connect_to_host("127.0.0.1",port)
-		else:peer.connect_to_host("127.0.0.1",port)
+			test_stray=StreamPeerTCP.new();test_stray.connect_to_host("127.0.0.1",port)
+		else:open_native_socket()
 	if not benchmark_output.is_empty():benchmark=preload("res://playable_benchmark.gd").new(self,benchmark_output)
 	if not (DisplayServer.get_name()=="headless"):set_activity(DisplayServer.window_is_focused())
 
@@ -159,15 +171,30 @@ func point(p: Dictionary, height: float=0.0) -> Vector3:return Vector3(p.x,heigh
 func send(message: Dictionary):
 	if peer.get_status()==StreamPeerTCP.STATUS_CONNECTED:peer.put_data((JSON.stringify(message)+"\n").to_utf8_buffer())
 
+func open_native_socket():
+	opening_attempts+=1
+	hello_sent=false
+	buffer.clear()
+	peer=StreamPeerTCP.new()
+	peer.connect_to_host("127.0.0.1",native_port)
+
+func can_retry_opening() -> bool:
+	return not handshake_complete and frame.is_empty() and opening_attempts>0 and opening_attempts<3
+
 func network_poll():
 	var time=now()
 	if time-last_poll_at>5:heartbeat_at=time
 	last_poll_at=time
 	peer.poll()
 	if peer.get_status()!=StreamPeerTCP.STATUS_CONNECTED:
-		if hello_sent:get_tree().quit()
+		if peer.get_status()==StreamPeerTCP.STATUS_CONNECTING:return
+		# A cold first render can outlast the native candidate's short hello
+		# deadline. Retry only before acceptance, never reconnect a live match.
+		if can_retry_opening():open_native_socket()
+		elif hello_sent or opening_attempts>0:get_tree().quit()
 		return
 	if not hello_sent:
+		heartbeat_at=time
 		peer.set_no_delay(true);hello_sent=true;send({"type":"hello","version":1,"token":token});send_activity()
 	var count=peer.get_available_bytes()
 	if count>0:
@@ -176,7 +203,11 @@ func network_poll():
 	if buffer.size()>2000000:leave();return
 	var newline=buffer.find(10)
 	while newline>=0:
+		var decode_start=Time.get_ticks_usec() if benchmark!=null else 0
 		var message=JSON.parse_string(buffer.slice(0,newline).get_string_from_utf8())
+		if message is Dictionary:handshake_complete=true
+		if benchmark!=null and message is Dictionary and message.has("timing"):
+			benchmark.record_bridge(message.timing,(Time.get_ticks_usec()-decode_start)/1000.)
 		buffer=buffer.slice(newline+1)
 		if message is Dictionary and message.get("type")=="frame" and int(message.get("version",0))==1:consume(message)
 		elif message is Dictionary and message.get("type")=="hostStatus":set_host_stalled(bool(message.get("stalled",false)),int(message.get("inputGeneration",0)))
@@ -190,7 +221,7 @@ func network_poll():
 func update_connection_status(time: float):
 	connection_stale=hello_sent and time-heartbeat_at>4
 	if connection_stale:
-		fire_pressed=false;ability_pressed=false;mine_pressed=false
+		clear_actions()
 		hud.connection_status.text="Waiting for match connection…"
 	elif remote_host_stalled:hud.connection_status.text="Waiting for host… Reconnecting automatically."
 	else:hud.connection_status.text=""
@@ -199,13 +230,15 @@ func set_host_stalled(value: bool, generation: int=0):
 	input_generation=generation
 	remote_host_stalled=value
 	reset_recoil()
-	fire_pressed=false;ability_pressed=false;mine_pressed=false;requested_target=null
-	artillery_aim=false;suppress_fire=true
+	clear_actions()
 	hud.set_host_stalled(value)
 
 func set_activity(value: bool):
 	if benchmark!=null:value=true
 	if not test_output.is_empty() and (DisplayServer.get_name()=="headless") and not test_pause_sent:value=true
+	# A repeated focus notification during Mac window handoff can arrive
+	# between a tap and its reply. Only a real transition cancels controls.
+	if value!=focused:clear_actions()
 	focused=value
 	Engine.max_fps=90 if value else 5
 	RenderingServer.render_loop_enabled=value
@@ -213,7 +246,6 @@ func set_activity(value: bool):
 		fx.suspend();ground_fx.suspend()
 		for object in objects.values():
 			if object.node is GPUParticles3D:object.node.emitting=false
-	fire_pressed=false;ability_pressed=false;mine_pressed=false
 	send_activity()
 
 func send_activity():
@@ -244,13 +276,16 @@ func _process(delta):
 		if test_stray.get_status()==StreamPeerTCP.STATUS_CONNECTED and not test_stray_sent:
 			test_stray.put_data((JSON.stringify({"type":"hello","version":1,"token":"invalid-test-token"})+"\n").to_utf8_buffer());test_stray_sent=true
 		if test_stray_sent and test_stray.get_status()!=StreamPeerTCP.STATUS_CONNECTED:
-			test_stray_rejected=true;test_stray=null;peer.connect_to_host("127.0.0.1",test_port)
+			test_stray_rejected=true;test_stray=null;open_native_socket()
 	network_poll()
 	sights.queue_redraw()
 	if benchmark!=null:benchmark.step()
 	if get_window().mode!=Window.MODE_MINIMIZED:restore_window_mode=get_window().mode
 	if not test_output.is_empty() and not frame.is_empty():test_step()
 	if not focused or frame.is_empty():return
+	var time=now()
+	feedback.advance(time)
+	if time>=firing_hint_until:firing_hint=""
 	fx.volume=hud.volume;fx.reduced=hud.reduced
 	fx.engine_volume=hud.engine_volume
 	var engine_active=false
@@ -262,7 +297,7 @@ func _process(delta):
 	fx.update_distant_engines(contacts if contacts is Array else [],audio_listener.global_position,delta,engine_active)
 	if not paused:
 		ground_fx.advance(delta,mask,hud.reduced)
-		var fraction=clampf((now()-received_at)/(1.0/15.0),0,1)
+		var fraction=clampf((time-received_at)/(1.0/15.0),0,1)
 		for id in tanks:
 			var model=tanks[id]
 			advance_recoil(model,delta)
@@ -271,10 +306,15 @@ func _process(delta):
 			model.node.position=model.from_position.lerp(point(state.position,.018),fraction)
 			var hull=model.hull
 			var angle=lerp_angle(model.from_angle,state.bodyAngle,fraction)
+			var gun=lerp_angle(model.from_turret,state.turretAngle,fraction)
+			if int(state.playerIndex)==player:
+				var pose=local_pose(model,delta,time)
+				angle=pose.x;gun=pose.y
+			if model.recoil_age<.055 and model.has("shot_angle"):gun=model.shot_angle
 			hull.rotation.y=angle
 			var cell_index=int(clampf(-model.node.position.z,0,63))*64+int(clampf(model.node.position.x,0,63))
 			ground_fx.observe(id,model.node.position,angle,terrain[cell_index])
-			model.turret.rotation.y=lerp_angle(model.from_turret,state.turretAngle,fraction)
+			model.turret.rotation.y=gun
 			model.position=Vector2(model.node.position.x-32,-model.node.position.z-32)
 			model.hull_angle=angle
 			model.damage=maxf(0.,model.damage-delta*4.7)
@@ -289,14 +329,35 @@ func _process(delta):
 	var aim=aim_point(pointer)
 	if hud.diagnostics.visible:
 		hud.diagnostics.text="RENDER UPDATES %d/s · TICK %d · %d×%d · WIDTH %.0f\nPOINTER %.0f, %.0f · WORLD %.2f, %.2f"%[Engine.get_frames_per_second(),frame.tick,get_viewport().size.x,get_viewport().size.y,span,pointer.x,pointer.y,aim.x,-aim.z]
+		if feedback.last_draw_ms>=0:
+			hud.diagnostics.text+="\nPRESS TO DRAW %.1f ms · LAST HOST REPLY %s"%[feedback.last_draw_ms,"%.1f ms"%feedback.last_ack_ms if feedback.last_ack_ms>=0 else "—"]
 	update_targeting(aim)
 	var hide_cursor=show_aim and by_model.has(player) and frame_logic.is_alive(by_model[player]) and not paused and not map_open and not artillery_aim and not remote_host_stalled and not sights.hud_hidden
 	var mode=Input.MOUSE_MODE_HIDDEN if hide_cursor else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode!=mode:Input.mouse_mode=mode
+	if benchmark==null or benchmark.controls_live():
+		var periodic=input_due(delta)
+		if periodic or not feedback.queue.is_empty():send_input(aim,periodic)
+
+func input_due(delta: float) -> bool:
 	input_elapsed+=delta
-	if input_elapsed>=1.0/30:
-		input_elapsed=0
-		if benchmark==null:send_input(aim)
+	if input_elapsed<INPUT_PERIOD:return false
+	# Retain fractional time. Don't send a burst of old controls after a hitch.
+	input_elapsed=fmod(input_elapsed,INPUT_PERIOD)
+	return true
+
+func local_pose(model: Dictionary, delta: float, time: float) -> Vector2:
+	var state: Dictionary=model.state
+	var pose=Vector2(state.bodyAngle,state.turretAngle)
+	if turn_steps.is_empty() or time-received_at>.15 or pending or remote_host_stalled or connection_stale or inspecting or map_open:
+		return pose
+	var aim=aim_point(pointer)
+	var direction=Vector2(aim.x-state.position.x,-aim.z-state.position.y) if show_aim else Vector2.ZERO
+	var turn=float(hud.bindings.down("turn_left"))-float(hud.bindings.down("turn_right"))
+	var turret=float(hud.bindings.down("turret_left"))-float(hud.bindings.down("turret_right"))
+	var target_angles=frame_logic.local_angles(pose.x,pose.y,turn_steps,turn,turret,direction)
+	var weight=1.-exp(-delta*45.)
+	return Vector2(lerp_angle(model.hull.rotation.y,target_angles.x,weight),lerp_angle(model.turret.rotation.y,target_angles.y,weight))
 
 func update_camera(delta: float):
 	if inspecting and not paused and not map_open:
@@ -332,29 +393,53 @@ func restore_window():
 	if get_window().mode==Window.MODE_MINIMIZED:get_window().mode=restore_window_mode
 	get_window().grab_focus()
 
-func send_input(aim: Vector3):
+func send_input(aim: Vector3,periodic: bool=true):
 	if remote_host_stalled or pending:
-		fire_pressed=false;ability_pressed=false;mine_pressed=false;requested_target=null
+		clear_actions()
 		return
 	var local={}
 	for t in frame.tanks:
 		if int(t.playerIndex)==player:local=t
-	if local.is_empty():return
+	if local.is_empty() or not frame_logic.is_alive(local):
+		clear_actions()
+		return
 	var direction=Vector2(aim.x-local.position.x,-aim.z-local.position.y).normalized() if show_aim else Vector2.ZERO
 	var throttle=float(hud.bindings.down("drive_forward"))-float(hud.bindings.down("drive_back"))
 	var turn=float(hud.bindings.down("turn_left"))-float(hud.bindings.down("turn_right"))
 	var turret=float(hud.bindings.down("turret_left"))-float(hud.bindings.down("turret_right"))
-	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not hud.bindings.down("fire"):suppress_fire=false
-	var firing=(fire_pressed or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or hud.bindings.down("fire")) and not suppress_fire and not artillery_aim
+	var held=Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or hud.bindings.down("fire")
+	if not held:suppress_fire=false;trigger_start=-1.
+	# The leading edge travels only as an identified tap. A sustained trigger
+	# resumes normal repeat fire, never a retry of a click released meanwhile.
+	var firing=held and trigger_start>=0. and now()-trigger_start>=.15 and not suppress_fire and not artillery_aim
 	if paused or connection_stale or inspecting or map_open:
 		throttle=0;turn=0;turret=0;firing=false;direction=Vector2.ZERO
-		ability_pressed=false;mine_pressed=false;requested_target=null
+		clear_actions()
 	if not test_output.is_empty():
 		var t=now()-test_start;throttle=1 if t<2.0 else 0;turn=1 if t>=2 and t<3 else 0
-		firing=t>3 and t<4
-		ability_pressed=t>3 and t<3.2;mine_pressed=t>3 and t<3.2
-	send({"type":"input","inputGeneration":input_generation,"input":{"move":{"x":0,"y":0},"aim":{"x":direction.x,"y":direction.y},"throttle":throttle,"hullTurn":turn,"turretTurn":turret,"firing":firing,"abilityActivated":ability_pressed,"dropMine":mine_pressed,"abilityTarget":requested_target}})
+		if t>3 and not test_taps_sent:
+			test_taps_sent=true
+			for kind in ["fire","mine","ability"]:queue_action(kind)
+	var message={"type":"input","inputGeneration":input_generation,"input":{"move":{"x":0,"y":0},"aim":{"x":direction.x,"y":direction.y},"throttle":throttle,"hullTurn":turn,"turretTurn":turret,"firing":firing,"abilityActivated":false,"dropMine":false}}
+	if feedback.queue.is_empty():send(message)
+	else:
+		for tap in feedback.queue:
+			message.tap=tap
+			send(message.duplicate())
+		feedback.queue.clear()
+	if benchmark!=null:benchmark.record_input(periodic)
 	fire_pressed=false;ability_pressed=false;mine_pressed=false;requested_target=null
+
+func queue_action(kind: String, ground=null):
+	if paused or inspecting or map_open or connection_stale or remote_host_stalled or pending or not focused:return
+	for state in frame.get("tanks",[]):
+		if int(state.playerIndex)!=player or not frame_logic.is_alive(state):continue
+		var time=now()
+		if kind=="fire":fire_pressed=true;trigger_start=time;suppress_fire=false
+		if kind=="mine":mine_pressed=true
+		if kind=="ability":ability_pressed=true;requested_target=ground
+		feedback.press(kind,state,int(frame.get("tick",0)),time,ground)
+		return
 
 static func forward(bearing: float) -> Vector2:
 	return Vector2(-sin(bearing),cos(bearing))
@@ -366,9 +451,15 @@ func requested() -> Vector2:
 func traversing() -> bool:
 	return hud.bindings.down("turret_left") or hud.bindings.down("turret_right")
 
-func release_controls():
+func clear_actions():
 	fire_pressed=false;mine_pressed=false;ability_pressed=false;requested_target=null
-	artillery_aim=false;suppress_fire=true;pointer_valid=false
+	artillery_aim=false;suppress_fire=true;trigger_start=-1.
+	feedback.clear()
+	firing_hint=""
+
+func release_controls():
+	clear_actions()
+	pointer_valid=false
 
 func toggle_map():
 	if pending or paused or frame.is_empty():return
@@ -391,6 +482,12 @@ func redeploy(code: String, lane: int, hull: String, combat: bool):
 	pending=true;map_open=false
 	release_controls()
 	send_activity()
+	# Prepare the scene on the paused outgoing frame. The new authoritative
+	# snapshot will instantiate it on a subsequent frame. Threaded requests
+	# had long stalls on the bridge kit. Release the temporary pack on use.
+	if peer.get_status()==StreamPeerTCP.STATUS_CONNECTED:
+		var path: String=field.next_field_asset(code)
+		if not path.is_empty():prepared_field=load(path) as PackedScene
 	send({"type":"crossing","lessonAction":request})
 
 func extra_controls(event: InputEventKey) -> bool:
@@ -441,18 +538,18 @@ func _unhandled_input(event):
 			else:hud.toggle_pause()
 		elif event.physical_keycode==KEY_F3:hud.diagnostics.visible=not hud.diagnostics.visible
 		elif hud.bindings.event_is(event,"inspect") and not paused:
-			inspecting=not inspecting;artillery_aim=false;fire_pressed=false;ability_pressed=false;mine_pressed=false
+			inspecting=not inspecting;clear_actions()
 		elif hud.bindings.event_is(event,"ability") and not paused and not inspecting:
 			for state in frame.get("tanks",[]):
-				if int(state.playerIndex)==player and frame_logic.is_alive(state) and state.abilityCooldownTicksRemaining<=0:
-					if state.tankClass=="heavy":
+				if int(state.playerIndex)==player and frame_logic.is_alive(state):
+					if state.tankClass=="heavy" and state.abilityCooldownTicksRemaining<=0:
 						if artillery_aim:cancel_artillery()
 						else:artillery_aim=true;training_preview_reported=false
-					else:ability_pressed=true
-		elif hud.bindings.event_is(event,"mine") and not paused and not inspecting:mine_pressed=true
+					else:queue_action("ability")
+		elif hud.bindings.event_is(event,"mine") and not paused and not inspecting:queue_action("mine")
 		elif hud.bindings.event_is(event,"fire") and not paused and not inspecting:
 			if artillery_aim:confirm_artillery()
-			else:fire_pressed=true
+			else:queue_action("fire")
 	if event is InputEventMouseButton and event.pressed and not paused:
 		if sights!=null and event.button_index==MOUSE_BUTTON_LEFT and sights.chart.click(self,event.position):
 			suppress_fire=true;return
@@ -461,7 +558,7 @@ func _unhandled_input(event):
 			return
 		if event.button_index==MOUSE_BUTTON_LEFT and not inspecting:
 			if artillery_aim:confirm_artillery()
-			else:fire_pressed=true
+			else:queue_action("fire")
 		elif event.button_index==MOUSE_BUTTON_RIGHT:cancel_artillery()
 		elif event.button_index==MOUSE_BUTTON_WHEEL_UP:span=max(15,span-2)
 		elif event.button_index==MOUSE_BUTTON_WHEEL_DOWN:span=min(34,span+2)
@@ -478,10 +575,12 @@ func confirm_artillery():
 	var ground=aim_point(pointer,0.0)
 	for state in frame.tanks:
 		if int(state.playerIndex)==player and frame_logic.is_alive(state) and point(state.position).distance_to(ground)<=artillery_range and ground.x>=0 and ground.x<64 and ground.z<=0 and ground.z> -64:
-			requested_target={"x":ground.x,"y":-ground.z};ability_pressed=true;artillery_aim=false;suppress_fire=true;fire_pressed=false
+			queue_action("ability",{"x":ground.x,"y":-ground.z})
+			artillery_aim=false;suppress_fire=true;fire_pressed=false
 
 
 func reset_round():
+	clear_actions()
 	for entity in tanks.values():
 		entity.node.hide()
 		field.paint_vehicle(int(entity.state.playerIndex),entity)
@@ -527,6 +626,11 @@ func consume(message: Dictionary):
 	var previous=frame
 	var snapshot_elapsed=now()-received_at
 	frame=message.snapshot;received_at=now()
+	turn_steps=message.get("turnSteps",{})
+	if frame.has("actionReceipts"):
+		feedback.confirm(frame.actionReceipts,received_at,benchmark)
+		if not test_output.is_empty():
+			for receipt in frame.actionReceipts:test_receipts[receipt.kind]=receipt.result
 	cannon_range=float(message.get("cannonRangeTiles",22))
 	artillery_range=float(message.get("artilleryRangeTiles",8));artillery_radius=float(message.get("artilleryRadiusTiles",3))
 	hud.pickup_guide=message.get("pickupGuide",{})
@@ -546,7 +650,8 @@ func consume(message: Dictionary):
 		mask=next_mask
 		field.set_mask(mask)
 	if first:
-		field.load_field(region,terrain)
+		field.load_field(region,terrain,prepared_field)
+		prepared_field=null
 	if message.has("terrain"):field.update_terrain(terrain)
 	if message.has("terrain"):sights.chart.refresh(self)
 	elif fog_changed:sights.chart.remember(mask)
@@ -578,6 +683,8 @@ func consume(message: Dictionary):
 			field.vehicles[int(state.playerIndex)]=vehicle
 			tanks[id]=vehicle
 		var model=tanks[id]
+		if int(state.playerIndex)==player and model.state.get("deaths",0)!=state.get("deaths",0):
+			clear_actions()
 		if first or model.last_seen_tick!=int(previous.get("tick",-1)) or not frame_logic.is_alive(model.state):
 			model.node.position=point(state.position,.018)
 			model.hull.rotation.y=state.bodyAngle
@@ -589,7 +696,14 @@ func consume(message: Dictionary):
 			model.damage=.63
 		if not first and recoil_shot_started(model,state,int(previous.get("tick",-1)),int(frame.tick),snapshot_elapsed):
 			model.recoil_age=0.0
-			var a=state.turretAngle;fx.shot(point(state.position,0.72)+Vector3(-sin(a),0,-cos(a))*model.length,state.tankClass)
+			var shot=state.get("discharge",{})
+			var a=shot.get("angle",state.turretAngle)
+			model.shot_angle=a
+			model.turret.rotation.y=a
+			if int(state.playerIndex)==player and float(shot.get("aimError",0.))>deg_to_rad(3.):
+				firing_hint="FIRED WHILE TURNING  ·  %.0f° OFF AIM"%rad_to_deg(shot.aimError)
+				firing_hint_until=received_at+1.15
+			fx.shot(point(state.position,0.72)+Vector3(-sin(a),0,-cos(a))*model.length,state.tankClass)
 		if int(state.playerIndex)==player and model.last_seen_tick==int(previous.get("tick",-1)) and int(model.state.reloadTicksRemaining)>0 and int(state.reloadTicksRemaining)==0 and state.health>0 and not first and focused and not paused:fx.reload_ready()
 		model.from_position=model.node.position;model.from_angle=model.hull.rotation.y
 		model.from_turret=model.turret.rotation.y;model.state=state;model.last_seen_tick=int(frame.tick)
@@ -745,6 +859,7 @@ func test_step():
 	result["distant_engine_direction_error"]=fx.distant_engines[0].global_position.distance_to(audio_listener.global_position+Vector3(3,0,0))
 	fx.suspend()
 	result["engines_stopped_on_suspend"]=not fx.engine.playing and fx.distant_engines.all(func(motor):return not motor.playing)
+	result["actions"]=test_receipts
 	var file=FileAccess.open(test_output,FileAccess.WRITE);file.store_string(JSON.stringify(result,"  "));file.close();leave()
 
 func leave():
@@ -756,7 +871,7 @@ func update_targeting(aim: Vector3):
 		var state=model.state
 		if int(state.playerIndex)!=player:continue
 		if not frame_logic.is_alive(state):
-			artillery_aim=false;fire_pressed=false;ability_pressed=false;mine_pressed=false;requested_target=null;suppress_fire=true
+			clear_actions()
 			artillery_preview.hide()
 			hud.targeting_status.text="WEAPONS UNAVAILABLE · RESPAWNING" if state.get("respawnTicksRemaining",0)>0 else "WEAPONS UNAVAILABLE · TANK DESTROYED"
 			hud.targeting_status.modulate=Color(0.7,0.75,0.77)

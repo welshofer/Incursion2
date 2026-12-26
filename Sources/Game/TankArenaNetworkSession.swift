@@ -405,7 +405,13 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
             guard message.playerIndex == senderPlayerIndex else { return }
             guard message.tick >= 0 else { return }
             guard Self.isValidPlayerIndex(message.playerIndex) else { return }
-            if let lastTick = lastHandledInputTickByPlayerIndex[message.playerIndex] {
+            guard (message.actions?.count ?? 0) <= TankArenaAction.capacity else { return }
+            if let observed = message.observedTick {
+                // A client may resume many ticks later. The active driver checks
+                // freshness against the host clock, even on the first packet.
+                guard (0...1_000_000).contains(observed), (0...1_000_000).contains(message.tick),
+                      let life = message.life, (0...1_000_000).contains(life) else { return }
+            } else if let lastTick = lastHandledInputTickByPlayerIndex[message.playerIndex] {
                 let tickDelta = message.tick - lastTick
                 guard tickDelta >= -Self.maxSnapshotTickDelta && tickDelta <= Self.maxSnapshotFutureTickDelta else { return }
             } else {
@@ -599,7 +605,8 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
             pillboxes: sanitizePillboxes(snapshot.pillboxes),
             reloadProgressByPlayerIndex: sanitizeReloadProgress(snapshot.reloadProgressByPlayerIndex),
             scores: sanitizeScores(snapshot.scores),
-            audibleEngines: sanitizeEngineSounds(snapshot.audibleEngines)
+            audibleEngines: sanitizeEngineSounds(snapshot.audibleEngines),
+            actionReceipts: TankArenaActionReceipt.validated(snapshot.actionReceipts, through: snapshot.tick)
         )
     }
 
@@ -625,7 +632,8 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
             visibleTileIndices: sanitizeVisibleTileIndices(snapshot.visibleTileIndices, maxTileIndex: Self.maxVisibleTileIndexCount),
             terrainChanges: sanitizeTerrainChanges(snapshot.terrainChanges, maxTileIndex: Self.maxVisibleTileIndexCount),
             scores: sanitizeScores(snapshot.scores),
-            audibleEngines: sanitizeEngineSounds(snapshot.audibleEngines)
+            audibleEngines: sanitizeEngineSounds(snapshot.audibleEngines),
+            actionReceipts: TankArenaActionReceipt.validated(snapshot.actionReceipts, through: snapshot.tick)
         )
     }
 
@@ -643,7 +651,8 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
         var seen = Set<Int>()
         return scores.prefix(4).compactMap { score in
             guard Self.isValidPlayerIndex(score.playerIndex), seen.insert(score.playerIndex).inserted else { return nil }
-            return TankArenaScore(playerIndex: score.playerIndex, kills: max(0, score.kills), deaths: max(0, score.deaths))
+            return TankArenaScore(playerIndex: score.playerIndex, kills: max(0, score.kills), deaths: max(0, score.deaths),
+                                  defenses: score.defenses.map { min(100_000, max(0, $0)) })
         }
     }
 
@@ -713,6 +722,10 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
             clean.position = sanitizedVector(clean.position)
             clean.bodyAngle = clean.bodyAngle.isFinite ? clean.bodyAngle : 0
             clean.turretAngle = clean.turretAngle.isFinite ? clean.turretAngle : 0
+            if let shot = clean.discharge,
+               !(0...1_000_000).contains(shot.tick) || !shot.angle.isFinite || !(0...Double.pi).contains(shot.aimError) {
+                clean.discharge = nil
+            }
             clean.health = max(0, clean.health)
             clean.maxHealth = max(1, clean.maxHealth)
             clean.health = min(clean.health, clean.maxHealth)
@@ -772,6 +785,11 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
             guard pillbox.ownerPlayerIndex == 0 || Self.isValidPlayerIndex(pillbox.ownerPlayerIndex) else { continue }
 
             var clean = pillbox
+            if let defense = clean.defense,
+               clean.ownerPlayerIndex == 0 || !(1...108_000).contains(defense.requiredTicks)
+                || defense.ticks < 0 || defense.ticks > defense.requiredTicks {
+                clean.defense = nil
+            }
             clean.position = sanitizedVector(clean.position)
             clean.turretAngle = clean.turretAngle.isFinite ? clean.turretAngle : 0
             clean.health = max(0, clean.health)
@@ -966,7 +984,10 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
         TankArenaInputMessage(
             playerIndex: message.playerIndex,
             input: sanitizedInputState(message.input),
-            tick: message.tick
+            tick: message.tick,
+            observedTick: message.observedTick,
+            life: message.life,
+            actions: message.actions?.prefix(TankArenaAction.capacity).filter(\.isValid)
         )
     }
 
@@ -1011,7 +1032,8 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
             randomSeed: message.randomSeed,
             humanPlayerIndices: Array(normalizedHumanIndices).sorted(),
             classSelections: sanitizedClassSelections,
-            playerIndexByGamePlayerID: playerIndexByGamePlayerID, compatibility: message.compatibility
+            playerIndexByGamePlayerID: playerIndexByGamePlayerID, compatibility: message.compatibility,
+            swapApproaches: message.swapApproaches
         )
     }
 

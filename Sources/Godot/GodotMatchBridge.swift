@@ -9,6 +9,7 @@ struct GodotCommand: Decodable {
     var token: String?
     var version: Int?
     var input: TankArenaInputState?
+    var tap: TankArenaAction?
     var inputGeneration: Int?
     var focused: Bool?
     var paused: Bool?
@@ -16,6 +17,28 @@ struct GodotCommand: Decodable {
 }
 
 struct GodotFrame: Encodable {
+    struct Timing: Encodable {
+        var simulationMS: [Double] = []
+        var previousEncodeMS: Double?
+        var sendGapMS: Double?
+        var droppedTicks = 0
+    }
+
+    struct TurnSteps: Encodable {
+        let hull: Double
+        let turret: Double
+
+        private static let config = Incursion2Battlefield.config
+        init?(tank: TankArenaTankState?) {
+            let config = Self.config
+            guard let tank, let tuning = config.classTuning[tank.tankClass] else { return nil }
+            let speedRatio = abs(tank.currentSpeed) / max(0.001, tuning.moveSpeedTilesPerSecond)
+            let turnScale = 1 - speedRatio * config.physics.hullTurnSpeedLossFactor
+            let step = Double.pi / 180 / Double(config.physics.ticksPerSecond)
+            hull = tuning.turnRateDegreesPerSecond * turnScale * step
+            turret = tuning.turretTraverseDegreesPerSecond * step
+        }
+    }
     var studyVariant: String? = nil
     var studyRound: Int? = nil
     let type = "frame"
@@ -29,9 +52,12 @@ struct GodotFrame: Encodable {
     var terrain: [TankArenaTileType]?
     var fog: Data?
     var pillboxMemory: [TankArenaPillboxState]
-    let artilleryRangeTiles = Incursion2Battlefield.config.physics.artilleryTargetDistance
-    let artilleryRadiusTiles = Incursion2Battlefield.config.physics.artilleryRadiusTiles
-    let cannonRangeTiles = Incursion2Battlefield.config.physics.maximumShellRangeTiles ?? 22
+    var turnSteps: TurnSteps? = nil
+    var timing: Timing? = nil
+    private static let physics = Incursion2Battlefield.config.physics
+    let artilleryRangeTiles = Self.physics.artilleryTargetDistance
+    let artilleryRadiusTiles = Self.physics.artilleryRadiusTiles
+    let cannonRangeTiles = Self.physics.maximumShellRangeTiles ?? 22
     let pickupGuide = Self.defaultPickupGuide
 
     private static let defaultPickupGuide: [String: String] = {
@@ -68,15 +94,20 @@ final class GodotMatchBridge {
     private var wakeObserver: NSObjectProtocol?
     private var process: Process?
     private var benchmarkOutput: String?
+    private var timing: GodotFrame.Timing?
+    private var previousSendStart: Double?
+    private let encoder = JSONEncoder()
     private var receiveBuffer = Data()
     private var authenticated = false
     private var stopped = false
     private var sending = false
     private var forcePending = false
+    private var framePending = false
     private var terminationObserver: NSObjectProtocol?
     private var fog = TankArenaFogOfWarModel()
     private var studyVariant: String?
     private var studyRound = 0
+    private var swappedStudyStarts = false
     private var sentTerrain: [TankArenaTileType] = []
     private var sentMask = Data()
     private var log: FileHandle?
@@ -86,9 +117,11 @@ final class GodotMatchBridge {
     init(mode: TankArenaSceneMode, localPlayerIndex: Int, classSelections: [Int: TankClass]?,
          humanPlayerIndices: Set<Int>?, randomSeed: UInt64, map: TankArenaMapSelection = .riverValley,
          battleLength: TankArenaBattleLength = .short,
+         swapApproaches: Bool = false,
          onMatchEnded: @escaping (TankArenaSnapshot) -> Void) throws {
         driver = try TankArenaMatchDriver(mode: mode, localPlayerIndex: localPlayerIndex,
-            classSelections: classSelections, humanPlayerIndices: humanPlayerIndices, randomSeed: randomSeed, map: map, battleLength: battleLength)
+            classSelections: classSelections, humanPlayerIndices: humanPlayerIndices, randomSeed: randomSeed,
+            map: map, battleLength: battleLength, swapApproaches: swapApproaches)
         driver.onRemoteHostStalled = { [weak self] stalled in
             guard let self else { return }
             status = stalled ? "Waiting for host…" : "Battlefield active"
@@ -101,12 +134,21 @@ final class GodotMatchBridge {
         driver.onSnapshot = { [weak self] snapshot in
             guard let self else { return }
             fog.ingest(snapshot, playerIndex: driver.localPlayerIndex)
-            if snapshot.tick.isMultiple(of: 2) || snapshot.winnerPlayerIndex != nil { sendSnapshot() }
+            if snapshot.tick.isMultiple(of: 2) || snapshot.winnerPlayerIndex != nil ||
+                snapshot.actionReceipts?.last?.tick == snapshot.tick { sendSnapshot() }
         }
     }
 
     func start(headless: Bool = false, testOutput: String? = nil, benchmarkOutput: String? = nil, normalBenchmark: Bool = false) throws {
         self.benchmarkOutput = benchmarkOutput
+        if benchmarkOutput != nil {
+            timing = .init()
+            driver.onSimulationSample = { [weak self] cost in
+                guard let self else { return }
+                if (timing?.simulationMS.count ?? 0) < 12 { timing?.simulationMS.append(cost) }
+                else { timing?.droppedTicks += 1 }
+            }
+        }
         if benchmarkOutput != nil && !normalBenchmark { driver.prepareBenchmark() }
         guard listener == nil, !stopped else { return }
         terminationObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
@@ -299,14 +341,13 @@ final class GodotMatchBridge {
         case "input":
             if let input = command.input, input.throttle.isFinite, input.hullTurn.isFinite,
                input.turretTurn.isFinite, input.aim.x.isFinite, input.aim.y.isFinite {
-                driver.setRendererInput(input, generation: command.inputGeneration)
+                driver.setRendererInput(input, generation: command.inputGeneration, tap: command.tap)
             }
         case "trainingLesson":
             if let action = command.lessonAction { driver.observeTrainingLesson(action, generation: command.inputGeneration) }
         case "activity":
-            driver.focused = command.focused ?? true; driver.paused = command.paused ?? false
-            driver.clearInput()
-            if driver.focused { sendSnapshot(force: true) }
+            if driver.setRendererActivity(focused: command.focused ?? true, paused: command.paused ?? false),
+               driver.focused { sendSnapshot(force: true) }
         case "crossing":
             // Only the explicitly selected local study can change its deployment.
             guard studyVariant != nil, driver.isSolo else { return }
@@ -321,23 +362,37 @@ final class GodotMatchBridge {
 
     private func sendSnapshot(force: Bool = false) {
         if force { forcePending = true }
+        if sending { framePending = true; return }
         guard authenticated, !sending, !stopped, (driver.focused || forcePending),
               let connection, var snapshot = driver.latest else { return }
-        fog.ingest(snapshot, playerIndex: driver.localPlayerIndex)
+        framePending = false
+        // onSnapshot, the handshake and deployment already update fog. Ingest
+        // exactly once, including odd ticks which aren't sent to the renderer.
         let terrain = fog.rememberedTerrain
         let mask = fog.visibilityMask()
         snapshot.terrain = [] // Static/remembered terrain is sent only when it changes.
+        if timing != nil {
+            let start = CACurrentMediaTime()
+            timing?.sendGapMS = previousSendStart.map { (start - $0) * 1000 }
+            previousSendStart = start
+        }
         let frame = GodotFrame(studyVariant: studyVariant, studyRound: studyVariant == nil ? nil : studyRound,
             map: driver.mapSelection, training: driver.mapSelection.isTraining ? driver.training : nil, matchRules: driver.matchRules, localPlayer: driver.localPlayerIndex, solo: driver.isSolo, snapshot: snapshot,
             terrain: forcePending || terrain != sentTerrain ? terrain : nil, fog: forcePending || mask != sentMask ? mask : nil,
-            pillboxMemory: fog.rememberedPillboxes.values.sorted { $0.id < $1.id })
-        guard var data = try? JSONEncoder().encode(frame) else { return }
+            pillboxMemory: fog.rememberedPillboxes.values.sorted { $0.id < $1.id },
+            turnSteps: .init(tank: snapshot.tanks.first { $0.playerIndex == driver.localPlayerIndex }),
+            timing: timing)
+        let encodeStart = timing == nil ? 0 : CACurrentMediaTime()
+        guard var data = try? encoder.encode(frame) else { return }
+        if timing != nil {
+            timing = .init(previousEncodeMS: (CACurrentMediaTime() - encodeStart) * 1000)
+        }
         data.append(10); sending = true; forcePending = false; sentTerrain = terrain; sentMask = mask
         connection.send(content: data, completion: .contentProcessed { [weak self] error in
             Task { @MainActor [weak self] in
                 guard let self else { return }; sending = false
                 if let error, !stopped { fail(error.localizedDescription) }
-                else if forcePending { sendSnapshot() }
+                else if forcePending || framePending { sendSnapshot() }
             }
         })
     }
@@ -373,7 +428,10 @@ extension GodotMatchBridge {
     func setUpCrossing(_ variant: String) throws {
         guard driver.isSolo, studyVariant != nil || listener == nil,
               let deployment = Crossing.Deployment(variant) else { throw CocoaError(.fileReadCorruptFile) }
-        try driver.stageCrossing(deployment)
+        let rematch = deployment.duel && variant == studyVariant && driver.latest?.winnerPlayerIndex != nil
+        let swapped = rematch && !swappedStudyStarts
+        try driver.stageCrossing(deployment, swapApproaches: swapped)
+        swappedStudyStarts = swapped
         studyVariant = variant
         studyRound += 1
         fog.reset()

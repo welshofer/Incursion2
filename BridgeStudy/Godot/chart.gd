@@ -369,7 +369,9 @@ func _orders(h,game,site: Dictionary,col: float,y: float,s: float,hover: Vector2
     if not site.routes:
         h.label("Training targets stay put and hold fire.",Vector2(col,y+102),16,h.DIM)
     h.label("TURRETS   /   MINES",Vector2(col,y+226),15,h.BRASS,true)
-    h.label("◎    Destroy a turret to capture it.",Vector2(col,y+256),16,h.PAPER)
+    var seconds := int(game.hud.match_rules.get("turretDefenseSeconds",0))
+    var objective := "◎    Last hit captures. Defend for %d s."%seconds if seconds>0 else "◎    Destroy a turret to capture it."
+    h.label(objective,Vector2(col,y+256),16,h.PAPER)
     h.label("●    %s drops a mine behind your tracks."%h.key("mine"),Vector2(col,y+282),16,h.PAPER)
     h.label("POWER-UPS",Vector2(col,y+326),15,h.BRASS,true)
     var i := 0

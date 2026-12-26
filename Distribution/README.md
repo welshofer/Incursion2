@@ -89,6 +89,14 @@ Record the date, build number/fingerprint, both Mac models/macOS versions, and *
 - Suspend/resume either Mac; check for stale controls, duplicate starts, frozen reload bars and connection recovery/failure text.
 - Complete the following lifecycle checks on both display configurations.
 
+### Build 7 playtest
+
+- Leave the lobby hidden for at least two minutes before comparing turns and shots on each Mac. Use **F3** to record press-to-draw and host reply times. Record visible corrections separately.
+- Tap fire once while traversing, once during reload and once when ready. Confirm the shell follows the barrel, the early tap stays rejected, and holding fire preserves the class reload interval.
+- Drop one mine and activate one ability. Confirm the inventory changes once, only the owner sees the mine, and the other Mac sees the correct effect on contact.
+- Capture a gun, let it rebuild, then contest it. Check that the countdown pauses when the rival is visible in the zone. Defend for 30 seconds, compare results, then recapture and confirm progress resets. Kills decide the round independently of defenses.
+- Rematch twice on the same map. Opposing players should trade starting positions on the first rematch and return on the second. Record route choices, any unfair opening contact and whether each player wanted another round.
+
 ## Window lifecycle acceptance
 
 - Deploy from lobby: only the battlefield is visible; no placeholder remains behind it.

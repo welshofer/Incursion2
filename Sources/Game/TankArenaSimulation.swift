@@ -89,11 +89,13 @@ final class TankArenaSimulation {
     private var tanksByPlayerIndex: [Int: TankArenaTankState] = [:]
     private var players: [Int: TankArenaPlayerKind] = [:]
     private var inputsByPlayerIndex: [Int: TankArenaInputState] = [:]
+    private var actionInboxes: [Int: TankArenaActionInbox] = [:]
 
     private var projectiles: [TankArenaProjectileState] = []
     private var impacts: [TankArenaImpactState] = []
     private var pickups: [TankArenaPickupState] = []
     private var mines: [TankArenaMineState] = []
+    private var defensesByPlayer: [Int: Int] = [:]
     private var pickupSpawnPoints: [TankArenaVector2] = []
     private var terrain: [TankArenaTileType] = [] {
         didSet {
@@ -195,6 +197,23 @@ final class TankArenaSimulation {
         refreshVisibleTileCache()
     }
 
+    func currentLife(of playerIndex: Int) -> Int? {
+        guard let tank = tanksByPlayerIndex[playerIndex], tank.isAlive else { return nil }
+        return tank.deaths
+    }
+
+    func resolvedRemoteAction(excluding local: Int) -> Bool {
+        actionInboxes.contains { $0.key != local && $0.value.lastDecisionTick == tickValue }
+    }
+
+    func submit(_ action: TankArenaAction, for playerIndex: Int) {
+        actionInboxes[playerIndex]?.submit(action)
+    }
+
+    func cancelActions(for playerIndex: Int) {
+        actionInboxes[playerIndex]?.cancel()
+    }
+
     func setInput(for playerIndex: Int, input: TankArenaInputState, forTick tick: Int? = nil) {
         guard players[playerIndex] == .human else { return }
 
@@ -267,7 +286,8 @@ final class TankArenaSimulation {
             pillboxes: pillboxes.sorted { $0.id < $1.id },
             reloadProgressByPlayerIndex: reloadProgress,
             scores: sortedTanks.map {
-                TankArenaScore(playerIndex: $0.playerIndex, kills: $0.kills, deaths: $0.deaths)
+                TankArenaScore(playerIndex: $0.playerIndex, kills: $0.kills, deaths: $0.deaths,
+                               defenses: defensesByPlayer[$0.playerIndex])
             }
         )
         commonSnapshotCache = common
@@ -306,7 +326,12 @@ final class TankArenaSimulation {
             if local.collection?.playerIndex != playerIndex { local.collection = nil }
             return local
         }
-        view.pillboxes = view.pillboxes.filter { sees($0.position) }
+        view.pillboxes = view.pillboxes.compactMap { gun in
+            guard sees(gun.position) else { return nil }
+            var visibleGun = gun
+            if gun.ownerPlayerIndex != playerIndex { visibleGun.defense = nil }
+            return visibleGun
+        }
         view.smokeClouds = view.smokeClouds.filter { sees($0.position) }
         view.radarPings = view.radarPings.filter { $0.ownerPlayerIndex == playerIndex }
         view.artilleryStrikes = view.artilleryStrikes.filter { sees($0.targetPosition) || $0.ownerPlayerIndex == playerIndex }
@@ -317,6 +342,7 @@ final class TankArenaSimulation {
         }
         view.reloadProgressByPlayerIndex = view.reloadProgressByPlayerIndex.filter { $0.key == playerIndex }
         view.audibleEngines = engineSounds(forPlayerIndex: playerIndex)
+        view.actionReceipts = actionInboxes[playerIndex]?.recent(at: tickValue)
         // Clients do not need the authoritative RNG or checksum to render a restricted view.
         view.randomState = 0
         view.stateChecksum = 0
@@ -335,7 +361,7 @@ final class TankArenaSimulation {
             pillboxes: view.pillboxes, reloadProgressByPlayerIndex: view.reloadProgressByPlayerIndex,
             visibleTileIndices: view.visibleTileIndicesByPlayer[playerIndex] ?? [],
             terrainChanges: terrainChangesThisTick(), scores: view.scores,
-            audibleEngines: view.audibleEngines
+            audibleEngines: view.audibleEngines, actionReceipts: view.actionReceipts
         )
     }
 
@@ -365,6 +391,7 @@ final class TankArenaSimulation {
     func convertPlayerToBot(_ playerIndex: Int) {
         commonSnapshotCache = nil
         players[playerIndex] = .bot
+        actionInboxes.removeValue(forKey: playerIndex)
         if var tank = tanksByPlayerIndex[playerIndex] {
             tank.playerKind = .bot
             tanksByPlayerIndex[playerIndex] = tank
@@ -452,6 +479,7 @@ final class TankArenaSimulation {
         updateImpacts()
         updatePickups()
         updateAbilities()
+        updateTurretDefenses()
         updateFogMemory()
         resolveWinCondition()
         refreshVisibleTileCache()
@@ -513,6 +541,7 @@ final class TankArenaSimulation {
         for playerIndex in 1 ... config.rules.maxPlayers {
             let playerKind: TankArenaPlayerKind = humanPlayerIndicesSet.contains(playerIndex) ? .human : .bot
             players[playerIndex] = playerKind
+            if playerKind == .human { actionInboxes[playerIndex] = TankArenaActionInbox() }
             inputsByPlayerIndex[playerIndex] = .idle
             inputQueueByPlayerIndex[playerIndex] = [:]
             lastKnownEnemyPositions[playerIndex] = [:]
@@ -791,6 +820,9 @@ final class TankArenaSimulation {
     private func updateTanks() {
         for playerIndex in 1 ... config.rules.maxPlayers {
             guard var tank = tanksByPlayerIndex[playerIndex] else { continue }
+            let inbox = actionInboxes[playerIndex]
+            let taps = inbox?.take(tank: tank, tick: tickValue)
+            if let shot = tank.discharge, tickValue - shot.tick >= 4 { tank.discharge = nil }
             tank.leftTrackDirection = 0
             tank.rightTrackDirection = 0
 
@@ -909,20 +941,31 @@ final class TankArenaSimulation {
 
             let aimError = input.aim.lengthSquared > 0.001 ? abs(normalizedAngle(angleFromDirection(input.aim) - tank.turretAngle)) : 0
             let turretOnTarget = isHuman || aimError < 0.15
-            if input.firing, turretOnTarget, tank.reloadTicksRemaining <= 0 {
+            if input.firing || taps?.fire != nil, turretOnTarget, tank.reloadTicksRemaining <= 0 {
                 spawnProjectile(from: tank, tuning: tuning)
+                tank.discharge = .init(tick: tickValue, angle: tank.turretAngle, aimError: aimError)
                 tank.reloadTicksRemaining = max(1, secondsToTicks(tuning.reloadSeconds))
+                if let fire = taps?.fire { inbox?.finish(fire, .accepted, tick: tickValue) }
             }
 
-            if input.abilityActivated, tank.abilityCooldownTicksRemaining <= 0 {
-                activateAbility(for: &tank, tuning: tuning, groundTarget: input.abilityTarget)
+            if input.abilityActivated || taps?.ability != nil, tank.abilityCooldownTicksRemaining <= 0 {
+                // The heavy's preview key alone must never authorize a strike.
+                // Bots still use their existing forward target when appropriate.
+                if taps?.ability == nil || tuning.abilityType != .artilleryStrike || taps?.ability?.target != nil {
+                    activateAbility(for: &tank, tuning: tuning, groundTarget: taps?.ability?.target ?? input.abilityTarget)
+                }
+                if let ability = taps?.ability {
+                    inbox?.finish(ability, tank.abilityCooldownTicksRemaining > 0 ? .accepted : .blocked, tick: tickValue)
+                }
             }
 
-            if input.dropMine, tank.minesRemaining > 0, tank.mineCooldownTicksRemaining <= 0 {
-                if dropMine(for: tank.playerIndex, position: tank.position, bodyAngle: tank.bodyAngle) {
+            if input.dropMine || taps?.mine != nil, tank.minesRemaining > 0, tank.mineCooldownTicksRemaining <= 0 {
+                let placed = dropMine(for: tank.playerIndex, position: tank.position, bodyAngle: tank.bodyAngle)
+                if placed {
                     tank.minesRemaining -= 1
                     tank.mineCooldownTicksRemaining = mineDropCooldownTicks
                 }
+                if let mine = taps?.mine { inbox?.finish(mine, placed ? .accepted : .blocked, tick: tickValue) }
             }
 
             tanksByPlayerIndex[playerIndex] = tank
@@ -1240,6 +1283,39 @@ final class TankArenaSimulation {
         if pillboxes[index].health <= 0 {
             pillboxes[index].ownerPlayerIndex = projectile.ownerPlayerIndex
             pillboxes[index].respawnTicksRemaining = secondsToTicks(config.pillbox.respawnDelaySeconds)
+            pillboxes[index].defense = nil
+        }
+    }
+
+    /// A defense is a separate commendation, never a kill or a tie breaker.
+    /// Evaluate after combat so a destroyed tank or recaptured gun cannot
+    /// earn a last-tick award. A concealed enemy cannot trip the HUD.
+    private func updateTurretDefenses() {
+        guard !trainingMode, let seconds = config.rules.turretDefenseSeconds,
+              (1...3600).contains(seconds) else { return }
+        let rangeSquared = TankArenaTurretDefense.radius * TankArenaTurretDefense.radius
+        for index in pillboxes.indices {
+            let gun = pillboxes[index]
+            guard gun.health > 0, gun.respawnTicksRemaining == 0, gun.defense?.status != .secured,
+                  let owner = tanksByPlayerIndex[gun.ownerPlayerIndex] else { continue }
+            var defense = gun.defense ?? TankArenaTurretDefense(requiredTicks: seconds * ticksPerSecond)
+            if !owner.isAlive || (owner.position - gun.position).lengthSquared > rangeSquared {
+                defense.status = .away
+            } else if tanksByPlayerIndex.values.contains(where: {
+                $0.playerIndex != owner.playerIndex && $0.isAlive &&
+                ($0.position - gun.position).lengthSquared <= rangeSquared &&
+                canObserve(from: owner.position, to: $0.position, playerIndex: owner.playerIndex)
+            }) {
+                defense.status = .contested
+            } else {
+                defense.ticks += 1
+                defense.status = .holding
+                if defense.ticks >= defense.requiredTicks {
+                    defense.status = .secured
+                    defensesByPlayer[owner.playerIndex, default: 0] += 1
+                }
+            }
+            pillboxes[index].defense = defense
         }
     }
 
@@ -1886,6 +1962,15 @@ final class TankArenaSimulation {
             hasher.combine(tank.position.y)
             hasher.combine(tank.health)
             hasher.combine(tank.kills)
+            hasher.combine(defensesByPlayer[tank.playerIndex])
+        }
+
+        for gun in pillboxes.sorted(by: { $0.id < $1.id }) {
+            hasher.combine(gun.id)
+            hasher.combine(gun.ownerPlayerIndex)
+            hasher.combine(gun.health)
+            hasher.combine(gun.respawnTicksRemaining)
+            hasher.combine(gun.defense?.ticks)
         }
 
         for projectile in projectiles.sorted(by: { $0.id < $1.id }) {
@@ -1914,6 +1999,9 @@ final class TankArenaSimulation {
         self.winnerPlayerIndex = snapshot.winnerPlayerIndex
         self.terrain = snapshot.terrain
         self.players = snapshot.players
+        inputsByPlayerIndex.removeAll()
+        inputQueueByPlayerIndex.removeAll()
+        actionInboxes = players.filter { $0.value == .human }.mapValues { _ in TankArenaActionInbox() }
 
         self.tanksByPlayerIndex.removeAll()
         for tank in snapshot.tanks {
@@ -1929,6 +2017,10 @@ final class TankArenaSimulation {
         self.radarPings = snapshot.radarPings
         self.artilleryStrikes = snapshot.artilleryStrikes
         self.pillboxes = snapshot.pillboxes
+        defensesByPlayer.removeAll(keepingCapacity: true)
+        for score in snapshot.scores {
+            defensesByPlayer[score.playerIndex] = score.defenses
+        }
 
         self.randomState = snapshot.randomState
         self.currentBotUpdateIndex = 0
