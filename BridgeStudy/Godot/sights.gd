@@ -145,7 +145,7 @@ func _bearing(t: Dictionary) -> void:
     var color: Color = chart.MARKS[game.me-1]
     draw_polyline(PackedVector2Array([a,b,c]),SHADE,5.1*units,true)
     draw_polyline(PackedVector2Array([a,b,c]),color,2.4*units,true)
-    var bearing: Vector2 = game.forward(t.turretAngle)
+    var bearing: Vector2 = game.forward(v.turret.rotation.y if field.match_mode else t.turretAngle)
     var height := .72 if field.match_mode else .48
     if not game.show_aim:
         if game.traversing() if field.match_mode else (game.held.has(KEY_Q) or game.held.has(KEY_E)):
@@ -162,6 +162,10 @@ func _bearing(t: Dictionary) -> void:
     var mouse: Vector2 = game.cursor
     var armed: bool = t.reloadTicksRemaining <= 0
     var locked: bool = aim.distance_to(mouse)<10.*units and armed
+    # A local visual lead can reach the requested line before the host does.
+    if locked and field.match_mode:
+        var confirmed: Vector2 = field.screen(at+game.forward(t.turretAngle)*distance,height)
+        locked = confirmed.distance_to(mouse)<10.*units
     var ring := BRASS if armed else Color("dbc39f")
     _mouse_marks(mouse,armed,locked)
     var muzzle: Vector2 = field.screen(at+barrel*(v.length+.18),height)

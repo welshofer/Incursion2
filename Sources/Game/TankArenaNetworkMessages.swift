@@ -25,6 +25,10 @@ struct TankArenaInputMessage: Codable, Sendable {
     var playerIndex: Int
     var input: TankArenaInputState
     var tick: Int
+    /// Sample age is distinct from the monotonically advancing input sequence.
+    var observedTick: Int? = nil
+    var life: Int? = nil
+    var actions: [TankArenaAction]? = nil
 }
 
 // MARK: - Lobby Messages
@@ -62,6 +66,7 @@ struct TankArenaStartMatchMessage: Codable, Sendable {
     var classSelections: [Int: TankClass]
     var playerIndexByGamePlayerID: [String: Int]
     var compatibility: TankArenaCompatibility? = nil
+    var swapApproaches: Bool? = nil
 }
 
 // MARK: - Player Event Message

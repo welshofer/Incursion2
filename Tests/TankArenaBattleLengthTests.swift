@@ -14,7 +14,7 @@ final class TankArenaBattleLengthTests: XCTestCase {
         var altered = strategic; altered.matchRules.killTarget = 49
         XCTAssertFalse(strategic.accepts(altered))
         let ready = TankArenaLobbyReadyMessage(gamePlayerID: "guest", isReady: true, selectedClass: .medium, compatibility: strategic)
-        let start = TankArenaStartMatchMessage(randomSeed: 9, humanPlayerIndices: [1, 2], classSelections: [:], playerIndexByGamePlayerID: ["host": 1, "guest": 2], compatibility: strategic)
+        let start = TankArenaStartMatchMessage(randomSeed: 9, humanPlayerIndices: [1, 2], classSelections: [:], playerIndexByGamePlayerID: ["host": 1, "guest": 2], compatibility: strategic, swapApproaches: true)
         let update = TankArenaLobbyUpdateMessage(players: [], hostGamePlayerID: "host", compatibility: strategic)
         func roundTrip<T: Codable>(_ value: T, type: TankArenaMessageType) throws -> T {
             let data = try XCTUnwrap(TankArenaMessageSerializer.encode(value, type: type))
@@ -23,6 +23,7 @@ final class TankArenaBattleLengthTests: XCTestCase {
         }
         XCTAssertEqual(try roundTrip(ready, type: .lobbyReady).compatibility, strategic)
         XCTAssertEqual(try roundTrip(start, type: .startMatch).compatibility, strategic)
+        XCTAssertEqual(try roundTrip(start, type: .startMatch).swapApproaches, true)
         XCTAssertEqual(try roundTrip(update, type: .lobbyUpdate).compatibility, strategic)
     }
 

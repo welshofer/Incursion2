@@ -122,7 +122,12 @@ func make_vehicle(id: int, model: String) -> Dictionary:
     }
 
 
-func load_field(code: String, grid: Array) -> void:
+func next_field_asset(code: String) -> String:
+    if stage==code: return ""
+    if code=="crossing": return "res://models/crossing.glb"
+    return "res://models/field-kit.glb" if not field_kit else ""
+
+func load_field(code: String, grid: Array, prepared: PackedScene = null) -> void:
     if stage==code: return
     stage = code
     fog.set_shader_parameter("high_ground",code!="crossing")
@@ -137,7 +142,8 @@ func load_field(code: String, grid: Array) -> void:
     cover = {}
     if code == "crossing":
         field_kit = null
-        range_scene = load("res://models/crossing.glb").instantiate()
+        var bridge: PackedScene = prepared if prepared else load("res://models/crossing.glb")
+        range_scene = bridge.instantiate()
         add_child(range_scene)
         _dress(range_scene,0)
         for item in range_scene.find_children("Cover_*","Node3D",true,false):
@@ -145,7 +151,7 @@ func load_field(code: String, grid: Array) -> void:
     else:
         # Keep the kit warm across large fields without pinning it on the bridge.
         if not field_kit:
-            field_kit = load("res://models/field-kit.glb")
+            field_kit = prepared if prepared else load("res://models/field-kit.glb")
         var kit: Node3D = field_kit.instantiate()
         _dress(kit,0)
         large = Fields.new()

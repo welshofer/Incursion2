@@ -11,3 +11,14 @@ static func changed_cells(old_terrain: Array, new_terrain: Array, old_fog: Packe
 	for i in new_terrain.size():
 		if i>=old_terrain.size() or i>=old_fog.size() or old_terrain[i]!=new_terrain[i] or old_fog[i]!=new_fog[i]:changed.append(i)
 	return changed
+
+## Only predict rotation, and never more than one authoritative step. Positions
+## still interpolate strictly between collision-tested points. The host supplies
+## the actual class and speed dependent turn limits in radians per tick.
+static func local_angles(body: float, turret: float, steps: Dictionary, hull_turn: float, turret_turn: float, direction: Vector2) -> Vector2:
+	var hull_step := float(steps.hull)*hull_turn
+	var gun_step := float(steps.turret)
+	var gun := turret+hull_step+gun_step*turret_turn
+	if direction.length_squared()>.001:
+		gun=rotate_toward(turret,atan2(-direction.x,direction.y),gun_step)
+	return Vector2(body+hull_step,gun)

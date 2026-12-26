@@ -39,6 +39,9 @@ final class IncursionAppDelegate: NSObject, NSApplicationDelegate {
             let bridge = try GodotMatchBridge(mode: .solo, localPlayerIndex: 1,
                 classSelections: [1: .medium, 2: .light, 3: .heavy, 4: .medium], humanPlayerIndices: normalBenchmark ? [1] : [1, 2, 3, 4],
                 randomSeed: 9, map: .canyonPass, battleLength: battleLength, onMatchEnded: { _ in })
+            if let cycles = config?["map_cycles"] as? Int, cycles > 0 {
+                try bridge.setUpCrossing("river/1/vanguard/duel")
+            }
             benchmarkBridge = bridge; bridge.onLeave = { NSApp.terminate(nil) }
             try bridge.start(benchmarkOutput: args[index + 1], normalBenchmark: normalBenchmark)
         } catch {

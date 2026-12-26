@@ -48,8 +48,11 @@ notices. Game Center multiplayer uses the TestFlight/App Store distribution path
   Newline-delimited JSON frames carry the local player's restricted snapshot,
   changed remembered terrain, a changed base64 64 × 64 fog mask and last-seen
   pillbox state. The same native fog model is used for solo and online clients.
-- `battlefield.gd`: mouse/keyboard input at 30 Hz, interpolation of 15 Hz snapshots,
-  camera ray/aim conversion, scene lifetime and objective/effect presentation.
+- `battlefield.gd` samples steering at 30 Hz and retains fractional elapsed time.
+  Taps leave on the next draw update even between samples. Remote tanks blend
+  between the normal 15 Hz snapshots. The local hull and turret can lead the
+  latest confirmed pose by one turn step. Swift supplies the speed-dependent
+  turn limits. Positions always interpolate between collision-tested points.
   The camera uses 47 degrees of elevation, a 27-degree bearing and a 24-tile
   initial horizontal span. Scroll to zoom from 15 to 34 tiles.
 - The shared Valley and Fields scripts under [BridgeStudy/Godot](../BridgeStudy/Godot)
@@ -87,6 +90,45 @@ native lobby is hidden during matches and restored on leave, results or failure.
 The native app has one window; Dock/reopen requests return to the active battlefield.
 Losing focus stops rendering/audio, clears controls, and
 reduces child event polling to 5 Hz. Returning forces a fresh fog/terrain frame.
+
+## Commands and feedback in build 7
+
+Swift advances at 30 Hz and ordinarily sends one fresh snapshot every two
+ticks. An action decision can trigger an earlier update. A busy bridge sends
+the newest pending snapshot when the current write finishes. The native app
+asks macOS to keep its clock responsive while the match runs in the separate
+Godot window. Pausing solo, leaving a match or finishing it releases that
+request. Multiplayer keeps the clock running for the other players. Normal
+Mac sleep is allowed throughout.
+
+Godot samples movement at 30 Hz and sends a tap on the next render update.
+For the local player, it previews up to one tick of hull and turret rotation
+using the class limits supplied by Swift. Position, collision, fog, shot
+direction and damage all come from Swift. The sight checks both the displayed
+and authoritative barrels before indicating alignment.
+
+The renderer attaches a match-local ID, observed tick, life number and optional
+artillery point to each fire, mine or ability press. The client repeats unconfirmed
+taps for at most six ordinary input packets or 200 ms. The host keeps a 64-ID
+replay window per human, accepts reordered IDs and rejects commands older than
+eight host ticks. A tap during a reload or cooldown cannot cross into readiness.
+Movement may survive two missing packets. Trigger, ability and mine edges never
+carry forward with it. A sustained trigger can still fire on each class reload.
+
+Only the originating player's restricted full and dynamic views include the
+outcome. The instrument flashes SENT, then FIRED, PLACED, ACTIVE or a reason for
+rejection. EXPIRED means the host rejected an old request. NO ACK means no
+answer arrived within 600 ms. F3 shows local press-to-draw and reply timings.
+The firing pose comes from the tick that launched the shell. A large aim error
+shows the angle at discharge so a turning shot is distinguishable from a lost tap.
+
+In a scored battle, destroy a turret to capture it. After the rebuild, stay alive
+within five tiles for 30 seconds to earn one defense. The clock pauses when away
+or challenged by a visible rival. A takeover resets that turret's progress.
+Only the owner gets progress details. Defense credit is separate from kills,
+time limits and standings. Rematches alternate each opposing pair of starts,
+including the original turret and hull headings. Training and Free Drive have
+no defense timer. A manual reset mid-skirmish keeps the selected route.
 
 ## Verification
 

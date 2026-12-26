@@ -9,6 +9,7 @@ struct TankArenaGameView: View {
                 GodotMatchView(mode: sceneMode, localPlayerIndex: lobby.matchLocalPlayerIndex,
                     classSelections: lobby.matchClassSelections, humanPlayerIndices: lobby.matchHumanPlayerIndices,
                     randomSeed: lobby.matchRandomSeed, map: lobby.matchMap, battleLength: lobby.matchBattleLength,
+                    swapApproaches: lobby.swapApproaches,
                     crossingDeployment: lobby.crossingDeployment, onRestartTraining: { lobby.startTraining() }, onMatchEnded: { lobby.matchEnded($0) },
                     onLeave: { lobby.leaveMatch() }).id(lobby.matchSessionID)
             }

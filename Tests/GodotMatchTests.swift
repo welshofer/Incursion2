@@ -123,6 +123,8 @@ final class GodotMatchTests: XCTestCase {
         XCTAssertLessThan(try XCTUnwrap(result["distant_engine_direction_error"] as? Double), 0.001)
         XCTAssertEqual(result["engines_stopped_on_suspend"] as? Bool, true)
         XCTAssertEqual(result["mine_used"] as? Bool, true)
+        XCTAssertEqual(result["actions"] as? [String: String],
+                       ["fire": "accepted", "mine": "accepted", "ability": "accepted"])
         XCTAssertEqual(result["paused_tick_unchanged"] as? Bool, true)
         XCTAssertGreaterThan(try XCTUnwrap(result["resumed_ticks"] as? Int), 40)
         XCTAssertLessThan(try XCTUnwrap(result["cursor_error_pixels"] as? Double), 0.1)

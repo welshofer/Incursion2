@@ -179,7 +179,11 @@ func check_clear_field(game):
 # fixed projection so the test can cover the viewport edge and fog as well.
 class MarkerProjection:
 	var anchor := Vector2(560,300)
+	var span := 24.
+	var vehicles := {1:{"position":Vector2.ZERO}}
+	var tank_center := Vector2(560,220)
 	func screen(_pos: Vector2, _height: float) -> Vector2:
+		if _height==.5:return tank_center
 		return anchor
 
 func check_turret_tags(game):
@@ -218,7 +222,7 @@ func show_gun(tank,notice:=Rect2()):
 	var mask=PackedByteArray()
 	mask.resize(4096)
 	view.game={"field":MarkerProjection.new(),"me":1,"guns":[gun],"mask":mask,
-		"frame":{"pickups":[],"mines":[]},"equipment":game.equipment,"focused":true,
+		"frame":{"pickups":[],"mines":[],"tanks":[]},"equipment":game.equipment,"focused":true,
 		"paused":false,"connection_stale":false,"remote_host_stalled":false,"pending":false,
 		"inspecting":false,"map_open":false,"artillery_aim":false}
 	for owner in [0,2,1]:
@@ -237,6 +241,17 @@ func show_gun(tank,notice:=Rect2()):
 			check(view.show_gun(tank)==[title,duration[1]] and view.bars.is_empty(),"Turret repair label or owner lost")
 	gun.health=200
 	gun.maxHealth=200
+	gun.ownerPlayerIndex=1
+	gun.defense={"ticks":444,"requiredTicks":900,"status":"holding"}
+	for cue in [["away","HOLD WITHIN 5 TILES"],["holding","DEFEND  15.2 s"],["contested","CONTESTED  15.2 s"],["secured","DEFENSE  +1"]]:
+		gun.defense.status=cue[0]
+		check(view.show_gun(tank)==["YOUR TURRET  200 HP",cue[1]],"Missing or inaccurate defense readout")
+		check(view.bars.size()==2,"Defense displaced the gun health rail")
+		var width=view.strong.get_string_size(cue[1],HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
+		check(view.panel.size.x>=width+39,"Defense caption clipped")
+	gun.ownerPlayerIndex=2
+	check("DEFENSE  +1" not in view.show_gun(tank),"Exposed the rival's defense state")
+	gun.erase("defense")
 	gun.ownerPlayerIndex=0
 	for fog in [1,174,255]:
 		view.game.mask[cell]=fog
@@ -263,6 +278,13 @@ func show_gun(tank,notice:=Rect2()):
 	check(view.show_gun(tank,hint).is_empty(),"Offscreen gun was pulled into view")
 	view.game.field.anchor=Vector2(560,300)
 	check(view.show_gun(tank,hint)==detail and view.panel.end.y==300,"Clear turret moved away from its mount")
+	tank.playerIndex=1
+	view.game.frame.tanks=[tank]
+	check(view.show_gun(tank,hint)==detail and view.panel.position.y>300,"Turret card covered the player's barrel")
+	view.game.field.tank_center=Vector2(560,280)
+	check(view.show_gun(tank,hint)==detail and not view.panel.has_point(view.game.field.tank_center),"Turret label covered a tank on the ring")
+	view.game.frame.tanks=[]
+	check(view.show_gun(tank,hint)==detail and view.panel.end.y==300,"Hidden tank changed a visible turret label")
 	view.game.field.anchor.y=26
 	check(view.show_gun(tank)==["NEUTRAL TURRET  200"],"Compact turret marker lost at top edge")
 	view.free()

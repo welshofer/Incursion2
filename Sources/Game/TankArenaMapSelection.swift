@@ -41,6 +41,7 @@ enum TankArenaMapSelection: String, CaseIterable, Codable, Sendable {
             value.pillbox.count = 1; value.pillbox.maxHealth = 35
             value.bots.fillOpenSlots = false
         } else {
+            value.rules.turretDefenseSeconds = 30
             // Hits are resolved on the tile edge, up to √0.5 from its center.
             value.physics.projectileWallSplashRadiusTiles = 0.76
             value.physics.destructibleWallMaxHealth = 22
@@ -49,9 +50,11 @@ enum TankArenaMapSelection: String, CaseIterable, Codable, Sendable {
         return value
     }
 
-    func makeMap() throws -> TankArenaMapGenerator.GeneratedMap {
+    func makeMap(swapApproaches: Bool = false) throws -> TankArenaMapGenerator.GeneratedMap {
         if isTraining { return try sourceMap() }
-        return try Crossing.read().battlefield(for: self == .riverValley ? .river : .canyon)
+        var map = try Crossing.read().battlefield(for: self == .riverValley ? .river : .canyon)
+        if swapApproaches { map.swapApproaches() }
+        return map
     }
 
     // Crossing adds the bridge approaches, buildings, objectives and vehicle headings.

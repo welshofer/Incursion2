@@ -144,6 +144,14 @@ struct TankArenaTankState: Identifiable, Codable, Equatable, Sendable {
     var abilityCooldownTicksRemaining: Int
     var minesRemaining: Int
     var mineCooldownTicksRemaining: Int
+    // Short-lived muzzle pose. The barrel may already have advanced by the
+    // time a client renders the shot, especially on a skipped snapshot.
+    struct Discharge: Codable, Equatable, Sendable {
+        let tick: Int
+        let angle: Double
+        let aimError: Double
+    }
+    var discharge: Discharge? = nil
 
     var isAlive: Bool { respawnTicksRemaining == 0 && health > 0 }
 }
@@ -288,6 +296,14 @@ struct TankArenaArtilleryStrikeState: Identifiable, Codable, Equatable, Sendable
 
 // MARK: - Pillbox State
 
+struct TankArenaTurretDefense: Codable, Equatable, Sendable {
+    static let radius = 5.0
+    enum Status: String, Codable, Sendable { case away, holding, contested, secured }
+    var status: Status = .away
+    var ticks: Int = 0
+    let requiredTicks: Int
+}
+
 struct TankArenaPillboxState: Identifiable, Codable, Equatable, Sendable {
     var id: Int
     var position: TankArenaVector2
@@ -297,6 +313,7 @@ struct TankArenaPillboxState: Identifiable, Codable, Equatable, Sendable {
     var reloadTicksRemaining: Int
     var ownerPlayerIndex: Int // 0 = neutral, 1-4 = captured by player
     var respawnTicksRemaining: Int
+    var defense: TankArenaTurretDefense? = nil
 }
 
 // MARK: - Snapshot
@@ -306,6 +323,7 @@ struct TankArenaScore: Identifiable, Codable, Equatable, Sendable {
     var playerIndex: Int
     var kills: Int
     var deaths: Int
+    var defenses: Int? = nil
     var id: Int { playerIndex }
 }
 
@@ -341,6 +359,7 @@ struct TankArenaSnapshot: Codable, Equatable, Sendable {
     var reloadProgressByPlayerIndex: [Int: Double]
     var scores: [TankArenaScore] = []
     var audibleEngines: [TankArenaEngineSound]? = nil
+    var actionReceipts: [TankArenaActionReceipt]? = nil
 }
 
 // MARK: - Dynamic Snapshot (lightweight, no terrain — for network ticks)
@@ -367,6 +386,7 @@ struct TankArenaDynamicSnapshot: Codable, Equatable, Sendable {
     var terrainChanges: [TankArenaTileChange]
     var scores: [TankArenaScore] = []
     var audibleEngines: [TankArenaEngineSound]? = nil
+    var actionReceipts: [TankArenaActionReceipt]? = nil
 }
 
 // MARK: - Errors

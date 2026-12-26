@@ -1,6 +1,11 @@
 # Long-match measurement matrix
 
-The initial available-device matrix is complete: [8 September 2026 results](Results/BurnDownLongMatch-20260908.md). All four ten-minute M5 Max samples passed, with one normal/effects pair per resolution. This document remains the protocol for repeated comparisons; mainstream Apple Silicon, energy and verified display presentation are pending external measurement.
+The [September 2026 measurements](Results/BurnDownLongMatch-20260908.md) cover
+four ten-minute samples at a 36-tile camera width. The
+[build 7 comparison](Results/Build7.md) uses the current default of 24 tiles
+and samples compositor presentation during selected windows. Keep the two
+series separate. Mainstream Apple Silicon, full-run scanout and energy
+still need independent measurements.
 
 Run from the Incursion 2 checkout with a freshly built app. Keep the app foreground, the same map/seed, camera width **36 tiles**, display scale/refresh, effects settings, power source and tracing policy for both sides of each pair. Record app revisions, macOS, chip, physical display dimensions, refresh rate and power mode. Do three alternating A/B pairs per row, allowing thermal state to settle before each. Do not compare traced A against untraced B. `--app` selects the prepared revision; use the same harness implementation in both apps.
 
@@ -27,7 +32,72 @@ Use the actual attached display pixel dimensions for fullscreen, including the m
 
 Artifacts live in `Benchmarks/Results/raw/<name>`: exact config, per-frame framework CPU/GPU timings, submission intervals, screenshot, process samples and summary. `ps` CPU is a lifetime-average utilization estimate in percent of one core, not per-frame CPU work. Framework CPU excludes Swift simulation. A zero unsupported Godot GPU timer is marked unavailable; use a Metal/Game Performance trace for real GPU active work. Add `--trace` equally to both sides to capture a ten-second trace starting at the sample boundary. Preserve the trace and report its narrower interval; it does not cover the whole 600-second run.
 
-Verified scanout/presentation and energy remain JSON null until an independent instrument supplies them. Inspect presented-handler/scanout semantics before reporting latency or presented FPS. Use an appropriately authorized energy measurement tool or external meter, document sampling interval, units, system-versus-process scope, baseline/idle subtraction, and retain raw records. Do not infer watts from GPU percentage, thermal state or render cadence. Pair results only if config, actual drawable size, camera span, app provenance and instrumentation agree. Publish p50/p95/p99 CPU/GPU work and render interval separately, native tick progress, failures, repetitions and the remaining unavailable fields.
+The v3 recorder streams frame rows directly to a partial file. It publishes a complete JSON file at exit, then the runner computes percentiles off the gameplay path. A bridge event carries the Swift simulation step costs, the preceding frame's JSON encoding cost and the current frame's decoding cost. Missing frames, dropped samples and incomplete map cycles invalidate a result. The runner isolates app settings and logs inside the run directory.
+
+Compare `send_gap_ms` at the Swift encoder with `snapshot_delivery` at the Godot receiver. The latter groups samples before and after the first minute of scene time, excluding warmup. The expected live cadence is about 15 snapshots per second. A smooth render interval can hide a stalled simulation. For a memory investigation, add `--resource-probe` on both sides to log Godot's object, node, resource, texture and buffer counters once per second.
+
+The optional `--display-trace` records Instruments Display against the Godot child process. Add `--display-seconds 20 --display-offset 45` for a bounded 20-second capture beginning 45 seconds after warmup. Align the trace's start date with the scene marker and keep only distinct Godot-attributed frames from the Display instrument's displayed surface intervals. Report `presented_span_s` and `presented_window_fraction` alongside the compositor swap interval percentiles. A trace window only supports a claim about that window. Display traces can become very large. Retain the raw traces locally because they include machine metadata.
+
+On macOS, `physical_memory` comes from Darwin's per-process physical footprint counters. `resident_memory` remains a separate RSS measure. Paired process charges are useful for comparing builds but can include shared resources. Compare the first and last minute after warmup, inspect the individual samples for trends and report each process separately.
+
+## Reproducing the build 7 comparison
+
+The local results include the complete first pair and a second build 7
+run. The two control sequences for each pair are much shorter and all
+three pairs of those completed. The procedure below includes the intended
+order and offsets for finishing the full long-match series. Keep a paused
+or interrupted match out of the totals.
+
+Use a separate directory inside `DerivedData` for the reference. The
+[measurement patch](Results/Build7-reference.patch) adds timing callbacks,
+enables scripted input and sets up the map probe on the original build 6
+source. Copy the build 7 recorder into that tree and share the installed
+[Godot tools](../GodotGame/README.md#runtime-setup). These commands leave
+the development checkout on its current revision.
+
+```sh
+ref=DerivedData/Build6-measurement
+mkdir -p DerivedData
+mkdir "$ref" &&
+  git archive 8723cf8 | tar -C "$ref" -xf - &&
+  patch -d "$ref" -p1 < Benchmarks/Results/Build7-reference.patch &&
+  cp GodotGame/playable_benchmark.gd "$ref/GodotGame/" &&
+  ln -s "$PWD/Benchmarks/.tools" "$ref/Benchmarks/.tools"
+```
+
+Prepare each [local package](../Distribution/README.md#build-and-stage)
+from its own directory. Run the build 7 Python harness for both apps.
+Set `app` to the selected bundle and give every run a unique `name`.
+Use build order 6/7, 7/6, 6/7. Set `offset` to 45, 285 and 525 seconds
+respectively, using the same value within each pair.
+
+```sh
+python3 -B Benchmarks/scripts/run_playable.py "$name" --app "$app" \
+  --battle-length strategic --workload normal-effects --span 24 \
+  --warmup 30 --duration 600 --resource-probe --display-trace \
+  --display-seconds 20 --display-offset "$offset"
+```
+
+### Control and deployment probes
+
+Use a packaged local Release app. The following examples assume the variable `app` points to the app bundle. Every run needs a new output name.
+
+```sh
+python3 -B Benchmarks/scripts/run_playable.py b7-controls --app "$app" \
+  --battle-length strategic --workload normal-effects --span 24 \
+  --control-probe --warmup 8 --duration 60
+python3 -B Benchmarks/scripts/run_playable.py b7-switches --app "$app" \
+  --battle-length strategic --workload normal-effects --span 24 \
+  --map-cycles 20 --warmup 9 --duration 155 --resource-probe
+```
+
+The control probe injects short key presses through the normal Godot event path. It varies their spacing deterministically between 319 and 481 ms to sample different phases of the host clock. It reports periodic samples separately from extra tap sends and matches local render feedback to Swift receipts by ID. Turn measurements start when the input state changes and end on the first submitted frame with visible angular movement.
+
+The `injected_key_to_*` metrics include event queuing. They are null unless every injected press can be paired with its own outcome. The `press_to_*` metrics begin at the game input callback. Neither captures a physical switch or display scanout. The network tests separately exercise Swift packet encoding and two drivers on a virtual clock.
+
+The deployment probe alternates Canyon Pass and the small bridge, returning to River Valley each time. The load timer runs until the first draw of the new deployment. Compare footprint samples taken between 0.65 and 3 seconds after each River Valley return. Keep deployment pauses separate from in-match hitches. If the Metal texture counter wraps beyond total reported video memory, the reducer flags that series as unavailable. The per-process physical footprint remains independent.
+
+Energy remains null until an independent instrument supplies it. Use an appropriately authorized energy measurement tool or external meter, document sampling interval, units, system-versus-process scope and baseline or idle subtraction, and retain raw records. Pair results only if config, actual drawable size, camera span, app provenance and instrumentation agree.
 
 ## Harness verification (2026-09-08)
 

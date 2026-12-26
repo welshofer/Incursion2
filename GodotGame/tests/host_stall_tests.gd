@@ -8,6 +8,12 @@ func run():
 	var hud=preload("res://hud.gd").new();root.add_child(hud)
 	# No renderer startup/network needed: exercise the production status/input paths.
 	var battlefield=preload("res://battlefield.gd").new()
+	battlefield.opening_attempts=1
+	check(battlefield.can_retry_opening(),"An expired initial hello cannot recover")
+	battlefield.opening_attempts=3
+	check(not battlefield.can_retry_opening(),"An expired hello can retry forever")
+	battlefield.opening_attempts=1;battlefield.handshake_complete=true
+	check(not battlefield.can_retry_opening(),"An accepted match could reconnect with old commands")
 	battlefield.hud=hud;battlefield.hello_sent=true
 	battlefield.set_host_stalled(true)
 	for second in range(4,20):

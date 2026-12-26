@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="338" viewBox="0 0 1040 338" role="img" aria-labelledby="title desc">
+<title id="title">Build 6 and build 7 during ten minutes in Canyon Pass</title>
+<desc id="desc">One full match sample per build. The right panel shows minute medians. Build 7 keeps delivering 15 game states per second. Both versions use more memory during the first part of the match.</desc>
+<rect width="1040" height="338" rx="14" fill="#14242F"/>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<text x="32" y="36" font-size="23" fill="#F1F6F7" text-anchor="start" font-weight="700">Ten minutes in Canyon Pass</text>
+<text x="343" y="36" font-size="15" fill="#BCCCD5" text-anchor="start" font-weight="400">One matched pair, one point per minute</text>
+<path d="M777 30L811 30" stroke="#F3B86D" stroke-width="3" stroke-dasharray="7 5"/>
+<rect x="790.0" y="26.0" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6</title></rect>
+<text x="821" y="36" font-size="16" fill="#F1F6F7" text-anchor="start" font-weight="600">Build 6</text>
+<path d="M906 30L940 30" stroke="#51E0D1" stroke-width="3"/>
+<circle cx="923.0" cy="30.0" r="3.8" fill="#51E0D1"><title>Build 7</title></circle>
+<text x="950" y="36" font-size="16" fill="#F1F6F7" text-anchor="start" font-weight="600">Build 7</text>
+<path d="M32 55L1008 55" stroke="#334957" stroke-width="1"/>
+<path d="M520 80L520 297" stroke="#334957" stroke-width="1"/>
+<text x="32" y="90" font-size="18" fill="#F1F6F7" text-anchor="start" font-weight="600">Game states received per second</text>
+<path d="M85 262.0L491 262.0" stroke="#3B505E" stroke-width="1"/>
+<text x="76" y="267.0" font-size="14" fill="#BCCCD5" text-anchor="end" font-weight="400">0</text>
+<path d="M85 214.2L491 214.2" stroke="#3B505E" stroke-width="1"/>
+<text x="76" y="219.2" font-size="14" fill="#BCCCD5" text-anchor="end" font-weight="400">5</text>
+<path d="M85 166.4L491 166.4" stroke="#3B505E" stroke-width="1"/>
+<text x="76" y="171.4" font-size="14" fill="#BCCCD5" text-anchor="end" font-weight="400">10</text>
+<path d="M85 118.6L491 118.6" stroke="#3B505E" stroke-width="1"/>
+<text x="76" y="123.6" font-size="14" fill="#BCCCD5" text-anchor="end" font-weight="400">15</text>
+<text x="90" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">1</text>
+<text x="134" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">2</text>
+<text x="178" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">3</text>
+<text x="222" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">4</text>
+<text x="266" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">5</text>
+<text x="310" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">6</text>
+<text x="354" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">7</text>
+<text x="398" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">8</text>
+<text x="442" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">9</text>
+<text x="486" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">10</text>
+<text x="288.0" y="315" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="500">Minute after warmup</text>
+<polyline fill="none" stroke="#F3B86D" stroke-width="3" stroke-linejoin="round" points="90,144.4 134,177.5 178,175.6 222,171.8 266,142.8 310,178.0 354,172.9 398,182.2 442,187.4 486,183.9" stroke-dasharray="7 5"/>
+<rect x="86.0" y="140.4" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 1, 12.3 updates/s</title></rect>
+<rect x="130.0" y="173.5" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 2, 8.8 updates/s</title></rect>
+<rect x="174.0" y="171.6" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 3, 9.0 updates/s</title></rect>
+<rect x="218.0" y="167.8" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 4, 9.4 updates/s</title></rect>
+<rect x="262.0" y="138.8" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 5, 12.5 updates/s</title></rect>
+<rect x="306.0" y="174.0" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 6, 8.8 updates/s</title></rect>
+<rect x="350.0" y="168.9" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 7, 9.3 updates/s</title></rect>
+<rect x="394.0" y="178.2" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 8, 8.3 updates/s</title></rect>
+<rect x="438.0" y="183.4" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 9, 7.8 updates/s</title></rect>
+<rect x="482.0" y="179.9" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 10, 8.2 updates/s</title></rect>
+<polyline fill="none" stroke="#51E0D1" stroke-width="3" stroke-linejoin="round" points="90,118.6 134,118.6 178,118.6 222,118.6 266,118.6 310,118.6 354,118.6 398,118.6 442,118.6 486,118.6"/>
+<circle cx="90.0" cy="118.6" r="3.8" fill="#51E0D1"><title>Build 7, minute 1, 15.0 updates/s</title></circle>
+<circle cx="134.0" cy="118.6" r="3.8" fill="#51E0D1"><title>Build 7, minute 2, 15.0 updates/s</title></circle>
+<circle cx="178.0" cy="118.6" r="3.8" fill="#51E0D1"><title>Build 7, minute 3, 15.0 updates/s</title></circle>
+<circle cx="222.0" cy="118.6" r="3.8" fill="#51E0D1"><title>Build 7, minute 4, 15.0 updates/s</title></circle>
+<circle cx="266.0" cy="118.6" r="3.8" fill="#51E0D1"><title>Build 7, minute 5, 15.0 updates/s</title></circle>
+<circle cx="310.0" cy="118.6" r="3.8" fill="#51E0D1"><title>Build 7, minute 6, 15.0 updates/s</title></circle>
+<circle cx="354.0" cy="118.6" r="3.8" fill="#51E0D1"><title>Build 7, minute 7, 15.0 updates/s</title></circle>
+<circle cx="398.0" cy="118.6" r="3.8" fill="#51E0D1"><title>Build 7, minute 8, 15.0 updates/s</title></circle>
+<circle cx="442.0" cy="118.6" r="3.8" fill="#51E0D1"><title>Build 7, minute 9, 15.0 updates/s</title></circle>
+<circle cx="486.0" cy="118.6" r="3.8" fill="#51E0D1"><title>Build 7, minute 10, 15.0 updates/s</title></circle>
+<text x="550" y="90" font-size="18" fill="#F1F6F7" text-anchor="start" font-weight="600">Godot physical footprint in MiB</text>
+<path d="M603 262.0L1009 262.0" stroke="#3B505E" stroke-width="1"/>
+<text x="594" y="267.0" font-size="14" fill="#BCCCD5" text-anchor="end" font-weight="400">1,000</text>
+<path d="M603 231.4L1009 231.4" stroke="#3B505E" stroke-width="1"/>
+<text x="594" y="236.4" font-size="14" fill="#BCCCD5" text-anchor="end" font-weight="400">1,050</text>
+<path d="M603 200.8L1009 200.8" stroke="#3B505E" stroke-width="1"/>
+<text x="594" y="205.8" font-size="14" fill="#BCCCD5" text-anchor="end" font-weight="400">1,100</text>
+<path d="M603 170.2L1009 170.2" stroke="#3B505E" stroke-width="1"/>
+<text x="594" y="175.2" font-size="14" fill="#BCCCD5" text-anchor="end" font-weight="400">1,150</text>
+<path d="M603 139.6L1009 139.6" stroke="#3B505E" stroke-width="1"/>
+<text x="594" y="144.6" font-size="14" fill="#BCCCD5" text-anchor="end" font-weight="400">1,200</text>
+<path d="M603 109.0L1009 109.0" stroke="#3B505E" stroke-width="1"/>
+<text x="594" y="114.0" font-size="14" fill="#BCCCD5" text-anchor="end" font-weight="400">1,250</text>
+<text x="608" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">1</text>
+<text x="652" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">2</text>
+<text x="696" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">3</text>
+<text x="740" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">4</text>
+<text x="784" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">5</text>
+<text x="828" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">6</text>
+<text x="872" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">7</text>
+<text x="916" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">8</text>
+<text x="960" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">9</text>
+<text x="1004" y="286" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="400">10</text>
+<text x="806.0" y="315" font-size="14" fill="#BCCCD5" text-anchor="middle" font-weight="500">Minute after warmup</text>
+<polyline fill="none" stroke="#F3B86D" stroke-width="3" stroke-linejoin="round" points="608,230.4 652,198.5 696,186.9 740,176.8 784,159.3 828,141.3 872,141.3 916,141.3 960,141.3 1004,141.3" stroke-dasharray="7 5"/>
+<rect x="604.0" y="226.4" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 1, 1051.6 MiB</title></rect>
+<rect x="648.0" y="194.5" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 2, 1103.7 MiB</title></rect>
+<rect x="692.0" y="182.9" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 3, 1122.8 MiB</title></rect>
+<rect x="736.0" y="172.8" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 4, 1139.3 MiB</title></rect>
+<rect x="780.0" y="155.3" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 5, 1167.8 MiB</title></rect>
+<rect x="824.0" y="137.3" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 6, 1197.1 MiB</title></rect>
+<rect x="868.0" y="137.3" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 7, 1197.1 MiB</title></rect>
+<rect x="912.0" y="137.3" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 8, 1197.1 MiB</title></rect>
+<rect x="956.0" y="137.3" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 9, 1197.1 MiB</title></rect>
+<rect x="1000.0" y="137.3" height="8" width="8" stroke="#F3B86D" fill="#14242F" stroke-width="2"><title>Build 6, minute 10, 1197.1 MiB</title></rect>
+<polyline fill="none" stroke="#51E0D1" stroke-width="3" stroke-linejoin="round" points="608,230.9 652,202.8 696,189.0 740,179.2 784,161.5 828,145.5 872,142.5 916,142.5 960,142.5 1004,142.4"/>
+<circle cx="608.0" cy="230.9" r="3.8" fill="#51E0D1"><title>Build 7, minute 1, 1050.9 MiB</title></circle>
+<circle cx="652.0" cy="202.8" r="3.8" fill="#51E0D1"><title>Build 7, minute 2, 1096.8 MiB</title></circle>
+<circle cx="696.0" cy="189.0" r="3.8" fill="#51E0D1"><title>Build 7, minute 3, 1119.3 MiB</title></circle>
+<circle cx="740.0" cy="179.2" r="3.8" fill="#51E0D1"><title>Build 7, minute 4, 1135.3 MiB</title></circle>
+<circle cx="784.0" cy="161.5" r="3.8" fill="#51E0D1"><title>Build 7, minute 5, 1164.3 MiB</title></circle>
+<circle cx="828.0" cy="145.5" r="3.8" fill="#51E0D1"><title>Build 7, minute 6, 1190.4 MiB</title></circle>
+<circle cx="872.0" cy="142.5" r="3.8" fill="#51E0D1"><title>Build 7, minute 7, 1195.3 MiB</title></circle>
+<circle cx="916.0" cy="142.5" r="3.8" fill="#51E0D1"><title>Build 7, minute 8, 1195.3 MiB</title></circle>
+<circle cx="960.0" cy="142.5" r="3.8" fill="#51E0D1"><title>Build 7, minute 9, 1195.3 MiB</title></circle>
+<circle cx="1004.0" cy="142.4" r="3.8" fill="#51E0D1"><title>Build 7, minute 10, 1195.3 MiB</title></circle>
+</g></svg>

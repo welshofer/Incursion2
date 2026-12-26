@@ -48,6 +48,7 @@ struct TankArenaMatchRules: Codable, Equatable, Sendable {
     var timeLimitSeconds: Int
     var respawnDelaySeconds: Double
     var spawnInvulnerabilitySeconds: Double
+    var turretDefenseSeconds: Int? = nil
 
     static let v1 = TankArenaMatchRules(
         mode: .freeForAll,

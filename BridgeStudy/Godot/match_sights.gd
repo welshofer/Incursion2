@@ -28,6 +28,11 @@ func _draw() -> void:
     var alive: bool = tank.health>0 and tank.respawnTicksRemaining<=0
     var hint: String = game.hud.targeting_status.text
     var show_hint: bool = game.inspecting or game.artillery_aim or (game.show_aim and hint.begins_with("OUT OF RANGE"))
+    var hint_ink: Color = game.hud.targeting_status.modulate
+    if not show_hint and not game.firing_hint.is_empty():
+        hint=game.firing_hint
+        hint_ink=BRASS
+        show_hint=true
     var notice := Rect2()
     if alive and game.frame.get("winnerPlayerIndex")==null:
         if show_hint:
@@ -48,14 +53,18 @@ func _draw() -> void:
     _orders(tank)
     if game.hud.show_map: chart.small(self,game)
     _instruments(tank,alive)
+    if game.feedback.needs_draw:
+        RenderingServer.frame_post_draw.connect(_feedback_drawn,CONNECT_ONE_SHOT)
     if game.frame.get("winnerPlayerIndex")!=null:
-        _banner(("VICTORY" if int(game.frame.winnerPlayerIndex)==game.me else "DEFEAT")+"   ·   R  RESTART")
+        var winner := int(game.frame.winnerPlayerIndex)
+        var outcome := "DRAW" if winner==0 else ("VICTORY" if winner==game.me else "DEFEAT")
+        _banner(outcome+("   ·   R  SWITCH SIDES" if game.duel else ""))
     elif not alive:
         _banner("RETURNING    %.1f s" % (tank.respawnTicksRemaining/30.))
     elif notice.has_area():
         plate(notice.position.x,notice.position.y,notice.size.x,notice.size.y)
         if show_hint:
-            label(hint,Vector2(area.x*.5,area.y-132),15,game.hud.targeting_status.modulate,true,true)
+            label(hint,Vector2(area.x*.5,area.y-132),15,hint_ink,true,true)
         else:
             label(game.hud.effects_status.text,Vector2(41,area.y-126),14,CYAN,true)
 
@@ -100,11 +109,43 @@ func _turret_bottom(panel: Rect2, notice: Rect2) -> float:
             panel.position.y = plate_rect.position.y-5.-panel.size.y
     return panel.end.y
 
+func _clear_of_tanks(panel: Rect2, tile: float) -> bool:
+    # Use the visible models' interpolated positions. A remembered contact
+    # must never move a label or give away a tank behind the fog.
+    for tank in game.frame.tanks:
+        if tank.health<=0 or tank.respawnTicksRemaining>0: continue
+        var vehicle: Dictionary = game.field.vehicles.get(int(tank.playerIndex),{})
+        if vehicle.is_empty(): continue
+        var center: Vector2 = game.field.screen(vehicle.position,.5)/units
+        var radius := tile*1.3
+        var top := maxf(radius,tile*.65+40.)
+        if panel.intersects(Rect2(center.x-radius,center.y-top,2.*radius,top+radius)): return false
+    return true
+
+func _turret_panel(panel: Rect2, pos: Vector2, notice: Rect2) -> Rect2:
+    panel.position.y = _turret_bottom(panel,notice)-panel.size.y
+    var tile: float = area.x/game.field.span
+    if _clear_of_tanks(panel,tile): return panel
+    # At close quarters the usual label above the gun can obscure the
+    # player's barrel. Prefer below the ring, then either side of it.
+    var base: Vector2 = game.field.screen(pos-Vector2(32,32),0.)/units
+    var margin := tile*.91+5.
+    var y := base.y-tile*.4-panel.size.y*.5
+    for origin in [Vector2(panel.position.x,base.y+margin),
+            Vector2(base.x-margin-panel.size.x,y),Vector2(base.x+margin,y)]:
+        var option := Rect2(origin,panel.size)
+        if option.position.x<4. or option.end.x>area.x-4. or option.position.y<106. or option.end.y>area.y-6.: continue
+        if option.intersects(Rect2(area.x-228.,0.,228.,249.)): continue
+        if _turret_bottom(option,notice)==option.end.y and _clear_of_tanks(option,tile): return option
+    return panel
+
 func _tag(p: Vector2, height: float, text: String, color: Color, turret := false, notice := Rect2()) -> void:
     var at: Vector2 = game.field.screen(p-Vector2(32,32),height)/units
     var w := 18.+strong.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(13.*units)).x/units
     if at.x<w*.5 or at.x>area.x-w*.5 or at.y<26 or at.y>area.y-12: return
-    if turret: at.y = _turret_bottom(Rect2(at.x-w*.5,at.y-22,w,22),notice)
+    if turret:
+        var panel := _turret_panel(Rect2(at.x-w*.5,at.y-22,w,22),p,notice)
+        at = Vector2(panel.get_center().x,panel.end.y)
     box(at.x-w*.5,at.y-22,w,22,SHADE)
     label(text,at-Vector2(0,6),13,color,true,true)
 
@@ -131,6 +172,8 @@ func _gun_tag(pos: Vector2, gun: Dictionary, offer: bool, notice := Rect2()) -> 
     var team: Color = game.equipment.COLORS[owner]
     var hp := int(gun.health)
     var detail := ""
+    var detail_ink := PAPER
+    var progress := -1.
     var compact := title+"  %d"%hp
     if hp<=0:
         var ticks := int(gun.respawnTicksRemaining)
@@ -139,16 +182,37 @@ func _gun_tag(pos: Vector2, gun: Dictionary, offer: bool, notice := Rect2()) -> 
         compact = title+("  UP IN %.1fs"%remaining if ticks>0 else "  OFFLINE")
     elif offer and owner!=game.me:
         detail = "LAST HIT CAPTURES"
+    elif owner==game.me and gun.has("defense"):
+        var defense: Dictionary = gun.defense
+        var seconds := ceilf((defense.requiredTicks-defense.ticks)/3.)*.1
+        progress=clampf(float(defense.ticks)/maxf(1.,defense.requiredTicks),0.,1.)
+        match defense.status:
+            "away":
+                detail="HOLD WITHIN 5 TILES"
+                detail_ink=BRASS
+            "holding":
+                detail="DEFEND  %.1f s"%seconds
+                detail_ink=CYAN
+            "contested":
+                detail="CONTESTED  %.1f s"%seconds
+                detail_ink=RED
+            "secured":
+                detail="DEFENSE  +1"
+                detail_ink=CYAN
     var header := compact+" HP" if hp>0 else title
     var width := maxf(188.,46.+strong.get_string_size(header,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(14*units)).x/units)
+    if progress>=0.:
+        width=maxf(width,48.+strong.get_string_size(detail,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(13*units)).x/units)
     var height := 29. if detail.is_empty() else 47.
     var x := at.x-width*.5
     var y := at.y-height
     if x<0. or x+width>area.x or y<4.:
         _tag(pos,1.46,compact,team,true,notice)
         return
-    at.y = _turret_bottom(Rect2(x,y,width,height),notice)
-    y = at.y-height
+    var panel := _turret_panel(Rect2(x,y,width,height),pos,notice)
+    x = panel.position.x
+    y = panel.position.y
+    at.y = panel.end.y
     box(x,y,width,height,INK)
     box(x,y,3,height,team)
     # Low armored cupola and raised barrel, keyed to the ownership ring.
@@ -162,7 +226,10 @@ func _gun_tag(pos: Vector2, gun: Dictionary, offer: bool, notice := Rect2()) -> 
         box(x+9,at.y-5,(width-17)*fill,3,team)
     label(header,Vector2(x+39,y+19),14,team,true)
     if not detail.is_empty():
-        label(detail,Vector2(x+39,y+37),13,PAPER,true)
+        label(detail,Vector2(x+39,y+37),13,detail_ink,true)
+    if progress>=0.:
+        box(x+10,y+30,21,5,Color("32474f"))
+        if progress>0.: box(x+10,y+30,ceilf(21*progress),5,detail_ink)
 
 # Count the final positive fraction as a full second. Late stages
 # change the backplate, without pulsing or animating between snapshots.
@@ -284,6 +351,17 @@ func _hull_badge(x: float, y: float, kind: String, ink: Color) -> void:
     box(x+21.,y-10.-rise,5.,5.5,ink)
     box(x-8.,y-6.-rise,5.,2.,steel)
 
+func _feedback_drawn() -> void:
+    game.feedback.drawn(game.now(),game.benchmark)
+
+func _action_label(kind: String, title: String, x: float, y: float, width: float) -> void:
+    var result: String = game.feedback.latest.get(kind,{}).get("result","")
+    var ink := DIM
+    if result!="":
+        ink = CYAN if result=="accepted" else (BRASS if result in ["pending","reloading","cooling"] else RED)
+        box(x,y-14,width,19,Color(ink,.13))
+    _fit(game.feedback.label(kind,title),x,y,width,14,ink)
+
 func _armor_and_cannon(x: float, y: float, t: Dictionary, alive: bool) -> void:
     var hp := clampf(float(t.health)/t.maxHealth,0.,1.) if alive else 0.
     var ink := armor_ink(hp,chart.MARKS[game.me-1]) if alive else DIM
@@ -311,7 +389,7 @@ func _armor_and_cannon(x: float, y: float, t: Dictionary, alive: bool) -> void:
         Vector2(cx+5,y+23)*units, Vector2(cx+5,y+38)*units]),gun)
     box(cx-6,y+40,12.,3.,gun)
     box(cx-3,y+24,2.,12.,gun.lightened(.48))
-    label("CANNON",Vector2(x+235,y+35),14,DIM,true)
+    _action_label("fire","CANNON",x+232,y+35,71.)
     label(cannon_readout(ticks,alive),Vector2(x+341,y+36),18,gun,true,true)
     _rail(x+213,y+58,157.,reload_fill,gun)
 
@@ -385,11 +463,11 @@ func _utilities(x: float, y: float, t: Dictionary, alive: bool) -> void:
     for divider in [382.,521.]:
         box(x+divider,y+13,1,53,Color("62767b90"))
     _keycap(cap_text("ability"),x+394,y+12,39.)
-    _fit(ABILITIES[t.tankClass],x+438,y+28,77,14,DIM)
+    _action_label("ability",ABILITIES[t.tankClass],x+438,y+28,77.)
     _ability_symbol(x+409,y+54,t.tankClass,ink)
     _fit(ability,x+427,y+60,82,17,ink)
     _keycap(cap_text("mine"),x+532,y+12,39.)
-    _fit("MINES",x+574,y+28,66,14,DIM)
+    _action_label("mine","MINES",x+574,y+28,66.)
     box(x+533,y+53,21.,7.,mine_ink)
     box(x+536,y+49,15.,4.,mine_ink)
     box(x+541,y+45,5.,4.,mine_ink)

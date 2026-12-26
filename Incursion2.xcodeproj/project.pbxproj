@@ -59,6 +59,7 @@
 		52AD07F1B6CB8FB2E6D975F8 /* warrior_back_walk_3.png in Resources */ = {isa = PBXBuildFile; fileRef = F317D4574CC18BA571E026C4 /* warrior_back_walk_3.png */; };
 		537CE344C3E641E72780CADE /* TankArenaSimulation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52DB0890377101A23234DDFB /* TankArenaSimulation.swift */; };
 		552458B180039FE9F180F7F7 /* warrior_front_idle_0.png in Resources */ = {isa = PBXBuildFile; fileRef = C9E3D2BFF52BDAF0727947A9 /* warrior_front_idle_0.png */; };
+		5B334A71D5C988FF7D0AFF9A /* TankArenaActionDeliveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07E150F5F01BB1B401C4FBB1 /* TankArenaActionDeliveryTests.swift */; };
 		5DA16F6EAD9EAE88722C9AB4 /* warrior_front_walk_0.png in Resources */ = {isa = PBXBuildFile; fileRef = B551379A9BF3D209F960DE7C /* warrior_front_walk_0.png */; };
 		5F0A075F5C0839B36E59E8CB /* TankArenaHostStallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6BC9942F8FFAE7F437EF5E8 /* TankArenaHostStallTests.swift */; };
 		649DD3D54BA2C25D81E500EC /* TankArenaConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA158D358059BA20583AFC64 /* TankArenaConfig.swift */; };
@@ -70,6 +71,7 @@
 		6DF17ECE7309A3706D515C38 /* warrior_front_idle_1.png in Resources */ = {isa = PBXBuildFile; fileRef = EECFFC05A949E1E9161DC0B7 /* warrior_front_idle_1.png */; };
 		6E6EA4E90DA24C1829B928EB /* TankArenaTrackAnimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EAA40DFB78172B583E539BE /* TankArenaTrackAnimator.swift */; };
 		6F649D07E2406C56006820CD /* TankArenaBuildCapabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D276AD8F9E864C6610DEA04 /* TankArenaBuildCapabilityTests.swift */; };
+		711559BBDB5C3532F399CD85 /* TankArenaActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E034BBAAEF451A00CC07DE1 /* TankArenaActions.swift */; };
 		71481F18EC9F2A87E12DB12A /* TankArenaPathfinding.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAFBB40082959E8F1034F100 /* TankArenaPathfinding.swift */; };
 		7197956412B34B55F972D459 /* EditorCanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94B9701F93FCD62B16D934D6 /* EditorCanvasView.swift */; };
 		729DAF4F0B9FA76D645CCC41 /* TankArenaCombat.swift in Sources */ = {isa = PBXBuildFile; fileRef = F829379760A31DEB3C906FD5 /* TankArenaCombat.swift */; };
@@ -84,6 +86,7 @@
 		84259EC61856EC0A544D57BB /* TankArenaSnapshotInterpolation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAC9099219DBD18A32BE655F /* TankArenaSnapshotInterpolation.swift */; };
 		84ACB4CE7811567A203AB417 /* TankArenaNetworkLimits.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15A0FA108300FA633EE5130C /* TankArenaNetworkLimits.swift */; };
 		872F6B06931DC7BE8C0FCF3D /* TankArenaVehicleCollisionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 928D177ECD7376807A98D891 /* TankArenaVehicleCollisionTests.swift */; };
+		8763B935EC5339B54BA89157 /* TankArenaDefenseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23C240D6DEC8FA8D7CC246BB /* TankArenaDefenseTests.swift */; };
 		87746FCE6336B0E7EB731C18 /* TankArenaRuntimeSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = E359E4F13F4CA180D02EDD3D /* TankArenaRuntimeSettings.swift */; };
 		8ADBF5A256EAD12F88657181 /* warrior_front_walk_3.png in Resources */ = {isa = PBXBuildFile; fileRef = 0E0797E5192D009CA75DACCF /* warrior_front_walk_3.png */; };
 		8D5B36E2C958AFCB91CD9E5E /* GodotMatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00A2CD99145D767684F80AF8 /* GodotMatchTests.swift */; };
@@ -161,8 +164,10 @@
 		0300C9FA6D21954188903F7C /* TankArenaScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankArenaScene.swift; sourceTree = "<group>"; };
 		0625DA4C833C966FC6B8F640 /* warrior_back_attack_0.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = warrior_back_attack_0.png; sourceTree = "<group>"; };
 		07BDFA40159D96137CDE6DEC /* TankArenaIngressTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankArenaIngressTests.swift; sourceTree = "<group>"; };
+		07E150F5F01BB1B401C4FBB1 /* TankArenaActionDeliveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankArenaActionDeliveryTests.swift; sourceTree = "<group>"; };
 		0923593920C87234DE83F726 /* warrior_left_attack_3.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = warrior_left_attack_3.png; sourceTree = "<group>"; };
 		0C9A152151B66BDBE5E7583D /* warrior_right_walk_0.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = warrior_right_walk_0.png; sourceTree = "<group>"; };
+		0E034BBAAEF451A00CC07DE1 /* TankArenaActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankArenaActions.swift; sourceTree = "<group>"; };
 		0E0797E5192D009CA75DACCF /* warrior_front_walk_3.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = warrior_front_walk_3.png; sourceTree = "<group>"; };
 		0F1B3E954007B17DA0C9627C /* warrior_left_walk_3.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = warrior_left_walk_3.png; sourceTree = "<group>"; };
 		10D262DF1473C1F3827CCE5D /* TankArenaIngress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankArenaIngress.swift; sourceTree = "<group>"; };
@@ -178,6 +183,7 @@
 		21AC0A71471F5425B2F0541B /* EditorScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorScene.swift; sourceTree = "<group>"; };
 		2258D901947DC40A01A618BC /* TankArenaLobbyState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankArenaLobbyState.swift; sourceTree = "<group>"; };
 		237FD2F69BB62A1804372355 /* TankArenaTrainingProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankArenaTrainingProgress.swift; sourceTree = "<group>"; };
+		23C240D6DEC8FA8D7CC246BB /* TankArenaDefenseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankArenaDefenseTests.swift; sourceTree = "<group>"; };
 		25280218BFC20069A91697C3 /* TankArenaBattlefieldTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankArenaBattlefieldTests.swift; sourceTree = "<group>"; };
 		26CF99CC13940212F62A7E52 /* TankArenaMatchDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankArenaMatchDriver.swift; sourceTree = "<group>"; };
 		2AB4362175FEFEEBA38001FB /* TankArenaFogRegressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TankArenaFogRegressionTests.swift; sourceTree = "<group>"; };
@@ -348,6 +354,7 @@
 			children = (
 				519CAACE485ED21790B460A0 /* Crossing.swift */,
 				39609C1FEBB41EFB6963AB7A /* GameSimulation.swift */,
+				0E034BBAAEF451A00CC07DE1 /* TankArenaActions.swift */,
 				BBF5D5E0186DC0DBF0881A56 /* TankArenaArchetypes.swift */,
 				1A69DFBE9F1378CC575FA96C /* TankArenaBotAI.swift */,
 				F60B2BFAE427B2FCB8DADB2E /* TankArenaCanalMap.swift */,
@@ -439,6 +446,7 @@
 				00A2CD99145D767684F80AF8 /* GodotMatchTests.swift */,
 				9BDAC2B1D083A1201D64D9EB /* Incursion2PrototypeTests.swift */,
 				F1568E42545CCD2137980368 /* TankArenaAbilityTrainingTests.swift */,
+				07E150F5F01BB1B401C4FBB1 /* TankArenaActionDeliveryTests.swift */,
 				25280218BFC20069A91697C3 /* TankArenaBattlefieldTests.swift */,
 				3E3F27B362458F8A8362C7D3 /* TankArenaBattleLengthTests.swift */,
 				55C479DC30AFB8BAA485D86D /* TankArenaBenchmarkWorkloadTests.swift */,
@@ -448,6 +456,7 @@
 				4D276AD8F9E864C6610DEA04 /* TankArenaBuildCapabilityTests.swift */,
 				C997D854055D66D14509DE41 /* TankArenaClassPortraitTests.swift */,
 				9D0D1B93786CF4E39AF20FDD /* TankArenaControlPreferencesTests.swift */,
+				23C240D6DEC8FA8D7CC246BB /* TankArenaDefenseTests.swift */,
 				2AB4362175FEFEEBA38001FB /* TankArenaFogRegressionTests.swift */,
 				C6BC9942F8FFAE7F437EF5E8 /* TankArenaHostStallTests.swift */,
 				89A757FF37AD2E895C4E9AE8 /* TankArenaImpactMaterialTests.swift */,
@@ -729,6 +738,7 @@
 				67EC95FF7E69762717A88BE7 /* RTSMap.swift in Sources */,
 				DBDEA6DC66963B58BD5492CD /* RTSMapDocument.swift in Sources */,
 				759940FE4CE3F51DDE924784 /* RenderPalette.swift in Sources */,
+				711559BBDB5C3532F399CD85 /* TankArenaActions.swift in Sources */,
 				CED6572BA8CFC874981D7A85 /* TankArenaArchetypes.swift in Sources */,
 				3B3C45873AC42DC9AD4E4539 /* TankArenaArt.swift in Sources */,
 				9505D738684F81B504AC6028 /* TankArenaAudio.swift in Sources */,
@@ -782,6 +792,7 @@
 				8D5B36E2C958AFCB91CD9E5E /* GodotMatchTests.swift in Sources */,
 				F1930BD870FB2F8821039A5A /* Incursion2PrototypeTests.swift in Sources */,
 				AFBBC48BAD5B48FCEF3042F7 /* TankArenaAbilityTrainingTests.swift in Sources */,
+				5B334A71D5C988FF7D0AFF9A /* TankArenaActionDeliveryTests.swift in Sources */,
 				F0A95C9DAD058C5F2AF2D52B /* TankArenaBattleLengthTests.swift in Sources */,
 				4F8DD29BE575C8B3BDA66470 /* TankArenaBattlefieldTests.swift in Sources */,
 				96A9F58434BC8EC21F069430 /* TankArenaBenchmarkWorkloadTests.swift in Sources */,
@@ -791,6 +802,7 @@
 				6F649D07E2406C56006820CD /* TankArenaBuildCapabilityTests.swift in Sources */,
 				4BD424B2C579B5812B6490A8 /* TankArenaClassPortraitTests.swift in Sources */,
 				82AFF62711286AAD9EFEC98E /* TankArenaControlPreferencesTests.swift in Sources */,
+				8763B935EC5339B54BA89157 /* TankArenaDefenseTests.swift in Sources */,
 				ECACDF68FFBD990DEC25A2AB /* TankArenaFogRegressionTests.swift in Sources */,
 				5F0A075F5C0839B36E59E8CB /* TankArenaHostStallTests.swift in Sources */,
 				FBDE4558D20D1463EE645A13 /* TankArenaImpactMaterialTests.swift in Sources */,
@@ -871,7 +883,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = QGNJVQUKK7;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -940,7 +952,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = QGNJVQUKK7;
 				ENABLE_NS_ASSERTIONS = NO;
