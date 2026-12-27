@@ -84,7 +84,10 @@ final class TankArenaArmorTests: XCTestCase {
 
     func testSameBearingAtThreePointsAlongTheHull() throws {
         let hits = try [0.60, 0, -0.60].map { try shoot(range(aspect: .pi / 2, offset: $0)) }
-        XCTAssertEqual(hits.map(\.damage), [32, 32, 32])
+        XCTAssertEqual(hits.map(\.damage), [25, 32, 39])
+        XCTAssertEqual(hits.map(\.hitZone), [.front, .side, .rear])
+        let mirrored = try [0.60, 0, -0.60].map { try shoot(range(aspect: -.pi / 2, offset: $0)) }
+        XCTAssertEqual(mirrored.map(\.damage), [39, 32, 25])
     }
 
     func testUnassistedVanguardVolleysSaveTwoReloadsAtTheRear() throws {
@@ -103,6 +106,71 @@ final class TankArenaArmorTests: XCTestCase {
             XCTAssertEqual(sim.snapshot().tanks[0].kills, 1)
             XCTAssertEqual(ticks.count, count)
             XCTAssertTrue(zip(ticks, ticks.dropFirst()).allSatisfy { $1 - $0 == 225 })
+        }
+    }
+
+    func testGlancingHitsVaryContinuouslyThroughEveryLabelAndRespectConfiguredArmor() {
+        var physics = TankArenaPhysicsConfig.v1
+        physics.frontArmorMultiplier = 0.6
+        physics.sideArmorMultiplier = 0.9
+        physics.rearArmorMultiplier = 1.4
+        for angle in stride(from: -Double.pi, to: .pi, by: .pi / 11) {
+            let forward = TankArenaVector2(x: -sin(angle), y: cos(angle))
+            let across = TankArenaVector2(x: -forward.y, y: forward.x)
+            for j in -100...100 {
+                let ratio = Double(j) / 100
+                let expected = 0.9 + abs(ratio) * (ratio < 0 ? 0.5 : -0.3)
+                for sign in [-1.0, 1.0] {
+                    let offset = forward * ratio + across * (sign * sqrt(1 - ratio * ratio))
+                    let result = TankArenaCombat.armorHit(contact: origin + offset * physics.tankHitRadius,
+                        center: origin, bodyAngle: angle, physics: physics)
+                    XCTAssertEqual(result.multiplier, expected, accuracy: 0.000001)
+                    XCTAssertEqual(cos(result.bearing), ratio, accuracy: 0.000001)
+                }
+            }
+        }
+    }
+
+    func testReversingAndRotatingTargetUsesItsHullAtContactAfterBoostAndFalloff() throws {
+        let sim = try range(gap: 8, aspect: .pi / 2)
+        var state = sim.snapshot()
+        state.tanks[0].attackBoostTicksRemaining = 300
+        state.tanks[1].currentSpeed = -0.48
+        sim.restoreState(from: state)
+        var reverse = TankArenaInputState.idle
+        reverse.throttle = -1
+        reverse.hullTurn = 0.5
+        reverse.turretTurn = -1
+        sim.setInput(for: 2, input: reverse)
+        let event = try shoot(sim)
+        let result = sim.snapshot()
+        let target = result.tanks[1]
+        XCTAssertLessThan(target.currentSpeed, 0)
+        XCTAssertNotEqual(target.bodyAngle, state.tanks[1].bodyAngle)
+        let contact = try XCTUnwrap(result.impacts.first).position
+        let config = TankArenaMapSelection.riverValley.config
+        let boosted = Int(round(32 * config.pickupEffects.attackBoostMultiplier))
+        let base = TankArenaCombat.damageWithFalloff(baseDamage: boosted, distance: (contact - origin).length,
+            maxRange: 22, physics: config.physics)
+        let nose = TankArenaVector2(x: -sin(target.bodyAngle), y: cos(target.bodyAngle))
+        let ratio = (contact - target.position).dot(nose) / 0.68
+        XCTAssertEqual(event.damage, Int(round(Double(base) * (1 - 0.25 * ratio))))
+    }
+
+    func testGunProjectilesUseIdenticalContactAndRespectProtection() throws {
+        for protected in [false, true] {
+            let sim = try range(aspect: .pi / 2)
+            var state = sim.snapshot()
+            state.tanks[0].position.x -= 5
+            state.tanks[1].invulnerabilityTicksRemaining = protected ? 15 : 0
+            state.projectiles = [.init(id: 90, ownerPlayerIndex: 0, position: origin + .init(x: 0, y: -0.6),
+                velocity: .init(x: 4, y: 0), damage: 32, impactType: .bullet, lifeTicksRemaining: 10,
+                bouncesRemaining: 0)]
+            sim.restoreState(from: state)
+            sim.advanceTick()
+            let result = sim.snapshot()
+            XCTAssertEqual(result.tanks[1].health, state.tanks[1].health - (protected ? 0 : 39))
+            XCTAssertEqual(result.damageEvents.first?.hitZone, protected ? nil : .rear)
         }
     }
 }

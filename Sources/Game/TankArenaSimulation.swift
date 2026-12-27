@@ -1251,9 +1251,8 @@ final class TankArenaSimulation {
                         let baseDamage = TankArenaCombat.damageWithFalloff(
                             baseDamage: projectile.damage, distance: projectile.distanceTravelled ?? 0,
                             maxRange: maximumShellRangeTiles, physics: config.physics)
-                        let armor = TankArenaCombat.armorMultiplier(
-                            projectileAngle: atan2(projectile.velocity.y, projectile.velocity.x),
-                            targetBodyAngle: target.bodyAngle, physics: config.physics)
+                        let armor = TankArenaCombat.armorHit(contact: hit.position, center: target.position,
+                                                            bodyAngle: target.bodyAngle, physics: config.physics)
                         applyProjectileDamage(ownerPlayerIndex: projectile.ownerPlayerIndex,
                             targetPlayerIndex: playerIndex, targetTank: &target,
                             damage: max(1, Int(round(Double(baseDamage) * armor.multiplier))),
