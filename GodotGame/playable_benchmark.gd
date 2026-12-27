@@ -33,6 +33,7 @@ var process_end=0.
 var prepare_ms=0.
 var setup_end=0.
 var initial_setup={}
+var previous_pipelines=[]
 
 static func validate_config(value: Dictionary) -> String:
 	for key in ["width","height","span","duration"]:
@@ -203,6 +204,16 @@ func after_draw():
 		awaiting_map=""
 		next_switch=elapsed+3.
 	if elapsed>=float(config.warmup) and elapsed<float(config.warmup)+float(config.duration) and last_draw>0:
+		if config.get("resource_probe",false):
+			var pipelines=[Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW),
+				Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH),
+				Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE),
+				Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_CANVAS),
+				Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION)]
+			if previous_pipelines!=pipelines:
+				record({"event":"pipelines","draw":pipelines[0],"mesh":pipelines[1],"surface":pipelines[2],
+					"canvas":pipelines[3],"specialization":pipelines[4]})
+				previous_pipelines=pipelines
 		var viewport=game.get_viewport().get_viewport_rid()
 		var sample={"seconds":elapsed,"render_interval_ms":(time-last_draw)*1000,
 			"draw_to_process_ms":maxf(0.,(process_start-last_draw)*1000.),

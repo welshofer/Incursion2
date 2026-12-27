@@ -10,5 +10,9 @@ func _initialize():
 	assert(not benchmark.validate_config(bad).is_empty())
 	bad=config.duplicate();bad.width=1920.5
 	assert(not benchmark.validate_config(bad).is_empty())
+	bad=config.duplicate();bad.field_cache="unknown"
+	assert(not benchmark.validate_config(bad).is_empty())
+	bad=config.duplicate();bad.reduced=3
+	assert(not benchmark.validate_config(bad).is_empty())
 	print("Benchmark configuration checks passed")
 	quit()

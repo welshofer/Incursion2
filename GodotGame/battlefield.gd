@@ -614,7 +614,9 @@ func reset_round():
 
 func consume(message: Dictionary):
 	var serial=int(message.get("studyRound",0))
-	if serial<round_id or (serial==round_id and int(message.snapshot.tick)<int(frame.get("tick",-1))):return
+	# Only the local route picker numbers deployments. A normal match has no study serial.
+	if message.has("studyRound") and serial<round_id:return
+	if serial==round_id and int(message.snapshot.tick)<int(frame.get("tick",-1)):return
 	# A partial first frame must not tear down the previous deployment.
 	if frame.is_empty() or serial!=round_id:
 		if not message.has("terrain") or not message.has("fog"):return
@@ -880,7 +882,7 @@ func test_step():
 	var alignment=rad_to_deg(acos(clampf(forward.dot(Vector3(0.6,0,-0.8)),-1,1)))
 	var result={"turret_alignment_degrees":alignment,"tick":frame.tick,"moved_tiles":point(local.position).distance_to(point(test_first.position)),"hull_rotation":abs(angle_difference(test_first.bodyAngle,local.bodyAngle)),"shell_or_impact_seen":test_seen_shell,"mine_used":test_mine,"paused_tick_unchanged":test_pause_tick==test_resume_tick and test_first_resume_tick-test_pause_tick<=2,"resumed_ticks":int(frame.tick)-test_resume_tick,"cursor_error_pixels":error,"terrain_count":terrain.size(),"explored_tiles":mask.count(0)+mask.count(174),"renderer":RenderingServer.get_current_rendering_method(),"headless":(DisplayServer.get_name()=="headless")}
 	result.merge({"reload_bar_emptied":test_reload_empty,"reload_bar_partial":test_reload_partial,"reload_bar_ready_again":test_reload_ready,"reload_bar_max_error":test_reload_bar_error})
-	result.merge({"listener_distance_from_tank":audio_listener.global_position.distance_to(point(local.position,0.8)),"engine_idle_pitch":test_engine_idle_pitch,"engine_max_pitch":test_engine_max_pitch,"engine_stopped_pitch":fx.engine.pitch_scale,"audio_clips_loaded":fx.clips.size(),"stray_connection_rejected":test_stray_rejected,"heartbeat_pongs":heartbeat_pongs})
+	result.merge({"listener_distance_from_tank":audio_listener.global_position.distance_to(point(local.position,0.8)),"engine_idle_pitch":test_engine_idle_pitch,"engine_max_pitch":test_engine_max_pitch,"engine_stopped_pitch":fx.engine.pitch_scale,"audio_clips_loaded":fx.clips.keys().filter(func(cue):return fx.clips[cue] is AudioStream),"stray_connection_rejected":test_stray_rejected,"heartbeat_pongs":heartbeat_pongs})
 	fx.update_distant_engines([{"bearing":0,"intensity":0.25,"load":0.5}],audio_listener.global_position,1.0,true)
 	result["distant_engine_playing"]=fx.distant_engines[0].playing
 	result["distant_engine_direction_error"]=fx.distant_engines[0].global_position.distance_to(audio_listener.global_position+Vector3(3,0,0))

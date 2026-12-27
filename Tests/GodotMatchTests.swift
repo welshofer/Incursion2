@@ -118,7 +118,12 @@ final class GodotMatchTests: XCTestCase {
         let stoppedPitch = try XCTUnwrap(result["engine_stopped_pitch"] as? Double)
         XCTAssertGreaterThan(maxPitch, idlePitch + 0.02)
         XCTAssertLessThan(stoppedPitch, maxPitch - 0.02)
-        XCTAssertEqual(result["audio_clips_loaded"] as? Int, 9)
+        let loaded = try XCTUnwrap(result["audio_clips_loaded"] as? [String])
+        XCTAssertEqual(Set(loaded), [
+            "shot", "explosion", "pickup", "shot-light", "shot-medium", "shot-heavy",
+            "impact-stone", "impact-steel", "reload-ready", "breech", "shell-load",
+            "heavy-pressure", "blocked", "shield"
+        ])
         XCTAssertEqual(result["distant_engine_playing"] as? Bool, true)
         XCTAssertLessThan(try XCTUnwrap(result["distant_engine_direction_error"] as? Double), 0.001)
         XCTAssertEqual(result["engines_stopped_on_suspend"] as? Bool, true)
