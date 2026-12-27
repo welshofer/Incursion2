@@ -27,6 +27,12 @@ var awaiting_map=""
 var first_load=0.
 var configured_size:=Vector2i.ZERO
 var next_resource_sample=0.
+var process_start=0.
+var poll_end=0.
+var process_end=0.
+var prepare_ms=0.
+var setup_end=0.
+var initial_setup={}
 
 static func validate_config(value: Dictionary) -> String:
 	for key in ["width","height","span","duration"]:
@@ -37,6 +43,8 @@ static func validate_config(value: Dictionary) -> String:
 	if not value.get("fullscreen",false) is bool:return "Invalid fullscreen"
 	if value.get("workload","") not in ["normal","normal-effects","legacy-stress","four-tanks"]:return "Invalid workload"
 	if not value.get("control_probe",false) is bool:return "Invalid control probe"
+	if value.get("field_cache","routes") not in ["off","bridge","routes"]:return "Invalid field cache"
+	if not value.get("reduced",false) is bool:return "Invalid reduced effects option"
 	var cycles=value.get("map_cycles",0)
 	if not (cycles is int or cycles is float) or not is_finite(float(cycles)) or cycles<0 or cycles>100 or int(cycles)!=cycles:return "Invalid map cycles"
 	if cycles>0 and value.get("control_probe",false):return "Run map cycles and control probes separately"
@@ -61,7 +69,7 @@ func _init(owner, path: String):
 	if not config.fullscreen:game.get_window().size=configured_size
 	game.get_window().grab_focus()
 	game.span=float(config.span)
-	game.hud.reduced=false;game.hud.ui_scale=1.0;game.hud.show_map=true;game.hud.resize()
+	game.hud.reduced=config.get("reduced",false);game.hud.ui_scale=1.0;game.hud.show_map=true;game.hud.resize()
 	RenderingServer.viewport_set_measure_render_time(game.get_viewport().get_viewport_rid(),true)
 	RenderingServer.frame_post_draw.connect(after_draw)
 
@@ -136,6 +144,7 @@ func step():
 	if finished or game.frame.is_empty():return
 	if start==0:
 		start=game.now()
+		initial_setup=game.field.setup_ms.duplicate()
 		last_tick_time=start
 		next_switch=float(config.warmup)+3.
 		var marker=FileAccess.open(output+".started",FileAccess.WRITE)
@@ -187,12 +196,19 @@ func after_draw():
 	if first_load==0.:first_load=elapsed
 	if not awaiting_map.is_empty() and not game.pending and game.region==awaiting_map:
 		switches+=1
-		record({"event":"loaded","map":game.region,"index":switches,"ms":(elapsed-switch_start)*1000.})
+		var event={"event":"loaded","map":game.region,"index":switches,"ms":(elapsed-switch_start)*1000.,
+			"asset_ms":prepare_ms,"setup_to_draw_ms":maxf(0.,(time-setup_end)*1000.)}
+		event.merge(game.field.setup_ms)
+		record(event)
 		awaiting_map=""
 		next_switch=elapsed+3.
 	if elapsed>=float(config.warmup) and elapsed<float(config.warmup)+float(config.duration) and last_draw>0:
 		var viewport=game.get_viewport().get_viewport_rid()
 		var sample={"seconds":elapsed,"render_interval_ms":(time-last_draw)*1000,
+			"draw_to_process_ms":maxf(0.,(process_start-last_draw)*1000.),
+			"poll_ms":maxf(0.,(poll_end-process_start)*1000.),
+			"update_ms":maxf(0.,(process_end-poll_end)*1000.),
+			"submit_ms":maxf(0.,(time-process_end)*1000.),
 			"gpu_ms":RenderingServer.viewport_get_measured_render_time_gpu(viewport),
 			"render_cpu_ms":RenderingServer.viewport_get_measured_render_time_cpu(viewport)+RenderingServer.get_frame_setup_time_cpu(),
 			"draw_calls":RenderingServer.viewport_get_render_info(viewport,RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)}
@@ -214,7 +230,7 @@ func finish():
 		"effects_per_second":0 if config.workload=="normal" else config.effects_per_second,
 		"native_simulation_tanks":4,"headless":DisplayServer.get_name()=="headless",
 		"sample_count":count,"events_dropped":events_dropped,"map_switches":switches,
-		"first_draw_ms":first_load*1000.,"energy_joules":null,"verified_presentation_ms":null,
+		"first_draw_ms":first_load*1000.,"initial_setup":initial_setup,"energy_joules":null,"verified_presentation_ms":null,
 		"presentation_measurement":"Requires an independent display trace. See run_playable.py."}
 	capture.store_string("],"+JSON.stringify(result).trim_prefix("{"))
 	capture.close()

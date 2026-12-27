@@ -16,6 +16,8 @@ p.add_argument('--display-offset',type=int,default=0,help='Start this window N s
 p.add_argument('--control-probe',action='store_true',help='Exercise normal sampling and tap callbacks')
 p.add_argument('--resource-probe',action='store_true',help='Include Godot resource counters once per second')
 p.add_argument('--map-cycles',type=int,default=0,help='Switch away from and back to River Valley N times')
+p.add_argument('--field-cache',choices=['off','bridge','routes'],help='Compare cold, prepared bridge and prepared route geometry')
+p.add_argument('--reduced',action='store_true',help='Use the low-effects accessibility option')
 args=p.parse_args()
 if args.trace and args.display_trace:
     p.error('Choose one Instruments capture')
@@ -48,6 +50,8 @@ app=bundle/'Contents/MacOS/Incursion2'
 config=dict(width=args.width,height=args.height,fullscreen=args.fullscreen,span=args.span,warmup=args.warmup,duration=args.duration,workload=args.workload,battleLength=args.battle_length,effects_per_second=args.effects_per_second)
 config.update(control_probe=args.control_probe,map_cycles=args.map_cycles)
 if args.resource_probe:config.update(resource_probe=True)
+if args.field_cache:config.update(field_cache=args.field_cache)
+if args.reduced:config.update(reduced=True)
 (out/'frames.json.config.json').write_text(json.dumps(config))
 command=[str(app),'--playable-benchmark',str(out/'frames.json')]
 home=(out/'home').resolve()

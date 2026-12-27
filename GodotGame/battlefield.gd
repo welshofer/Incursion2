@@ -275,6 +275,7 @@ func advance_recoil(model: Dictionary, delta: float):
 	model.recoil.position.z=stroke*(age/0.045 if age<0.045 else (1.0+phase)*exp(-phase)) if age<0.65 else 0.0
 
 func _process(delta):
+	if benchmark!=null:benchmark.process_start=now()
 	if test_stray!=null:
 		test_stray.poll()
 		if test_stray.get_status()==StreamPeerTCP.STATUS_CONNECTED and not test_stray_sent:
@@ -282,6 +283,7 @@ func _process(delta):
 		if test_stray_sent and test_stray.get_status()!=StreamPeerTCP.STATUS_CONNECTED:
 			test_stray_rejected=true;test_stray=null;open_native_socket()
 	network_poll()
+	if benchmark!=null:benchmark.poll_end=now()
 	sights.queue_redraw()
 	if benchmark!=null:benchmark.step()
 	if get_window().mode!=Window.MODE_MINIMIZED:restore_window_mode=get_window().mode
@@ -343,6 +345,7 @@ func _process(delta):
 	if benchmark==null or benchmark.controls_live():
 		var periodic=input_due(delta)
 		if periodic or not feedback.queue.is_empty():send_input(aim,periodic)
+	if benchmark!=null:benchmark.process_end=now()
 
 func input_due(delta: float) -> bool:
 	input_elapsed+=delta
@@ -491,8 +494,10 @@ func redeploy(code: String, lane: int, hull: String, combat: bool):
 	# snapshot will instantiate it on a subsequent frame. Threaded requests
 	# had long stalls on the bridge kit. Release the temporary pack on use.
 	if peer.get_status()==StreamPeerTCP.STATUS_CONNECTED:
+		var prepare_start=Time.get_ticks_usec()
 		var path: String=field.next_field_asset(code)
 		if not path.is_empty():prepared_field=load(path) as PackedScene
+		if benchmark!=null:benchmark.prepare_ms=(Time.get_ticks_usec()-prepare_start)*.001
 	send({"type":"crossing","lessonAction":request})
 
 func extra_controls(event: InputEventKey) -> bool:
@@ -660,8 +665,12 @@ func consume(message: Dictionary):
 		mask=next_mask
 		field.set_mask(mask)
 	if first:
-		field.load_field(region,terrain,prepared_field)
+		var reuse="off"
+		if solo and not variant.is_empty():
+			reuse=benchmark.config.get("field_cache","routes") if benchmark!=null else "routes"
+		field.load_field(region,terrain,prepared_field,reuse)
 		prepared_field=null
+		if benchmark!=null:benchmark.setup_end=now()
 	if message.has("terrain"):field.update_terrain(terrain)
 	if message.has("terrain"):sights.chart.refresh(self)
 	elif fog_changed:sights.chart.remember(mask)
