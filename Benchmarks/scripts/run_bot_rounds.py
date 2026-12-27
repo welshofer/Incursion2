@@ -12,6 +12,8 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 MAPS = {"river_valley": "River Valley", "canyon_pass": "Canyon Pass"}
+DEFAULT_SLOTS = (3, 2)  # Scout, Juggernaut. Two Vanguards take the remaining slots.
+ROTATIONS = tuple(itertools.permutations(range(1, 5), 2))
 TOOLS = ("shots", "mines", "smokeScreen", "radarPing", "artilleryStrike",
          "health", "shield", "speed", "ammo", "attackBoost", "nuke")
 
@@ -60,7 +62,35 @@ def summary(games):
                 defenses=total("defenses"), contests=sum(g["contests"] > 0 for g in games), tools=dict(tools))
 
 
-def write_rounds(games, path):
+def class_results(games):
+    """Count each Vanguard separately and verify the slot assignment for every start."""
+    assignments = collections.defaultdict(collections.Counter)
+    report = {name: {"entries": 0, "wins_by_slot": [0] * 4, "kills": 0, "deaths": 0,
+                     "neutral_gun_deaths": 0, "damage_dealt": 0, "live_ticks": 0, "contact_ticks": 0}
+              for name in ("Scout", "Vanguard", "Juggernaut")}
+    for g in games:
+        scout, heavy = g["scoutSlot"], g["juggernautSlot"]
+        assignments[g["field"], g["seed"], g["swapped"]][scout, heavy] += 1
+        for i, slot in enumerate(g["bySlot"]):
+            role = "Scout" if i + 1 == scout else "Juggernaut" if i + 1 == heavy else "Vanguard"
+            r = report[role]
+            r["entries"] += 1
+            r["wins_by_slot"][i] += int(g["winner"] == i + 1)
+            r["kills"] += g["kills"][i]
+            r["deaths"] += slot.get("deaths", 0)
+            r["neutral_gun_deaths"] += slot.get("neutralDeaths", 0)
+            r["damage_dealt"] += slot.get("damage", 0)
+            r["live_ticks"] += g["live"][i]
+            r["contact_ticks"] += g["contact"][i]
+    expected = collections.Counter(ROTATIONS)
+    if not assignments or any(counts != expected for counts in assignments.values()):
+        raise ValueError("Each map, seed and side must have every slot pairing exactly once")
+    for r in report.values():
+        r["wins"] = sum(r["wins_by_slot"])
+    return report
+
+
+def write_rounds(games, path, *, rotations=False):
     """Keep exact counts so comparisons can be recomputed without private logs."""
     with path.open("w", newline="") as output:
         writer = csv.writer(output, lineterminator="\n")
@@ -69,14 +99,15 @@ def write_rounds(games, path):
                          "captures", "defenses", "contested_gun_ticks", "quiet_bot_ticks",
                          "contact_ticks", "live_ticks", "longest_stalled_s", "longest_standoff_ticks",
                          "first_sight_tick_1", "first_sight_tick_2", "first_sight_tick_3",
-                         "first_sight_tick_4", *TOOLS])
+                         "first_sight_tick_4", *TOOLS] + (["scout_slot", "juggernaut_slot"] if rotations else []))
         for g in games:
+            slots = [g["scoutSlot"], g["juggernautSlot"]] if rotations else []
             writer.writerow([MAPS[g["field"]], "swapped" if g["swapped"] else "original",
                              g["seed"], g["ticks"], g["winner"], *g["kills"], g["deaths"],
                              g["neutralDeaths"], g["captures"], g["defenses"], g["contests"],
                              sum(g["quiet"]), sum(g["contact"]), sum(g["live"]),
                              max(g["stalledSeconds"]), max(g["standoffTicks"]), *g["firstSight"],
-                             *(g["tools"].get(tool, 0) for tool in TOOLS)])
+                             *(g["tools"].get(tool, 0) for tool in TOOLS), *slots])
 
 
 def path_summary(games):
@@ -119,6 +150,8 @@ def main():
     ap.add_argument("out", type=Path, help="directory for compiled probe, per-second paths and results")
     ap.add_argument("--source", type=Path, default=ROOT, help="checkout containing the simulation under test")
     ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--rotate-classes", action="store_true",
+                    help="Repeat each start for the 12 possible Scout and Juggernaut slot pairs")
     ap.add_argument("--check-build7", action="store_true")
     ap.add_argument("--max-quiet", type=float)
     ap.add_argument("--max-standoff", type=float, help="seconds with a visible rival, no fire, movement or HP change")
@@ -128,18 +161,22 @@ def main():
     compile_probe(args.source.resolve(), out)
 
     def measure(case):
-        field, swap, seed = case
-        result = subprocess.check_output([out / "probe", field, str(seed), str(swap)])
-        (out / f"{field}-{swap}-{seed}.json").write_bytes(result)
+        field, swap, seed, (scout, heavy) = case
+        result = subprocess.check_output([out / "probe", field, str(seed), str(swap), str(scout), str(heavy)])
+        suffix = f"-{scout}-{heavy}" if args.rotate_classes else ""
+        (out / f"{field}-{swap}-{seed}{suffix}.json").write_bytes(result)
         return json.loads(result)
 
-    scenarios = itertools.product(MAPS, range(2), range(1, 13))
+    slots = ROTATIONS if args.rotate_classes else [DEFAULT_SLOTS]
+    scenarios = itertools.product(MAPS, range(2), range(1, 13), slots)
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
         games = list(pool.map(measure, scenarios))
     if args.check_build7:
-        check_reference(games)
-    write_rounds(games, out / "rounds.csv")
+        check_reference([g for g in games if (g["scoutSlot"], g["juggernautSlot"]) == DEFAULT_SLOTS])
+    write_rounds(games, out / "rounds.csv", rotations=args.rotate_classes)
     report = {"all": summary(games), "paths": path_summary(games)}
+    if args.rotate_classes:
+        report["by_class"] = class_results(games)
     for field, swap in itertools.product(MAPS, (False, True)):
         label = field + ("_swapped" if swap else "_original")
         report[label] = summary([g for g in games if g["field"] == field and g["swapped"] == swap])

@@ -3,10 +3,28 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from run_bot_rounds import path_summary, summary, write_rounds
+from run_bot_rounds import ROTATIONS, class_results, path_summary, summary, write_rounds
 
 
 class BotRoundTests(unittest.TestCase):
+    def test_rotated_classes_count_both_vanguards_and_require_each_pair_once(self):
+        games = [dict(field="canyon_pass", seed=1, swapped=False, scoutSlot=scout, juggernautSlot=heavy,
+                      winner=1, kills=[1, 2, 3, 4], live=[600] * 4, contact=[90, 0, 70, 20],
+                      bySlot=[{}, {"damage": 11}, {}, {"deaths": 1, "neutralDeaths": 1}])
+                 for scout, heavy in ROTATIONS]
+        report = class_results(games)
+        self.assertEqual(report["Vanguard"]["entries"], 24)
+        self.assertEqual(report["Vanguard"]["wins_by_slot"], [6, 0, 0, 0])
+        for name in ("Scout", "Juggernaut"):
+            self.assertEqual(report[name]["entries"], 12)
+            self.assertEqual(report[name]["wins"], 3)
+            self.assertEqual(report[name]["kills"], 30)
+            self.assertEqual(report[name]["neutral_gun_deaths"], 3)
+            self.assertEqual(report[name]["damage_dealt"], 33)
+        for bad in [games[:-1], games[:-1] + games[:1], games + games[-1:]]:
+            with self.assertRaisesRegex(ValueError, "slot pairing"):
+                class_results(bad)
+
     def test_path_windows_exclude_contact_and_deaths_even_without_drive_intent(self):
         trace = [[[i % 10, 0, 1, 0, 0], [0, i, 1, 0, 0],
                   [0, 0, int(i != 50), 0, 1], [0, 0, 1, int(i == 60), 1]]

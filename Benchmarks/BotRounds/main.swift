@@ -24,6 +24,8 @@ struct Round: Encodable {
     let field: String
     let seed: UInt64
     let swapped: Bool
+    let scoutSlot: Int
+    let juggernautSlot: Int
     var ticks = 0, winner = 0, deaths = 0, neutralDeaths = 0, captures = 0, contests = 0, defenses = 0
     var kills = [Int]()
     var firstSight = Array(repeating: -1, count: 4)
@@ -38,16 +40,23 @@ struct Round: Encodable {
 }
 
 let args = CommandLine.arguments
-guard args.count == 4, let map = TankArenaMapSelection(rawValue: args[1]), !map.isTraining,
-      let seed = UInt64(args[2]), ["0", "1"].contains(args[3]) else { fatalError("Expected map seed swap") }
+guard args.count == 4 || args.count == 6, let map = TankArenaMapSelection(rawValue: args[1]), !map.isTraining,
+      let seed = UInt64(args[2]), ["0", "1"].contains(args[3]),
+      let scout = Int(args.count == 6 ? args[4] : "3"), let juggernaut = Int(args.count == 6 ? args[5] : "2"),
+      (1...4).contains(scout), (1...4).contains(juggernaut), scout != juggernaut else {
+    fatalError("Expected map seed swap [scout_slot juggernaut_slot]")
+}
 let simAbility = map.config.classTuning.mapValues { $0.abilityType.rawValue }
 let swapped = args[3] == "1"
+var roster: [Int: TankClass] = [1: .medium, 2: .medium, 3: .medium, 4: .medium]
+roster[scout] = .light
+roster[juggernaut] = .heavy
 let sim = try TankArenaSimulation(config: map.config, humanPlayerCount: 1, arenaWidthTiles: 64,
     arenaHeightTiles: 64, randomSeed: seed, humanPlayerIndices: [1],
-    classSelections: [1: .medium, 2: .heavy, 3: .light, 4: .medium],
+    classSelections: roster,
     battlefield: try map.makeMap(swapApproaches: swapped))
 sim.convertPlayerToBot(1)
-var result = Round(field: map.rawValue, seed: seed, swapped: swapped)
+var result = Round(field: map.rawValue, seed: seed, swapped: swapped, scoutSlot: scout, juggernautSlot: juggernaut)
 var quiet = Array(repeating: QuietInterval(), count: 4)
 var previous = sim.snapshot()
 var anchors = previous.tanks.map(\.position)
