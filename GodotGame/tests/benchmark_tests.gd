@@ -14,5 +14,11 @@ func _initialize():
 	assert(not benchmark.validate_config(bad).is_empty())
 	bad=config.duplicate();bad.reduced=3
 	assert(not benchmark.validate_config(bad).is_empty())
+	bad=config.duplicate();bad.complete_round=true
+	assert(not benchmark.validate_config(bad).is_empty())
+	bad.warmup=0
+	assert(benchmark.validate_config(bad).is_empty())
+	bad.map_cycles=4
+	assert(not benchmark.validate_config(bad).is_empty())
 	print("Benchmark configuration checks passed")
 	quit()

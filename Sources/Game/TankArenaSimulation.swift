@@ -165,7 +165,8 @@ final class TankArenaSimulation {
         classSelections: [Int: TankClass]? = nil,
         usesCanalArena: Bool = false,
         battlefield: TankArenaMapGenerator.GeneratedMap? = nil,
-        trainingMode: Bool = false
+        trainingMode: Bool = false,
+        centerApproachBot: Int? = nil
     ) throws {
         try config.validate()
         guard (1 ... 4).contains(humanPlayerCount) else {
@@ -200,7 +201,7 @@ final class TankArenaSimulation {
         // or aiming generator. No enemy location is involved in routing.
         let humans = self.humanPlayerIndicesSet
         let botSeats = (1...config.rules.maxPlayers).filter { !humans.contains($0) }
-        middlePatrol = botSeats.isEmpty ? 2 : botSeats[Int(randomSeed % UInt64(botSeats.count))]
+        middlePatrol = centerApproachBot ?? (botSeats.isEmpty ? 2 : botSeats[Int(randomSeed % UInt64(botSeats.count))])
 
         initializeTerrain()
         initializePlayersAndTanks(classSelections: classSelections)

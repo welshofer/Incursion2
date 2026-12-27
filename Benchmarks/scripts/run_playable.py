@@ -18,7 +18,10 @@ p.add_argument('--resource-probe',action='store_true',help='Include Godot resour
 p.add_argument('--map-cycles',type=int,default=0,help='Switch away from and back to River Valley N times')
 p.add_argument('--field-cache',choices=['off','bridge','routes'],help='Compare cold, prepared bridge and prepared route geometry')
 p.add_argument('--reduced',action='store_true',help='Use the low-effects accessibility option')
+p.add_argument('--complete-round',action='store_true',help='Run from deployment to the terminal snapshot, duration is a timeout')
 args=p.parse_args()
+if args.complete_round and (args.warmup or args.map_cycles or args.control_probe):
+    p.error('A complete round requires --warmup 0 and no control or switch probes')
 if args.trace and args.display_trace:
     p.error('Choose one Instruments capture')
 if ((args.display_seconds or args.display_offset) and (not args.display_trace or args.display_seconds<1
@@ -52,6 +55,7 @@ config.update(control_probe=args.control_probe,map_cycles=args.map_cycles)
 if args.resource_probe:config.update(resource_probe=True)
 if args.field_cache:config.update(field_cache=args.field_cache)
 if args.reduced:config.update(reduced=True)
+if args.complete_round:config.update(complete_round=True)
 (out/'frames.json.config.json').write_text(json.dumps(config))
 command=[str(app),'--playable-benchmark',str(out/'frames.json')]
 home=(out/'home').resolve()
@@ -92,6 +96,10 @@ try:
     frames=json.loads((out/'frames.json').read_text())
     if frames.get('error') or frames['headless'] or frames['viewport_px'] != [args.width,args.height] or frames['camera_width_tiles']!=args.span or frames['fullscreen']!=args.fullscreen:
         raise RuntimeError('Invalid benchmark: '+str(frames.get('error') or 'rendering mode, viewport, fullscreen or camera changed'))
+    if args.complete_round:
+        if frames.get('winner') is None:
+            raise RuntimeError('Full round did not receive a terminal result')
+        args.duration=frames['sample_seconds']
     selected=[row for row in rows if row['scene_elapsed_s'] is not None and args.warmup<row['scene_elapsed_s']<args.warmup+args.duration and 'godot_cpu' in row]
     summary=summarize_frames(frames)
     if args.display_trace:

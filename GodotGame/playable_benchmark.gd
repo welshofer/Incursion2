@@ -46,9 +46,12 @@ static func validate_config(value: Dictionary) -> String:
 	if not value.get("control_probe",false) is bool:return "Invalid control probe"
 	if value.get("field_cache","routes") not in ["off","bridge","routes"]:return "Invalid field cache"
 	if not value.get("reduced",false) is bool:return "Invalid reduced effects option"
+	if not value.get("complete_round",false) is bool:return "Invalid round option"
 	var cycles=value.get("map_cycles",0)
 	if not (cycles is int or cycles is float) or not is_finite(float(cycles)) or cycles<0 or cycles>100 or int(cycles)!=cycles:return "Invalid map cycles"
 	if cycles>0 and value.get("control_probe",false):return "Run map cycles and control probes separately"
+	if value.get("complete_round",false) and (cycles>0 or value.get("control_probe",false) or value.warmup!=0):
+		return "Complete rounds start at deployment without a separate probe"
 	return ""
 
 func _init(owner, path: String):
@@ -158,6 +161,9 @@ func step():
 		failure="Actual drawable size differs from requested pixels (window clamp or display mismatch)";finish();return
 	if int(game.frame.get("tick",-1))!=last_tick:
 		last_tick=int(game.frame.get("tick",-1));last_tick_time=game.now()
+	if config.get("complete_round",false) and game.frame.get("winnerPlayerIndex")!=null:
+		finish()
+		return
 	if game.now()-last_tick_time>3:
 		failure="Simulation stopped advancing; long-match sample is incomplete";finish();return
 	game.focused=true;game.paused=false;game.span=float(config.span)
@@ -184,6 +190,7 @@ func step():
 		game.fx.shot(at);game.fx.blast(at,true)
 	if t>=float(config.warmup)+float(config.duration):
 		if switches!=2*int(config.map_cycles):failure="Insufficient time to complete map cycles"
+		if config.get("complete_round",false):failure="No terminal snapshot within round budget"
 		finish()
 
 func after_draw():
@@ -247,6 +254,9 @@ func finish():
 		"sample_count":count,"events_dropped":events_dropped,"map_switches":switches,
 		"first_draw_ms":first_load*1000.,"initial_setup":initial_setup,"energy_joules":null,"verified_presentation_ms":null,
 		"presentation_measurement":"Requires an independent display trace. See run_playable.py."}
+	if config.get("complete_round",false):
+		result.sample_seconds=game.now()-start
+		result.winner=game.frame.get("winnerPlayerIndex")
 	capture.store_string("],"+JSON.stringify(result).trim_prefix("{"))
 	capture.close()
 	if DirAccess.rename_absolute(output+".partial",output)!=OK:push_error("Could not publish benchmark file")
