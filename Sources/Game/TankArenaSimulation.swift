@@ -678,7 +678,8 @@ final class TankArenaSimulation {
                 let delta = tank.position - pillbox.position
                 let distSq = delta.lengthSquared
                 guard distSq <= rangeSquared, distSq < nearestDistSq else { continue }
-                guard hasLineOfSight(from: pillbox.position, to: tank.position, allowTargetWall: false) else { continue }
+                guard hasLineOfSight(from: pillbox.position, to: tank.position, allowTargetWall: false),
+                      !obscuredBySmoke(from: pillbox.position, to: tank.position) else { continue }
 
                 nearestDistSq = distSq
                 nearestTarget = tank
@@ -760,7 +761,7 @@ final class TankArenaSimulation {
                     arenaWidth: arenaWidth,
                     arenaHeight: arenaHeight,
                     tick: tickValue,
-                    visionRange: visionRangeTiles,
+                    visionRange: .infinity, // canObserve enforces ordinary sight and owner-only radar
                     config: config,
                     hasLineOfSight: { [self] from, to in
                         self.canObserve(from: from, to: to, playerIndex: playerIndex)
@@ -770,6 +771,7 @@ final class TankArenaSimulation {
                     },
                     rng: &randomState
                 )
+                if input.move == .zero && memory.escape == nil { memory.drivingAnchor = nil }
                 botMemories[playerIndex] = memory
                 inputsByPlayerIndex[playerIndex] = input
             } else {
@@ -778,7 +780,7 @@ final class TankArenaSimulation {
                 let visibleEnemies = TankArenaBotAI.findVisibleEnemies(
                     botTank: botTank,
                     allTanks: tanksByPlayerIndex,
-                    visionRange: visionRangeTiles,
+                    visionRange: .infinity, // canObserve enforces ordinary sight and owner-only radar
                     hasLineOfSight: { [self] from, to in
                         self.canObserve(from: from, to: to, playerIndex: playerIndex)
                     }
@@ -807,7 +809,7 @@ final class TankArenaSimulation {
         if let path = TankArenaPathfinder.findPath(
             from: from, to: to,
             terrain: terrain, width: arenaWidth, height: arenaHeight,
-            currentTick: tickValue, hullRadius: radius
+            currentTick: tickValue, hullRadius: radius, expansionBudget: 3072
         ) {
             pathCache[key] = path
             return path
@@ -877,10 +879,12 @@ final class TankArenaSimulation {
             if !isHuman {
                 // Bots request a destination heading, then drive the same weighted hull as a human.
                 if input.move.lengthSquared > 0.001 {
-                    let headingError = normalizedAngle(angleFromDirection(input.move) - tank.bodyAngle)
+                    let gear = input.throttle < 0 ? -1.0 : 1.0
+                    let headingError = normalizedAngle(angleFromDirection(input.move * gear) - tank.bodyAngle)
                     let turnStep = tuning.turnRateDegreesPerSecond * (.pi / 180) * dt
                     input.hullTurn = min(1, max(-1, headingError / turnStep))
-                    input.throttle = abs(headingError) < 1.1 ? max(0.2, cos(headingError)) : 0
+                    let speedLimit = input.throttle == 0 ? 1 : abs(input.throttle)
+                    input.throttle = abs(headingError) < 1.1 ? gear * min(speedLimit, max(0.2, cos(headingError))) : 0
                 } else {
                     input.hullTurn = 0
                     input.throttle = 0
@@ -950,7 +954,7 @@ final class TankArenaSimulation {
 
             if input.abilityActivated || taps?.ability != nil, tank.abilityCooldownTicksRemaining <= 0 {
                 // The heavy's preview key alone must never authorize a strike.
-                // Bots still use their existing forward target when appropriate.
+                // Bots submit the same bounded ground position as human players.
                 if taps?.ability == nil || tuning.abilityType != .artilleryStrike || taps?.ability?.target != nil {
                     activateAbility(for: &tank, tuning: tuning, groundTarget: taps?.ability?.target ?? input.abilityTarget)
                 }
@@ -1522,7 +1526,11 @@ final class TankArenaSimulation {
         }
         if radarReveals { return true }
         guard (target - source).lengthSquared <= visionRangeTiles * visionRangeTiles else { return false }
-        return hasLineOfSight(from: source, to: target) && !smokeClouds.contains {
+        return hasLineOfSight(from: source, to: target) && !obscuredBySmoke(from: source, to: target)
+    }
+
+    private func obscuredBySmoke(from source: TankArenaVector2, to target: TankArenaVector2) -> Bool {
+        smokeClouds.contains {
             linePassesThroughCircle(from: source, to: target, center: $0.position, radius: $0.radiusTiles)
         }
     }

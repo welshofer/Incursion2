@@ -32,7 +32,8 @@ enum TankArenaPathfinder {
     static func findPath(
         from: TankArenaVector2, to: TankArenaVector2,
         terrain: [TankArenaTileType], width: Int, height: Int,
-        currentTick: Int, hullRadius: Double = 0.46
+        currentTick: Int, hullRadius: Double = 0.46,
+        expansionBudget: Int = maxSearchExpansions
     ) -> TankArenaPath? {
         guard from.x.isFinite, from.y.isFinite, to.x.isFinite, to.y.isFinite,
               hullRadius.isFinite, hullRadius > 0, width > 0, height > 0,
@@ -79,6 +80,20 @@ enum TankArenaPathfinder {
         var cameFrom = Array(repeating: -1, count: totalNodeCount)
         var closed = Array(repeating: false, count: totalNodeCount)
 
+        // Interior nodes sit exactly at tile centers. For the sub-tile hulls used
+        // here a step clears iff both centers clear, plus the two shared faces on
+        // a diagonal. Test each center once. Arbitrary endpoints still use the
+        // swept-circle test, as do all smoothing shortcuts.
+        var clearance = Array(repeating: Int8(0), count: totalNodeCount)
+        func clearCenter(_ index: Int) -> Bool {
+            if clearance[index] == 0 {
+                let point = position(index)
+                clearance[index] = hasHullClearance(from: point, to: point, radius: hullRadius,
+                    terrain: terrain, width: width, height: height) ? 1 : -1
+            }
+            return clearance[index] == 1
+        }
+
         gCost[startIdx] = 0
 
         var heap = BinaryMinHeap()
@@ -87,7 +102,7 @@ enum TankArenaPathfinder {
 
         while let current = heap.extractMin() {
             expansionCount += 1
-            guard expansionCount <= Self.maxSearchExpansions else { return nil }
+            guard expansionCount <= min(expansionBudget, Self.maxSearchExpansions) else { return nil }
 
             let cIdx = current.node
             if cIdx == endIdx {
@@ -118,14 +133,19 @@ enum TankArenaPathfinder {
                 let tile = terrain[nIdx]
                 guard tile.isPassable else { continue }
 
-                guard hasHullClearance(from: position(cIdx), to: position(nIdx), radius: hullRadius,
-                                       terrain: terrain, width: width, height: height) else { continue }
-
                 let terrainCost = Float(tile.pathfindingCost)
                 let moveCost = baseCost * terrainCost
                 let tentativeG = gCost[cIdx] + moveCost
 
                 if tentativeG < gCost[nIdx] {
+                    if cIdx == startIdx || nIdx == endIdx || hullRadius >= 1 {
+                        guard hasHullClearance(from: position(cIdx), to: position(nIdx), radius: hullRadius,
+                                               terrain: terrain, width: width, height: height) else { continue }
+                    } else {
+                        guard clearCenter(nIdx) else { continue }
+                        if dx != 0 && dy != 0 &&
+                            (!terrain[cy * width + nx].isPassable || !terrain[ny * width + cx].isPassable) { continue }
+                    }
                     gCost[nIdx] = tentativeG
                     cameFrom[nIdx] = cIdx
                     let h = heuristic(nx, ny, endCol, endRow)
@@ -175,10 +195,11 @@ enum TankArenaPathfinder {
         var anchor = 0
         while anchor < points.count - 1 {
             var farthest: Int?
-            for probe in (anchor + 1)..<points.count {
+            for probe in stride(from: points.count - 1, through: anchor + 1, by: -1) {
                 if hasHullClearance(from: points[anchor], to: points[probe], radius: hullRadius,
                                     terrain: terrain, width: width, height: height) {
                     farthest = probe
+                    break
                 }
             }
             guard let farthest else { return [] }
