@@ -218,7 +218,9 @@ extension TankArenaActionDeliveryTests {
                     if dropNextReply { dropNextReply = false; continue }
                 }
                 let decision = snapshot.actionReceipts?.last?.tick == current
-                if !interrupted && (decision || current.isMultiple(of: 2)) && !downstream.drop(loss) {
+                let delivery = host.publication(for: 2)
+                if decision || current.isMultiple(of: 2) { XCTAssertNotNil(delivery, description) }
+                if !interrupted && delivery != nil && !downstream.drop(loss) {
                     let due = ms + max(0, rtt / 2 + (current * 7) % 17 - 8)
                     let packet = try transmit(snapshot, type: .dynamicState)
                     returning[due, default: []].append(packet)

@@ -113,7 +113,10 @@ final class TankArenaSimulation {
     // mine blast in fog) only becomes new information when the tile is seen.
     private var knownTerrain: [Int: [TankArenaTileType]] = [:]
     private var unseenChanges: [Int: Set<Int>] = [:]
-    private var revealedChanges: [Int: [TankArenaTileChange]] = [:]
+    // A dynamic packet can overtake the reliable reveal. Repeat visible
+    // changes through the next full-state interval without exposing the tile
+    // to players who have yet to see it.
+    private var revealedChanges: [Int: [(tick: Int, change: TankArenaTileChange)]] = [:]
 
     private var botMemories: [Int: TankArenaBotMemory] = [:]
     private var lastKnownEnemyPositions: [Int: [Int: (position: TankArenaVector2, bodyAngle: Double, tick: Int)]] = [:]
@@ -215,8 +218,12 @@ final class TankArenaSimulation {
         return tank.deaths
     }
 
-    func resolvedRemoteAction(excluding local: Int) -> Bool {
-        actionInboxes.contains { $0.key != local && $0.value.lastDecisionTick == tickValue }
+    func resolvedAction(for player: Int) -> Bool {
+        actionInboxes[player]?.lastDecisionTick == tickValue
+    }
+
+    func revealedTerrain(for player: Int) -> Bool {
+        revealedChanges[player]?.last?.tick == tickValue
     }
 
     func submit(_ action: TankArenaAction, for playerIndex: Int) {
@@ -387,7 +394,7 @@ final class TankArenaSimulation {
             smokeClouds: view.smokeClouds, radarPings: view.radarPings, artilleryStrikes: view.artilleryStrikes,
             pillboxes: view.pillboxes, reloadProgressByPlayerIndex: view.reloadProgressByPlayerIndex,
             visibleTileIndices: view.visibleTileIndicesByPlayer[playerIndex] ?? [],
-            terrainChanges: revealedChanges[playerIndex] ?? [], scores: view.scores,
+            terrainChanges: revealedChanges[playerIndex]?.map(\.change) ?? [], scores: view.scores,
             audibleEngines: view.audibleEngines, actionReceipts: view.actionReceipts, combatCues: view.combatCues
         )
     }
@@ -524,8 +531,10 @@ final class TankArenaSimulation {
         // exact positions: movement within one tile can change a circle or smoke ray.
         let smoke = smokeClouds.map { VisibilityCircle(position: $0.position, radius: $0.radiusTiles) }
         var changed = false
-        revealedChanges.removeAll(keepingCapacity: true)
         for playerIndex in 1 ... config.rules.maxPlayers {
+            if let first = revealedChanges[playerIndex]?.first, tickValue - first.tick >= 30 {
+                revealedChanges[playerIndex]?.removeAll { tickValue - $0.tick >= 30 }
+            }
             if knownTerrain[playerIndex] == nil { knownTerrain[playerIndex] = terrain }
             let tank = tanksByPlayerIndex[playerIndex]
             let inputs = VisibilityInputs(
@@ -546,7 +555,8 @@ final class TankArenaSimulation {
                 if let pending = unseenChanges[playerIndex], !pending.isEmpty {
                     for tile in pending.intersection(visible).sorted() {
                         knownTerrain[playerIndex]?[tile] = terrain[tile]
-                        revealedChanges[playerIndex, default: []].append(.init(tileIndex: tile, tileType: terrain[tile]))
+                        let change = TankArenaTileChange(tileIndex: tile, tileType: terrain[tile])
+                        revealedChanges[playerIndex, default: []].append((tickValue, change))
                         unseenChanges[playerIndex]?.remove(tile)
                         pathCache.removeAll(keepingCapacity: true)
                         botMemories[playerIndex]?.currentPath = nil
@@ -2111,6 +2121,7 @@ final class TankArenaSimulation {
         self.winnerPlayerIndex = snapshot.winnerPlayerIndex
         self.terrain = snapshot.terrain
         knownTerrain.removeAll(keepingCapacity: true)
+        revealedChanges.removeAll(keepingCapacity: true)
         unseenChanges.removeAll(keepingCapacity: true)
         terrainChangesByTileIndexThisTick.removeAll(keepingCapacity: true)
         for player in botMemories.keys { botMemories[player]?.currentPath = nil }

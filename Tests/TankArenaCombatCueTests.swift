@@ -152,6 +152,57 @@ final class TankArenaCombatCueTests: XCTestCase {
         XCTAssertFalse(sim.playerSnapshot(forPlayerIndex: 1).terrain[tile].stopsShells)
         XCTAssertEqual(sim.playerSnapshot(forPlayerIndex: 3).terrain[tile], .barricade)
         XCTAssertTrue(sim.dynamicSnapshot(forPlayerIndex: 3).terrainChanges.isEmpty)
+        XCTAssertEqual(TankArenaPublication(for: 1, in: sim), .full)
+        XCTAssertNil(TankArenaPublication(for: 3, in: sim))
+        sim.advanceTick()
+        // A newer unreliable snapshot can arrive before the reliable reveal.
+        XCTAssertEqual(TankArenaPublication(for: 1, in: sim), .dynamic)
+        XCTAssertEqual(TankArenaPublication(for: 3, in: sim), .dynamic)
+        XCTAssertEqual(sim.dynamicSnapshot(forPlayerIndex: 1).terrainChanges.map(\.tileIndex), [tile])
+        XCTAssertTrue(sim.dynamicSnapshot(forPlayerIndex: 3).terrainChanges.isEmpty)
+        for _ in 0..<28 { sim.advanceTick() }
+        XCTAssertEqual(TankArenaPublication(for: 1, in: sim), .full)
+        XCTAssertEqual(TankArenaPublication(for: 3, in: sim), .full)
+        sim.advanceTick()
+        XCTAssertTrue(sim.dynamicSnapshot(forPlayerIndex: 1).terrainChanges.isEmpty)
+        XCTAssertNil(TankArenaPublication(for: 1, in: sim))
+    }
+
+    func testOnlyTheActorGetsAnExtraPacketForAPrivatePress() throws {
+        let sim = try arena(shells: 0)
+        sim.submit(.init(id: 1, kind: .mine, observedTick: 0, life: 0), for: 3)
+        sim.advanceTick()
+        XCTAssertEqual(sim.playerSnapshot(forPlayerIndex: 3).actionReceipts?.first?.result, .accepted)
+        XCTAssertEqual(TankArenaPublication(for: 3, in: sim), .dynamic)
+        for observer in [1, 2, 4] {
+            XCTAssertNil(TankArenaPublication(for: observer, in: sim))
+            XCTAssertTrue(sim.playerSnapshot(forPlayerIndex: observer).mines.isEmpty)
+        }
+    }
+
+    func testPeerIDsDoNotCountTheHostsUnseenActionsAndSurviveBriefOcclusion() throws {
+        let sim = try arena(shells: 0)
+        var first = sim.playerSnapshot(forPlayerIndex: 1)
+        let pos = first.tanks[0].position
+        first.mines = [.init(id: 58, ownerPlayerIndex: 1, position: pos, armTicksRemaining: 0,
+                             lifeTicksRemaining: 15)]
+        first.impacts = [.init(id: 58, type: .cannon, position: pos, lifeTicksRemaining: 6)]
+        var peer = TankArenaPeerIDs()
+        peer.assign(to: &first)
+        XCTAssertEqual(first.impacts.map(\.id), [1])
+        XCTAssertEqual(first.mines.map(\.id), [2])
+        var missing = sim.dynamicSnapshot(forPlayerIndex: 1)
+        missing.tick = 2
+        peer.assign(to: &missing)
+        XCTAssertEqual(peer.count, 2)
+        var again = sim.dynamicSnapshot(forPlayerIndex: 1)
+        again.tick = 4
+        again.impacts = [58, 87].map { .init(id: $0, type: .cannon, position: pos, lifeTicksRemaining: 2) }
+        peer.assign(to: &again)
+        XCTAssertEqual(again.impacts.map(\.id), [1, 3])
+        missing.tick = 16
+        peer.assign(to: &missing)
+        XCTAssertEqual(peer.count, 0)
     }
 
     func testValidationDropsMalformedDuplicateFutureAndStaleMetadata() throws {
