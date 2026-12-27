@@ -132,6 +132,17 @@ func _health(other: Dictionary, id: int) -> void:
     for i in range(1,5):
         box(left+roundf(width*i/5.)/units,xy.y,maxf(1.,1./units),4.,Color("0b18218c"))
 
+func _cover_stop(_origin: Vector2, _distance: float) -> Vector2:
+    return Vector2.INF
+
+func _blocked_mark(at: Vector2) -> void:
+    var r := 8. * units
+    var outline := PackedVector2Array([at+Vector2.UP*r,at+Vector2.RIGHT*r,at+Vector2.DOWN*r,at+Vector2.LEFT*r,at+Vector2.UP*r])
+    draw_colored_polygon(outline.slice(0,4),SHADE)
+    draw_polyline(outline,SHADE,5.*units,true)
+    draw_polyline(outline,RED,2.3*units,true)
+    draw_line(at+Vector2.LEFT*r*.47,at+Vector2.RIGHT*r*.47,RED,2.2*units,true)
+
 func _bearing(t: Dictionary) -> void:
     var field = game.field
     var v: Dictionary = field.vehicles[game.me]
@@ -150,18 +161,22 @@ func _bearing(t: Dictionary) -> void:
     if not game.show_aim:
         if game.traversing() if field.match_mode else (game.held.has(KEY_Q) or game.held.has(KEY_E)):
             var start: Vector2 = field.screen(at+bearing*(v.length+.23),height)
-            var end: Vector2 = field.screen(at+bearing*5.8,height)
+            var stop := _cover_stop(at,5.8)
+            var end: Vector2 = field.screen(stop if stop.is_finite() else at+bearing*5.8,height)
             draw_dashed_line(start,end,SHADE,3.2*units,7.*units)
             draw_dashed_line(start,end,BRASS,1.45*units,7.*units)
-            draw_circle(end,4.0*units,BRASS)
+            if stop.is_finite(): _blocked_mark(end)
+            else: draw_circle(end,4.0*units,BRASS)
         return
     var goal: Vector2 = game.requested()
     var distance := at.distance_to(goal)
     var barrel: Vector2 = bearing
-    var aim: Vector2 = field.screen(at+barrel*distance,height)
+    var cover := _cover_stop(at,distance)
+    var blocked := cover.is_finite()
+    var aim: Vector2 = field.screen(cover if blocked else at+barrel*distance,height)
     var mouse: Vector2 = game.cursor
     var armed: bool = t.reloadTicksRemaining <= 0
-    var locked: bool = aim.distance_to(mouse)<10.*units and armed
+    var locked: bool = not blocked and aim.distance_to(mouse)<10.*units and armed
     # A local visual lead can reach the requested line before the host does.
     if locked and field.match_mode:
         var confirmed: Vector2 = field.screen(at+game.forward(t.turretAngle)*distance,height)
@@ -169,11 +184,14 @@ func _bearing(t: Dictionary) -> void:
     var ring := BRASS if armed else Color("dbc39f")
     _mouse_marks(mouse,armed,locked)
     var muzzle: Vector2 = field.screen(at+barrel*(v.length+.18),height)
-    if distance>v.length+.54:
+    if (at.distance_to(cover) if blocked else distance)>v.length+.54:
         draw_dashed_line(muzzle,aim,SHADE,2.9*units,7.*units)
         draw_dashed_line(muzzle,aim,Color(ring,.72),1.35*units,7.*units)
-    draw_circle(aim,5.2*units,SHADE)
-    draw_circle(aim,3.25*units,ring)
+    if blocked:
+        _blocked_mark(aim)
+    else:
+        draw_circle(aim,5.2*units,SHADE)
+        draw_circle(aim,3.25*units,ring)
     if not armed:
         _reload_sweep(mouse,game.snapshot.reloadProgressByPlayerIndex.get(str(game.me),0.))
 

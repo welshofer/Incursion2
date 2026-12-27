@@ -108,18 +108,26 @@ func observe(id: int, position: Vector3, angle: float, cell: String):
 		batch.visible_instance_count=mini(cursor,TRACK_CAPACITY)
 	tracks.show()
 	if cell in ["groundA","groundB","groundC","mud","forest"]:
-		var slot:=dust_cursor%dust.size()
-		dust_cursor+=1
-		var p=dust[slot]
-		p.position=position+Vector3(0,0.13,0)
-		# Movement follows advance. A reused emitter must use its new cell
-		# before the first frame of this burst, even when the old cell was hidden.
-		dust_cells[slot]=int(clampf(-position.z,0,63))*64+int(clampf(position.x,0,63))
-		if has_dust_mask:
-			p.visible=dust_mask.size()==4096 and dust_mask[dust_cells[slot]]==0
-		var profile:=damp_dust if cell=="mud" else dry_dust
-		if p.process_material!=profile:p.process_material=profile
-		p.restart();p.emitting=true
+		_emit_dust(position,cell)
+
+func report(position: Vector3, angle: float, cell: String) -> void:
+	if reduced or cell in ["bridge","water"]:return
+	var side := Basis(Vector3.UP,angle).x * .72
+	_emit_dust(position+side,cell)
+	_emit_dust(position-side,cell)
+
+func _emit_dust(position: Vector3, cell: String) -> void:
+	var slot:=dust_cursor%dust.size()
+	dust_cursor+=1
+	var p=dust[slot]
+	p.position=position+Vector3(0,0.13,0)
+	# Recycled emitter visibility must match its new cell on the first frame.
+	dust_cells[slot]=int(clampf(-position.z,0,63))*64+int(clampf(position.x,0,63))
+	if has_dust_mask:
+		p.visible=dust_mask.size()==4096 and dust_mask[dust_cells[slot]]==0
+	var profile:=damp_dust if cell=="mud" else dry_dust
+	if p.process_material!=profile:p.process_material=profile
+	p.restart();p.emitting=true
 
 func advance(delta: float, fog: PackedByteArray, low_effects: bool):
 	reduced=low_effects

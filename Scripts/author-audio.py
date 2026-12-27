@@ -43,4 +43,32 @@ track=np.zeros_like(t)
 for at in np.arange(0,8,1/12):
     q=np.maximum(t-at,0);track+=(t>=at)*np.exp(-q/.009)*(np.sin(2*np.pi*980*q)+.4*np.sin(2*np.pi*1750*q))*.25
 save('tracks-loop',track,True)
+
+# Short mechanical transients. Separate seed keeps the existing sound set
+# bit-for-bit reproducible when adding a new effect.
+rng = np.random.default_rng(88172)
+
+
+def mechanism(name, duration, clicks, scrape=0.0):
+    t = np.arange(round(sr * duration)) / sr
+    noise = rng.normal(0, 1, len(t))
+    grind = lowpass(noise, 2900) - lowpass(noise, 750)
+    signal = grind * np.sin(np.pi * t / duration) ** 4 * scrape
+    for offset, pitch, decay, strength in clicks:
+        q = np.maximum(0, t - offset)
+        contact = (lowpass(noise, 5200) * 0.76 + np.sin(2 * np.pi * pitch * q) * 0.35
+                   + np.sin(2 * np.pi * pitch * 2.87 * q) * 0.14)
+        signal += (t >= offset) * contact * np.exp(-q / decay) * strength
+    save(name, signal)
+
+
+mechanism('breech', .41, [(0, 138, .049, 1), (.074, 257, .022, .63), (.156, 119, .054, .69)], .13)
+mechanism('shell-load', .65, [(0, 480, .037, .46), (.26, 194, .028, .52), (.374, 98, .064, 1.02)], .35)
+mechanism('blocked', .35, [(0, 162, .034, 1.05), (.073, 375, .038, .86)], .09)
+t = np.arange(round(.47 * sr)) / sr
+ring = np.sin(2 * np.pi * (1360 * t - 540 * t * t)) * np.exp(-13 * t)
+save('shield', .37 * ring + lowpass(rng.normal(0, 1, len(t)), 1600) * np.exp(-17 * t))
+t = np.arange(round(1.18 * sr)) / sr
+tail = lowpass(rng.normal(0, 1, len(t)), 290) * np.exp(-t / .29)
+save('heavy-pressure', tail * 1.55 + .54 * np.sin(2 * np.pi * (44 * t + 1 - np.exp(-t * 14))) * np.exp(-t * 6))
 (out/'PROVENANCE.md').write_text('Original audio synthesized by Scripts/author-audio.py using deterministic noise, filtered pressure transients, metallic resonances and phase-continuous engine harmonics. No third-party recordings. 44.1 kHz mono PCM16. Engine and tracks are 8-second loops; effects fade to zero and peak below full scale.\n')

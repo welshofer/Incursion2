@@ -50,6 +50,7 @@ func _draw() -> void:
             chart.bearing(self,game)
             if not game.artillery_aim:
                 _bearing(tank)
+            _combat_marks()
     _orders(tank)
     if game.hud.show_map: chart.small(self,game)
     _instruments(tank,alive)
@@ -67,6 +68,44 @@ func _draw() -> void:
             label(hint,Vector2(area.x*.5,area.y-132),15,hint_ink,true,true)
         else:
             label(game.hud.effects_status.text,Vector2(41,area.y-126),14,CYAN,true)
+
+func _cover_stop(origin: Vector2, distance: float) -> Vector2:
+    var stop: Vector2 = game.visible_cover
+    return stop if stop.is_finite() and origin.distance_to(stop) <= distance else Vector2.INF
+
+# Project each incoming arc from the local hull. Outgoing feedback stays by
+# our own tank so it cannot act as a tracker after the rival breaks sight.
+func _combat_marks() -> void:
+    var marks = game.combat
+    if marks.incoming.is_empty() and marks.outgoing.is_empty(): return
+    var vehicle: Dictionary = game.field.vehicles[game.me]
+    var at: Vector2 = vehicle.position
+    var center: Vector2 = game.field.screen(at,.72)/units
+    for mark in marks.incoming:
+        if mark.kind!="hit": continue
+        var arc := PackedVector2Array()
+        for i in 13:
+            var angle := float(vehicle.hull_angle)+float(mark.bearing)+(i-6)*.082
+            arc.append(game.field.screen(at+game.forward(angle)*1.56,.24))
+        draw_polyline(arc,SHADE,7.*units,true)
+        draw_polyline(arc,RED,3.5*units,true)
+    if not marks.incoming.is_empty():
+        var latest: Dictionary = marks.incoming.back()
+        var text := str(latest.zone)+" HIT" if latest.kind=="hit" else ("SHIELD" if latest.kind=="shield" else "BLAST")
+        _hit_label(text,center+Vector2(0,73),CYAN if latest.kind=="shield" else RED)
+    if not marks.outgoing.is_empty():
+        var outgoing: Dictionary = marks.outgoing
+        var text := str(outgoing.zone)+" ARMOR" if outgoing.kind=="strike" else str(outgoing.kind).to_upper()
+        var ink := BRASS if outgoing.kind=="strike" else (RED if outgoing.kind=="blocked" else CYAN)
+        _hit_label(text,center-Vector2(0,83),ink)
+
+func _hit_label(text: String, at: Vector2, ink: Color) -> void:
+    var w := maxf(82.,float(text.length())*9.+25.)
+    at.x = clampf(at.x,w*.5+8.,area.x-w*.5-8.)
+    at.y = clampf(at.y,24.,area.y-120.)
+    plate(at.x-w*.5,at.y-16.,w,26.)
+    box(at.x-w*.5,at.y-9.,3.,17.,ink)
+    label(text,at+Vector2(0.,3.),14,ink,true,true)
 
 # The outer corners follow the requested point. The separate central dot
 # remains a projection of the current barrel heading, even during reload.
@@ -265,6 +304,7 @@ func _score_line(x: float, y: float, width: float, kills: int, goal: int, ink: C
 func _orders(tank: Dictionary) -> void:
     var site: Dictionary = game.field.sites[game.region]
     if game.hud.training_active:
+        _training_mark()
         var next: String = game.hud.training_guide.text.get_slice("\n",0)
         plate(27.,25.,522.,94.)
         label("TRAINING GROUND",Vector2(44,55),18,BRASS,true)
@@ -354,6 +394,19 @@ func _hull_badge(x: float, y: float, kind: String, ink: Color) -> void:
 func _feedback_drawn() -> void:
     game.feedback.drawn(game.now(),game.benchmark)
 
+func _training_mark() -> void:
+    var step: String = game.hud.training_step
+    if step not in ["front","rear","blocked"]: return
+    var target := Vector2(6.5-32.,32.5-32.)
+    if step!="blocked":
+        var id := 4 if step=="front" else 3
+        if not game.by_model.has(id) or game.by_model[id].health<=0: return
+        target = game.field.vehicles[id].position
+    elif game.mask[32*64+6]!=0: return
+    var p: Vector2 = game.field.screen(target,.3)
+    draw_arc(p,29.*units,0.,TAU,36,BRASS,2.*units,true)
+    _hit_label("COVER" if step=="blocked" else step.to_upper(),p/units+Vector2(0.,49.),BRASS)
+
 func _action_label(kind: String, title: String, x: float, y: float, width: float) -> void:
     var result: String = game.feedback.latest.get(kind,{}).get("result","")
     var ink := DIM
@@ -392,6 +445,9 @@ func _armor_and_cannon(x: float, y: float, t: Dictionary, alive: bool) -> void:
     _action_label("fire","CANNON",x+232,y+35,71.)
     label(cannon_readout(ticks,alive),Vector2(x+341,y+36),18,gun,true,true)
     _rail(x+213,y+58,157.,reload_fill,gun)
+    if ticks>0 and alive:
+        for stop in [.08,.66]:
+            box(x+213.+157.*stop-1.,y+56.,2.,9.,PAPER if reload_fill>=stop else DIM)
 
 # Short display names only. The binding editor retains the full system titles.
 const KEY_LABELS = {

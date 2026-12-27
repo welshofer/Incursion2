@@ -152,6 +152,29 @@ final class TankArenaBotTacticsTests: XCTestCase {
         XCTAssertFalse(drops())
     }
 
+    func testLastRepairIsRememberedOutOfSightAndRetiredOnAnEmptyPad() throws {
+        var tank = try arena(.medium).snapshot().tanks[0]
+        let repair = TankArenaPickupState(id: 4, type: .health, position: .init(x: 24, y: 30.5),
+                                          isActive: true, respawnTicksRemaining: 0)
+        var memory = TankArenaBotMemory(), rng: UInt64 = 16
+        func choose(at tick: Int, padVisible: Bool, items: [TankArenaPickupState]) -> TankArenaInputState {
+            TankArenaBotAI.computeBotInput(botTank: tank, memory: &memory, allTanks: [1: tank], pickups: items,
+                terrain: plain, arenaWidth: 64, arenaHeight: 64, tick: tick, visionRange: 10, config: config,
+                hasLineOfSight: { _, _ in padVisible }, findPath: { a,b in
+                    TankArenaPathfinder.findPath(from: a, to: b, terrain: self.plain, width: 64, height: 64,
+                                                currentTick: tick, hullRadius: 0.78)
+                }, rng: &rng)
+        }
+        _ = choose(at: 0, padVisible: true, items: [repair])
+        XCTAssertEqual(memory.repair?.id, 4)
+        tank.health = 22
+        XCTAssertLessThan(choose(at: 16, padVisible: false, items: []).move.x, 0)
+        XCTAssertEqual(memory.state, .collectPickup)
+        _ = choose(at: 20, padVisible: true, items: [])
+        XCTAssertNil(memory.repair)
+        XCTAssertEqual(memory.state, .patrol)
+    }
+
     func testUnseenMineAndHiddenMotionOrHealthCannotChangeDecisions() throws {
         let clear = try arena(.light), concealed = try arena(.light)
         for sim in [clear, concealed] {

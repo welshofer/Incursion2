@@ -606,7 +606,9 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
             reloadProgressByPlayerIndex: sanitizeReloadProgress(snapshot.reloadProgressByPlayerIndex),
             scores: sanitizeScores(snapshot.scores),
             audibleEngines: sanitizeEngineSounds(snapshot.audibleEngines),
-            actionReceipts: TankArenaActionReceipt.validated(snapshot.actionReceipts, through: snapshot.tick)
+            actionReceipts: TankArenaActionReceipt.validated(snapshot.actionReceipts, through: snapshot.tick),
+            combatCues: TankArenaCombatCue.validated(snapshot.combatCues, through: snapshot.tick,
+                for: snapshot.tanks.first { $0.playerIndex == localPlayerIndex })
         )
     }
 
@@ -633,7 +635,9 @@ final class TankArenaNetworkSession: NSObject, GKMatchDelegate {
             terrainChanges: sanitizeTerrainChanges(snapshot.terrainChanges, maxTileIndex: Self.maxVisibleTileIndexCount),
             scores: sanitizeScores(snapshot.scores),
             audibleEngines: sanitizeEngineSounds(snapshot.audibleEngines),
-            actionReceipts: TankArenaActionReceipt.validated(snapshot.actionReceipts, through: snapshot.tick)
+            actionReceipts: TankArenaActionReceipt.validated(snapshot.actionReceipts, through: snapshot.tick),
+            combatCues: TankArenaCombatCue.validated(snapshot.combatCues, through: snapshot.tick,
+                for: snapshot.tanks.first { $0.playerIndex == localPlayerIndex })
         )
     }
 

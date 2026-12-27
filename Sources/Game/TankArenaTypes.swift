@@ -188,6 +188,7 @@ enum TankArenaImpactType: String, Codable, Equatable, Sendable {
 enum TankArenaImpactMaterial: String, Codable, Equatable, Sendable {
     case armor
     case masonry
+    case shield
 }
 
 struct TankArenaImpactState: Identifiable, Codable, Equatable, Sendable {
@@ -261,6 +262,42 @@ struct TankArenaDamageEvent: Codable, Equatable, Sendable {
     var hitZone: TankArenaHitZone
     var impactType: TankArenaImpactType
     var tick: Int
+}
+
+/// Private, positionless feedback for one player. IDs are local to that
+/// recipient and match, so gaps cannot reveal an unseen exchange elsewhere.
+struct TankArenaCombatCue: Identifiable, Codable, Equatable, Sendable {
+    enum Kind: String, Codable, Sendable {
+        case strike, hit, blocked, protected, shield, structure, blast
+    }
+    static let duration = 24
+    static let capacity = 16
+    let id: Int
+    let tick: Int
+    let life: Int
+    let kind: Kind
+    let zone: TankArenaHitZone?
+    /// Only the victim receives this angle, relative to its own nose.
+    let bearing: Double?
+
+    static func validated(_ cues: [Self]?, through tick: Int, for tank: TankArenaTankState?) -> [Self]? {
+        guard let cues, !cues.isEmpty, cues.count <= capacity, let tank else { return nil }
+        var seen = Set<Int>()
+        let valid = cues.filter { cue in
+            guard (1...Int(Int32.max)).contains(cue.id), cue.tick >= 0, cue.tick <= tick,
+                  tick - cue.tick < duration, cue.life == tank.cueLife,
+                  (cue.kind == .strike || cue.kind == .hit) == (cue.zone != nil),
+                  (cue.kind == .hit) == (cue.bearing != nil),
+                  abs(cue.bearing ?? 0) <= .pi else { return false }
+            return seen.insert(cue.id).inserted
+        }
+        return valid.isEmpty ? nil : valid.sorted { $0.id < $1.id }
+    }
+}
+
+extension TankArenaTankState {
+    // A fatal hit still belongs to the old life during the respawn timer.
+    var cueLife: Int { max(0, deaths - (isAlive ? 0 : 1)) }
 }
 
 // MARK: - Smoke Cloud State
@@ -360,6 +397,7 @@ struct TankArenaSnapshot: Codable, Equatable, Sendable {
     var scores: [TankArenaScore] = []
     var audibleEngines: [TankArenaEngineSound]? = nil
     var actionReceipts: [TankArenaActionReceipt]? = nil
+    var combatCues: [TankArenaCombatCue]? = nil
 }
 
 // MARK: - Dynamic Snapshot (lightweight, no terrain — for network ticks)
@@ -387,6 +425,7 @@ struct TankArenaDynamicSnapshot: Codable, Equatable, Sendable {
     var scores: [TankArenaScore] = []
     var audibleEngines: [TankArenaEngineSound]? = nil
     var actionReceipts: [TankArenaActionReceipt]? = nil
+    var combatCues: [TankArenaCombatCue]? = nil
 }
 
 // MARK: - Errors

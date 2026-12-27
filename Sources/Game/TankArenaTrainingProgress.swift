@@ -28,6 +28,10 @@ struct TankArenaTrainingProgress: Codable, Sendable {
         if let initialTurret, abs(atan2(sin(tank.turretAngle - initialTurret), cos(tank.turretAngle - initialTurret))) > .pi / 6 { completed.insert("aim") }
         if tank.reloadTicksRemaining > 0 { fired = true }
         if fired && tank.reloadTicksRemaining == 0 { completed.insert("reload") }
+        for cue in snapshot.combatCues ?? [] where cue.tick == snapshot.tick {
+            if cue.kind == .blocked { completed.insert("blocked") }
+            if cue.kind == .strike, let zone = cue.zone, zone != .side { completed.insert(zone.rawValue) }
+        }
         if snapshot.mines.contains(where: { $0.ownerPlayerIndex == player }) { completed.insert("mine") }
         if snapshot.pillboxes.contains(where: { $0.ownerPlayerIndex == player }) { completed.insert("capture") }
         let alive = tank.health > 0 && tank.respawnTicksRemaining == 0
@@ -56,10 +60,17 @@ struct TankArenaTrainingProgress: Codable, Sendable {
         }
         if !alive { abilityObserved = false; previewOpen = false }
         lastAbilityCooldown = tank.abilityCooldownTicksRemaining
-        let visible = Set(snapshot.visibleTileIndicesByPlayer[player] ?? [])
-        for event in snapshot.damageEvents where event.sourcePlayerIndex == player && event.targetPlayerIndex != player {
-            let index = Int(event.targetPosition.y) * 64 + Int(event.targetPosition.x)
-            if !visible.contains(index) { completed.insert("blind") }
+        // Teach the shot itself. Crediting unseen damage would turn the lesson
+        // into a hidden-target detector, even with all hit cues suppressed.
+        if !completed.contains("blind"), let origin, (tank.position - origin).length <= 1.5 {
+            let visible = snapshot.visibleTileIndicesByPlayer[player] ?? []
+            for shell in snapshot.projectiles where shell.ownerPlayerIndex == player && shell.velocity.x > 0 {
+                let delta = shell.position - origin
+                if delta.x > 10, abs(delta.y) < 1.5,
+                   !visible.contains(Int(shell.position.y) * 64 + Int(shell.position.x)) {
+                    completed.insert("blind")
+                }
+            }
         }
     }
 }

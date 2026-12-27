@@ -73,7 +73,7 @@ final class TankArenaMatchDriver {
         }
         if !isRemoteClient {
             let humans: Set<Int> = map.isTraining ? [1, 2, 3, 4] : (humanPlayerIndices ?? [1])
-            let defaults: [Int: TankClass] = [1: .medium, 2: .heavy, 3: .light, 4: .medium]
+            let defaults: [Int: TankClass] = [1: .medium, 2: .heavy, 3: map.isTraining ? .medium : .light, 4: .medium]
             let classes = defaults.merging(classSelections ?? [:]) { _, selected in selected }
             simulation = try TankArenaSimulation(config: config,
                 humanPlayerCount: humans.count, arenaWidthTiles: 64, arenaHeightTiles: 64,
@@ -396,6 +396,7 @@ final class TankArenaMatchDriver {
                 base.reloadProgressByPlayerIndex = d.reloadProgressByPlayerIndex
                 base.audibleEngines = d.audibleEngines
                 base.actionReceipts = d.actionReceipts
+                base.combatCues = d.combatCues
                 base.visibleTileIndicesByPlayer = [localPlayerIndex: d.visibleTileIndices]
                 clientBase = base; receive(base)
             }

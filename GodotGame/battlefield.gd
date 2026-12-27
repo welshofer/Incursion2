@@ -76,6 +76,8 @@ var mine_pressed=false
 var input_elapsed=0.0
 const INPUT_PERIOD=1./30.
 var feedback=preload("res://action_feedback.gd").new()
+var combat=preload("res://combat_feedback.gd").new()
+var visible_cover:=Vector2.INF
 var trigger_start=-1.
 var turn_steps={}
 var firing_hint=""
@@ -254,6 +256,7 @@ func send_activity():
 
 func reset_recoil():
 	shot_continuity=false
+	combat.silence()
 	for model in tanks.values():
 		model.recoil_age=1.0;model.recoil.position.z=0.0
 
@@ -266,6 +269,7 @@ func advance_recoil(model: Dictionary, delta: float):
 	model.recoil_age=minf(1.0,model.recoil_age+delta)
 	var age=float(model.recoil_age)
 	var stroke=0.13 if model.state.tankClass=="light" else (0.25 if model.state.tankClass=="heavy" else 0.19)
+	if hud!=null and hud.reduced:stroke*=.25
 	# Fast hydraulic compression followed by a critically damped return.
 	var phase=maxf(0.0,age-0.045)*14.0
 	model.recoil.position.z=stroke*(age/0.045 if age<0.045 else (1.0+phase)*exp(-phase)) if age<0.65 else 0.0
@@ -285,6 +289,7 @@ func _process(delta):
 	if not focused or frame.is_empty():return
 	var time=now()
 	feedback.advance(time)
+	combat.advance(time)
 	if time>=firing_hint_until:firing_hint=""
 	fx.volume=hud.volume;fx.reduced=hud.reduced
 	fx.engine_volume=hud.engine_volume
@@ -589,6 +594,8 @@ func reset_round():
 		entity.node.hide()
 		entity.node.queue_free()
 	tanks.clear();objects.clear();impacts.clear();pickup_events_seen.clear()
+	combat.reset()
+	visible_cover=Vector2.INF
 	field.vehicles.clear()
 	hud.pickup_notice_until=0
 	sights.chart.marker=Vector2.INF
@@ -602,6 +609,7 @@ func reset_round():
 
 func consume(message: Dictionary):
 	var serial=int(message.get("studyRound",0))
+	if serial<round_id or (serial==round_id and int(message.snapshot.tick)<int(frame.get("tick",-1))):return
 	# A partial first frame must not tear down the previous deployment.
 	if frame.is_empty() or serial!=round_id:
 		if not message.has("terrain") or not message.has("fog"):return
@@ -626,6 +634,8 @@ func consume(message: Dictionary):
 	var previous=frame
 	var snapshot_elapsed=now()-received_at
 	frame=message.snapshot;received_at=now()
+	visible_cover=Vector2(message.visibleCover.x-32,message.visibleCover.y-32) if message.has("visibleCover") else Vector2.INF
+	var active_cues=not first and shot_continuity and focused and not paused and not map_open and not remote_host_stalled and snapshot_elapsed<.8
 	turn_steps=message.get("turnSteps",{})
 	if frame.has("actionReceipts"):
 		feedback.confirm(frame.actionReceipts,received_at,benchmark)
@@ -704,7 +714,15 @@ func consume(message: Dictionary):
 				firing_hint="FIRED WHILE TURNING  ·  %.0f° OFF AIM"%rad_to_deg(shot.aimError)
 				firing_hint_until=received_at+1.15
 			fx.shot(point(state.position,0.72)+Vector3(-sin(a),0,-cos(a))*model.length,state.tankClass)
-		if int(state.playerIndex)==player and model.last_seen_tick==int(previous.get("tick",-1)) and int(model.state.reloadTicksRemaining)>0 and int(state.reloadTicksRemaining)==0 and state.health>0 and not first and focused and not paused:fx.reload_ready()
+			if state.tankClass=="heavy" and not hud.reduced:
+				var cell=int(state.position.y)*64+int(state.position.x)
+				if cell>=0 and cell<terrain.size():ground_fx.report(point(state.position),a,terrain[cell])
+		if int(state.playerIndex)==player:
+			for cue in combat.receive(frame.get("combatCues",[]),state,int(frame.tick),received_at,active_cues):
+				fx.instrument(cue)
+			var fill=float(frame.reloadProgressByPlayerIndex.get(str(player),0.))
+			var stage=combat.reload_transition(fill,int(state.reloadTicksRemaining),active_cues and frame_logic.is_alive(state))
+			if not stage.is_empty():fx.instrument(stage)
 		model.from_position=model.node.position;model.from_angle=model.hull.rotation.y
 		model.from_turret=model.turret.rotation.y;model.state=state;model.last_seen_tick=int(frame.tick)
 		model.node.visible=state.health>0 and state.respawnTicksRemaining<=0
@@ -716,7 +734,7 @@ func consume(message: Dictionary):
 		var model=tanks[id]
 		if not present.has(id):model.node.hide()
 		if not model.node.visible:field.paint_vehicle(int(model.state.playerIndex),model)
-	shot_continuity=focused and not paused and not remote_host_stalled
+	shot_continuity=focused and not paused and not map_open and not remote_host_stalled
 	if first:update_camera(0)
 	var active_objects={}
 	for shell in frame.projectiles:
@@ -777,9 +795,9 @@ func consume(message: Dictionary):
 	var current_impacts={}
 	for impact in frame.impacts:
 		var id=int(impact.id);current_impacts[id]=true
-		if focused and not paused and not first and not impacts.has(id):
+		if active_cues and not impacts.has(id):
 			var armor_hit=impact.get("material","")=="armor"
-			fx.blast(point(impact.position,0.4),impact.type in ["explosion","artillery","mineDetonation","nuke"],armor_hit)
+			fx.blast(point(impact.position,0.4),impact.type in ["explosion","artillery","mineDetonation","nuke"],armor_hit,impact.get("material","")=="shield")
 	impacts=current_impacts
 	hud.update_frame(frame,player,terrain,mask)
 	if not test_output.is_empty():

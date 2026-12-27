@@ -105,6 +105,24 @@ final class TankArenaBotRecoveryTests: XCTestCase {
         XCTAssertNil(memory.threat)
     }
 
+    func testCanyonPassSeedSevenCanLeaveAndReenterTheShelterBetweenRockFaces() throws {
+        let map = try TankArenaMapSelection.canyonPass.makeMap(swapApproaches: true)
+        let pocket = TankArenaVector2(x: 44.0527064883, y: 23.620725427)
+        let road = TankArenaVector2(x: 32, y: 34)
+        let radius = TankArenaCollision.hullRadius(for: .medium)
+        for (start, end) in [(pocket, road), (road, pocket)] {
+            let route = try XCTUnwrap(TankArenaPathfinder.findPath(from: start, to: end,
+                terrain: map.terrain, width: 64, height: 64, currentTick: 12720,
+                hullRadius: radius, expansionBudget: 3072))
+            XCTAssertEqual(route.waypoints.first, start)
+            XCTAssertEqual(route.waypoints.last, end)
+            for (a, b) in zip(route.waypoints, route.waypoints.dropFirst()) {
+                XCTAssertTrue(TankArenaPathfinder.hasHullClearance(from: a, to: b, radius: radius,
+                    terrain: map.terrain, width: 64, height: 64))
+            }
+        }
+    }
+
     func testOpeningRoutesSpanAllThreeCrossingsAndSuccessfulSearchAfterBarricadeBreak() throws {
         for region in [TankArenaMapSelection.riverValley, .canyonPass] {
             for swap in [false, true] {

@@ -100,6 +100,31 @@ enum TankArenaPathfinder {
         heap.insert(node: startIdx, fCost: heuristic(startCol, startRow, endCol, endRow))
         var expansionCount = 0
 
+        // A legal resting pose between rocks can be narrower than the grid:
+        // none of its eight neighboring cell centers clear a full-size hull.
+        // Connect such endpoints to a second ring, testing the entire sweep.
+        func needsConnector(_ col: Int, _ row: Int) -> Bool {
+            let center = TankArenaVector2(x: Double(col) + 0.5, y: Double(row) + 0.5)
+            return !hasHullClearance(from: center, to: center, radius: hullRadius,
+                                     terrain: terrain, width: width, height: height)
+        }
+        let connectEnd = needsConnector(endCol, endRow)
+        if needsConnector(startCol, startRow) {
+            for dy in -2...2 {
+                for dx in -2...2 where max(abs(dx), abs(dy)) == 2 {
+                    let x = startCol + dx, y = startRow + dy
+                    guard x >= 0, x < width, y >= 0, y < height else { continue }
+                    let node = y * width + x
+                    let point = position(node)
+                    guard hasHullClearance(from: from, to: point, radius: hullRadius, terrain: terrain,
+                                           width: width, height: height) else { continue }
+                    cameFrom[node] = startIdx
+                    gCost[node] = Float((point - from).length)
+                    heap.insert(node: node, fCost: gCost[node] + heuristic(x, y, endCol, endRow))
+                }
+            }
+        }
+
         while let current = heap.extractMin() {
             expansionCount += 1
             guard expansionCount <= min(expansionBudget, Self.maxSearchExpansions) else { return nil }
@@ -121,6 +146,17 @@ enum TankArenaPathfinder {
 
             let cx = cIdx % width
             let cy = cIdx / width
+
+            if connectEnd, max(abs(cx - endCol), abs(cy - endRow)) == 2,
+               hasHullClearance(from: position(cIdx), to: to, radius: hullRadius,
+                                terrain: terrain, width: width, height: height) {
+                let cost = gCost[cIdx] + Float((position(cIdx) - to).length)
+                if cost < gCost[endIdx] {
+                    gCost[endIdx] = cost
+                    cameFrom[endIdx] = cIdx
+                    heap.insert(node: endIdx, fCost: cost)
+                }
+            }
 
             for (dx, dy, baseCost) in neighborOffsets {
                 let nx = cx + dx

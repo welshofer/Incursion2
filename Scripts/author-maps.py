@@ -15,7 +15,10 @@ def layout(training=False):
         for x in [8,24,40,54]: rect(x,8,3,48,'road')
         rect(42,8,10,11,'forest');rect(4,46,13,10,'forest')
         rect(43,46,10,8,'water');rect(22,18,3,7,'wall')
-        spawns=[(12,32),(30,32),(35,18),(35,46)]
+        # Both nearby targets face north. From the firing mark, the south
+        # one presents its nose and the north one presents its rear.
+        rect(6,30,1,5,'rock')
+        spawns=[(12,32),(30,32),(12,39),(12,25)]
         pickups=[(9,32),(15,35),(12,28)]
         pillboxes=[(18,27)]
     else:
