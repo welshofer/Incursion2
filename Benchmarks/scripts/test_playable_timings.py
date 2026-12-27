@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from playable_display import display_summary, display_swaps
+from playable_display import display_surfaces, display_summary, display_swaps
 from playable_timings import (return_footprints, summarize_controls, summarize_delivery,
                               summarize_frames, summarize_resources, summarize_switches)
 
@@ -119,3 +119,22 @@ class PlayableTimingTests(unittest.TestCase):
             summary = display_summary(swaps, 1)
             self.assertEqual(len(summary["presented_pauses_over_50ms"]), 1)
             self.assertAlmostEqual(summary["verified_presentation_ms"]["p99"], 66)
+            self.assertEqual(summary["skipped_display_frame_ids"], 1)
+            self.assertEqual(summary["cpu_to_display_ms"], {"count": 0})
+
+    def test_display_latency_follows_only_the_first_swap_of_this_games_frames(self):
+        columns = ("start", "display-name", "event-label", "cpu-to-display-latency")
+        xml = "<node><schema>" + "".join(f"<col><mnemonic>{k}</mnemonic></col>" for k in columns) + "</schema>"
+        for t, pid, frame, delay in [(1, 42, 4, '<d id="5">18500000</d>'), (2, 42, 4, '<d>80000000</d>'),
+                                      (3, 7, 5, '<d>6000000</d>'), (4, 42, 6, '<d ref="5"/>'),
+                                      (5, 42, 1, '<d/>')]:
+            xml += f'<row><t>{t * 1000000}</t><n>main</n><s fmt="Godot ({pid}):Frame {frame}:Surface 7"/>{delay}</row>'
+        with tempfile.TemporaryDirectory() as d:
+            table = Path(d) / "trace.xml"
+            table.write_text(xml + "</node>")
+            swaps, latencies = display_surfaces(table, 42, 12, 12, 0, 1)
+        self.assertEqual(latencies, [18.5, 18.5])
+        summary = display_summary(swaps, 1, latencies)
+        self.assertEqual(summary["cpu_to_display_ms"]["p95"], 18.5)
+        self.assertEqual(summary["presented_frames"], 3)
+        self.assertIsNone(summary["skipped_display_frame_ids"])

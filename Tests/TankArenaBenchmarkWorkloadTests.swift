@@ -11,19 +11,29 @@ final class TankArenaBenchmarkWorkloadTests: XCTestCase {
         driver.prepareBenchmark(fourTanks: true)
         driver.ready = true
         driver.advance(at: 0)
-        var shots = Set<Int>()
-        var low = Array(repeating: 64.0, count: 4)
-        var high = Array(repeating: 0.0, count: 4)
-        for tick in 1...720 {
-            driver.advance(at: Double(tick) / 30)
-            for (i,tank) in try XCTUnwrap(driver.latest).tanks.enumerated() {
-                if tank.discharge != nil { shots.insert(tank.playerIndex) }
-                low[i] = min(low[i], tank.position.x)
-                high[i] = max(high[i], tank.position.x)
+        for tick in 1...900 { driver.advance(at: Double(tick) / 30) }
+        // Match the renderer workload. An early burst followed by an idle tank
+        // would make the late performance measurements misleading.
+        for minute in 0..<10 {
+            var shots = Set<Int>()
+            var low = Array(repeating: 64.0, count: 4)
+            var high = Array(repeating: 0.0, count: 4)
+            for offset in 1...1800 {
+                let tick = 900 + minute * 1800 + offset
+                driver.advance(at: Double(tick) / 30)
+                for (i, tank) in try XCTUnwrap(driver.latest).tanks.enumerated() {
+                    if tank.discharge?.tick == tick { shots.insert(tank.playerIndex) }
+                    low[i] = min(low[i], tank.position.x)
+                    high[i] = max(high[i], tank.position.x)
+                }
+            }
+            XCTAssertEqual(shots, [1, 2, 3, 4], "Minute \(minute + 1)")
+            for i in 0..<4 {
+                XCTAssertGreaterThan(high[i] - low[i], 2, "Tank \(i + 1), minute \(minute + 1)")
             }
         }
-        XCTAssertEqual(shots, [1, 2, 3, 4])
-        for i in 0..<4 { XCTAssertGreaterThan(high[i] - low[i], 2) }
+        XCTAssertEqual(driver.latest?.tick, 18_900)
+        XCTAssertNil(driver.latest?.winnerPlayerIndex)
     }
 
     @MainActor

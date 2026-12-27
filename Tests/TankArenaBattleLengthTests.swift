@@ -76,13 +76,15 @@ final class TankArenaBattleLengthTests: XCTestCase {
     }
 
     @MainActor
-    func testStrategicNormalBenchmarkRemainsActiveForWarmupAndTenMinuteSample() throws {
+    func testStrategicBenchmarkCompletesOnceAfterWarmupAndTenMinuteSample() throws {
         let driver = try TankArenaMatchDriver(mode: .solo, localPlayerIndex: 1,
             classSelections: [1: .medium, 2: .light, 3: .heavy, 4: .medium], humanPlayerIndices: [1],
             randomSeed: 9, map: .canyonPass, battleLength: .strategic)
         defer { driver.stop() }
         driver.ready = true; driver.advance(at: 0)
-        for tick in 1...18_900 {
+        var results: [TankArenaSnapshot] = []
+        driver.onMatchEnded = { results.append($0) }
+        func step(_ tick: Int) {
             let time = Double(tick) / 30
             var input = TankArenaInputState.idle
             input.aim = .init(x: 1, y: 0)
@@ -90,10 +92,27 @@ final class TankArenaBattleLengthTests: XCTestCase {
             input.firing = true
             driver.setInput(input, at: time); driver.advance(at: time)
         }
+        for tick in 1...18_900 { step(tick) }
         let snapshot = try XCTUnwrap(driver.latest)
         XCTAssertEqual(snapshot.tick, 18_900)
         XCTAssertNil(snapshot.winnerPlayerIndex)
         XCTAssertFalse(driver.benchmarking)
         XCTAssertTrue(snapshot.tanks.allSatisfy { $0.invulnerabilityTicksRemaining < 10_000 })
+        let deadline = driver.matchRules.timeLimitSeconds * 30
+        for tick in 18_901...deadline {
+            step(tick)
+            if !results.isEmpty { break }
+        }
+        let result = try XCTUnwrap(results.first)
+        let winner = try XCTUnwrap(result.winnerPlayerIndex)
+        let best = try XCTUnwrap(result.scores.map(\.kills).max())
+        let leaders = result.scores.filter { $0.kills == best }
+        XCTAssertTrue(best >= driver.matchRules.killTarget || result.tick == deadline)
+        XCTAssertEqual(winner, leaders.count == 1 ? leaders[0].playerIndex : 0)
+        XCTAssertEqual(result.matchTimerSeconds, Double(deadline - result.tick) / 30, accuracy: 0.0001)
+        step(result.tick + 1)
+        XCTAssertEqual(driver.latest, result)
+        XCTAssertEqual(results.count, 1)
+        print("STRATEGIC_RESULT tick=\(result.tick) winner=\(winner) kills=\(result.scores.map(\.kills))")
     }
 }
