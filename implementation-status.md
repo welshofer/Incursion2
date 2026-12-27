@@ -1,17 +1,54 @@
 # Incursion 2 implementation and acceptance status
 
-Updated 26 December 2026 UTC. The [September audit](audit/CHANGELOG.md) and
+Updated 27 December 2026 UTC. The [September audit](audit/CHANGELOG.md) and
 the older implementation plans below are historical records.
 
 ## Mac beta · 0.1.0
 
-### Build 7 · Local candidate
+### Build 8 · Opponents and armor
+
+The Crossing still opens on the River Valley bridge. **B** starts a bot
+skirmish on the selected approach. A full match uses separated corner
+starts. Each tank keeps its original handling and reload. Players can
+still take turrets, earn defenses, place mines and use all six supplies.
+
+- **Opponents** recover from corners, find a firing angle around cover,
+  give up on failed retreats and choose among three crossing routes.
+  Scouts use smoke and aim for the rear. Vanguards scan lost contacts.
+  Juggernauts reverse under cover and use artillery against defenders.
+- **Direct hits** use the first point of contact along the hull. A close
+  Vanguard shot into the same flank deals 25, 32 or 39 HP near the nose,
+  center or engine. Centered front and rear shots retain 24 and 40 HP.
+  Training teaches these differences and how to read blocked and blind
+  shots. The lower rail and sounds follow actual reload progress.
+- **Privacy** applies to cues, impacts, terrain updates and peer IDs.
+  [Packet tests](Tests/TankArenaCombatCueTests.swift) cover loss,
+  duplicated and reordered hits, concealed engagements and unobserved
+  changes to cover. Compatibility still checks the shared rules hash.
+- **Verification** passed 187 Swift tests, 18 Godot suites and 24 Python
+  tests. The [48-round comparison](Benchmarks/Results/Build8.md) found
+  no scoreless games or minute-long quiet spells. All 192 tanks spotted
+  another player. With all 12 rosters, the Juggernaut won 439 of 576
+  games and the Scout won 27. The two Vanguards combined won 73.
+  Class balance, corner hits and match enjoyment need human play.
+- **Controls and performance** recorded one decision for every one of
+  444 taps. Three ten-minute matches sustained 30 ticks and 15 local
+  states per second. Godot used a median 1,097 MiB in battle and 1,514 MiB
+  during switches. Field switching p95 fell from 119 to 34 ms. Two
+  battle frames exceeded 100 ms and display intervals varied with
+  uncertain foreground status. See [the run record](Benchmarks/Results/Build8.md#release-measurements).
+
+The signed upload, group availability, installation and live Game Center
+acceptance are separate stages. Use the [Build 8 checklist](Distribution/README.md#build-8-playtest)
+on both Macs before accepting multiplayer results.
+
+### Build 7 · Previous release
 
 The active game is still The Crossing. The SwiftUI lobby launches Godot
 Forward+ on Metal. Swift owns the 30 Hz simulation, visibility, damage and
 Game Center decisions. Reloads remain 5 seconds for the Scout, 7.5 for the
 Vanguard and 10 for the Juggernaut. The local Apple Silicon package is for
-solo testing. The build offered in TestFlight is unchanged.
+solo testing. Signed multiplayer builds are distributed through TestFlight.
 
 - **Steering and aiming.** The native match clock now requests timely
   wakeups while the visible Godot window is playing. Input sampling carries
@@ -102,14 +139,16 @@ cycles use the same IDs for different work.
 | [September local acceptance](Distribution/LocalAcceptance-20260908.md) | Local solo release, native/Godot checks, visual spot checks and outstanding acceptance |
 | [Long-match results](Benchmarks/Results/BurnDownLongMatch-20260908.md) | Four local ten-minute samples; one normal/effects pair per resolution, not a statistical speedup or scanout measurement |
 | [Build 7 playability checks](Benchmarks/Results/Build7.md) | Local control, simulated network, deployment, memory and compositor measurements at the default 24-tile camera width |
+| [Build 8 results](Benchmarks/Results/Build8.md) | Matches with the same starts and seeds, armor comparison, verified training frames, peer visibility and timing data |
 
 ## Remaining acceptance
 
 | Gate | Evidence still needed | Procedure |
 |---|---|---|
 | Two-Mac Game Center | Install the same TestFlight build on both Macs and test invitations, a complete match, rematch, disconnect and recovery with distinct accounts | [Distribution checklist](Distribution/README.md#two-mac-acceptance-record) |
+| Human play | Rotate classes, sides and hosts with a new and experienced player. Record hit interpretation and voluntary rematches before suggesting tactics. | [Build 8 playtest](Distribution/README.md#build-8-playtest) |
 | Manual interaction and lifecycle | Complete ability lessons/Escape, sustained driving/inspection, subjective audio, sleep/wake and second-display/Dock recovery | [Latest local limitations](Distribution/LocalAcceptance-20260908.md) and [lifecycle checklist](Distribution/README.md#window-lifecycle-acceptance) |
-| Broader performance | Finish the remaining long-match pairs, investigate the late pause and early memory growth, repeat on mainstream Apple Silicon and fullscreen, measure full-run presentation, scanout and energy | [Long-match matrix](Benchmarks/LongMatchMatrix.md) |
+| Broader performance | Resolve two long frames, finish the four-tank rendered pairs, verify foreground display timing and repeat on mainstream Apple Silicon and fullscreen. Measure a complete rendered strategic round and energy. | [Long-match matrix](Benchmarks/LongMatchMatrix.md) |
 | Optional direct solo release | Distribution signing, notarization and downloaded-install acceptance | [Direct distribution](Distribution/README.md#optional-direct-solo-release) |
 
 The September 8 record says the second device/account was not ready; current

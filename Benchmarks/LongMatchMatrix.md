@@ -40,6 +40,41 @@ The optional `--display-trace` records Instruments Display against the Godot chi
 
 On macOS, `physical_memory` comes from Darwin's per-process physical footprint counters. `resident_memory` remains a separate RSS measure. Paired process charges are useful for comparing builds but can include shared resources. Compare the first and last minute after warmup, inspect the individual samples for trends and report each process separately.
 
+## Reproducing the Build 8 comparison
+
+The [Build 8 report](Results/Build8.md#release-measurements) separates
+completed and interrupted runs. Record whether the game is active during
+Display windows. The trace attributes distinct surfaces to the Godot
+process and may miss frames when a window is covered. Review the first
+and last swap, the frame ID gaps and the CPU-to-display interval as well
+as the rate. The CPU interval starts inside the rendering pipeline.
+
+Use the [local package procedure](../Distribution/README.md#build-and-stage)
+with clean exports of `6e5a028` and `d67961a`. The former adds timing
+fixtures and four moving vehicles to Build 7. Verify the app fingerprints
+against [the run record](Results/Build8.json). Keep every raw output name
+unique. For each workload, run the two builds in order 7/8, 8/7 and 7/8.
+Use a Display window offset of 45, 285 and 525 seconds respectively.
+
+```sh
+# Set app, name, offset and workload for each run.
+# Workloads are normal-effects and four-tanks.
+python3 -B Benchmarks/scripts/run_playable.py "$name" --app "$app" \
+  --battle-length strategic --workload "$workload" --span 24 \
+  --warmup 30 --duration 600 --resource-probe --display-trace \
+  --display-seconds 20 --display-offset "$offset"
+```
+
+Use the [control and deployment probes](#control-and-deployment-probes)
+with `--resource-probe` on both builds. For the local picker in Build 8,
+compare `--field-cache off`, `--field-cache bridge` and `--field-cache routes`.
+Only the last keeps the two large static fields between visits. For a
+complete match set `--workload normal --battle-length strategic --span 24
+--warmup 0 --duration 1860 --complete-round --resource-probe`. The timeout
+allows a minute beyond the time limit. A successful run records the winner
+and actual duration. Compare native fullscreen using the physical drawable
+dimensions and `--fullscreen`, then repeat with `--reduced`.
+
 ## Reproducing the build 7 comparison
 
 The local results include the complete first pair and a second build 7

@@ -89,6 +89,29 @@ Record the date, build number/fingerprint, both Mac models/macOS versions, and *
 - Suspend/resume either Mac; check for stale controls, duplicate starts, frozen reload bars and connection recovery/failure text.
 - Complete the following lifecycle checks on both display configurations.
 
+### Build 8 playtest
+
+Start with the same signed **0.1.0 (8)** on both Macs. Record each
+version and hardware configuration before matching. Confirm that a build 7
+peer cannot enter a build 8 match, then put both Macs back on build 8.
+
+- Let each player find a battle, capture a gun, place a mine and collect a
+  case without coaching. Record first sighting, time spent looking for an
+  opponent, confusing deaths and whether they choose to play again.
+- Use two Vanguards. At close range, compare nose, broadside and rear hits.
+  Try both ends of the same broadside. Reverse while keeping the nose
+  toward the gun, then rotate just the turret. Compare each player's
+  read of the hit with the health loss. Swap hosts and starting sides.
+- Fire at visible rocks, a shield and an unseen opponent. Compare the
+  shooter's label and sounds with the victim's hull arc. Clouds, unseen
+  wall breaks, mines and blind hits must not identify a hidden player.
+- Try smoke and a side route with the Scout, radar after losing sight
+  with the Vanguard, and an artillery strike on a defended battery with
+  the Juggernaut. Listen for the ready click after taking ammo mid-reload.
+  Repeat with sound off and reduced motion.
+- Before suggesting a tactic, ask each player “What would you try next
+  round?” Record the reply and voluntary rematches separately from bots.
+
 ### Build 7 playtest
 
 - Leave the lobby hidden for at least two minutes before comparing turns and shots on each Mac. Use **F3** to record press-to-draw and host reply times. Record visible corrections separately.

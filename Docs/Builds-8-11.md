@@ -39,19 +39,24 @@ is a playtest proposal. Preserve the current game as the comparison.
 
 ## Build 8 · Restore the fight and reward a flank
 
+[Build 8 results](../Benchmarks/Results/Build8.md) record the implemented
+rules and evidence. The text below preserves the original proposal. The
+automated comparison uses both armor rules with the same starts. Human
+judgment of corner hits, two-Mac play and rematch choices is still open.
+
 ### 8.1 · Reproduce the problem before tuning it
 
-- [ ] Turn the isolated probes into repeatable test and benchmark fixtures.
+- [x] Turn the isolated probes into repeatable test and benchmark fixtures.
   Start with River Valley, seed 1, swapped starts, Scout in slot 3. At
   15 HP it tries to escape through the east edge for nearly the entire match.
   Add a second fixture for a blocked patrol, plus an intentional ambush.
-- [ ] Replay the [48 original matchups](../Benchmarks/Results/Build7BotRounds.csv)
+- [x] Replay the [48 original matchups](../Benchmarks/Results/Build7BotRounds.csv)
   on the baseline and candidate. Report quiet time, first sighting, longest
   failed movement request, time in contact, gun deaths, uses of each tool,
   defenses, contests, draws and scoreless rounds by map and starting side.
   Keep the original definition of quiet time. Review paths for purposeless
   circling or firing that could make a bad bot look active.
-- [ ] Capture a matched performance sample with the old workload and add a
+- [x] Capture a matched performance sample with the old workload and add a
   second workload with four busy tanks. Keep both for later comparisons.
 
 ### 8.2 · Make movement and retreat reliable
@@ -60,17 +65,17 @@ Work in [bot decisions](../Sources/Game/TankArenaBotAI.swift),
 [pathfinding](../Sources/Game/TankArenaPathfinding.swift) and
 [simulation](../Sources/Game/TankArenaSimulation.swift).
 
-- [ ] Measure progress toward the next waypoint from actual positions. Allow
+- [x] Measure progress toward the next waypoint from actual positions. Allow
   for acceleration, hull turns and deliberate stops. When movement is blocked,
   brake, reverse or turn, then pick a reachable alternative with hull clearance.
   Reject off-map destinations and failed straight-line routes. Bound search
   work per tick and stagger retries.
-- [ ] End repeated retreat. Remember the last observed repair, seek cover
+- [x] End repeated retreat. Remember the last observed repair, seek cover
   out of the line of fire, or set a short ambush when repair is unavailable.
   Reassess when safe, even below the old health threshold. Retire stale
   threats and skip inaccessible patrol points. Distribute opening routes
   across the three crossings to avoid crowding one waypoint.
-- [ ] In the Scout test, require the bot to recover or choose a valid position.
+- [x] In the Scout test, require the bot to recover or choose a valid position.
   Test walls, corners, narrow bridges, other tanks blocking a lane, a destroyed
   barricade, no visible repairs and all hull sizes. A bot must never teleport.
 
@@ -82,15 +87,15 @@ Work in [bot decisions](../Sources/Game/TankArenaBotAI.swift),
 | Vanguard | Use radar after losing contact, hunt a visibly wounded rival, cover a retreat | Bait the scan, wait for it to expire or change approach |
 | Juggernaut | Present its nose, reverse into cover and call artillery on a defender | Draw the shot, heed the blast warning and flank during its 10 s reload |
 
-- [ ] Keep bot reaction delays. Give bots the same visibility, inventory,
+- [x] Keep bot reaction delays. Give bots the same visibility, inventory,
   cooldowns and ability checks as humans. Remember sightings without tracking
   hidden motion or health. Ensure that placing an unseen mine cannot change
   a bot's route choice. Verify radar, smoke and gun sight rules against their cues.
-- [ ] Mine a pursued route only with room to escape. Evaluate all six
+- [x] Mine a pursued route only with room to escape. Evaluate all six
   pickups against actual need and travel risk. Check ammo during reload,
   healing when hurt and avoiding self-detonation. Include scenarios where
   keeping a charge or passing a case is the right move.
-- [ ] Fight for guns from cover. The current bot defense wait is **3 s**,
+- [x] Fight for guns from cover. The current bot defense wait is **3 s**,
   shorter than the **5 s** rebuild. Plan through the rebuild, move within
   five tiles, accumulate **30 s** of defense, contest a visible rival or abandon
   a losing position. Deathmatch still rewards kills and lists defenses
@@ -105,17 +110,17 @@ Vanguard that means [five, four or three hits](../Benchmarks/Results/Build7Comba
 Getting behind the target saves two reloads. The missing distinction is
 where a shot lands along the same side.
 
-- [ ] Preserve the 864-shot matrix and three offset shots as regression
+- [x] Preserve the 864-shot matrix and three offset shots as regression
   fixtures. In a test variant, project the first shell contact relative to
   the target center onto the target's forward hull axis at impact. Divide by
   the collision radius and clamp to −1 at the rear and +1 at the nose.
   Interpolate from side armor at zero to the configured end multiplier.
   Use the existing collision volume, independent of turret orientation.
-- [ ] Apply **one** armor multiplier after existing boost and distance
+- [x] Apply **one** armor multiplier after existing boost and distance
   calculations. Keep current rounding, shield behavior, shell range and
   solid cover. Use the same rule for direct hits from tanks and guns.
   Keep mine, artillery, blast pickup and structure damage separate.
-- [ ] Compare the two rules on identical shots. With today's 0.68-tile hit
+- [x] Compare the two rules on identical shots. With today's 0.68-tile hit
   radius, a close Vanguard broadside at +0.60 / 0 / −0.60 tile should change
   from **32 / 32 / 32** to approximately **25 / 32 / 39**. Centered nose and
   rear shots should still give 24 and 40. Preserve the five-, four- and
@@ -129,21 +134,21 @@ where a shot lands along the same side.
 
 ### 8.5 · Explain every shot
 
-- [ ] Extend the existing barrel dot and reload arc. End the projected line
+- [x] Extend the existing barrel dot and reload arc. End the projected line
   at the first **currently visible** solid obstruction and mark it with a
   distinct shape. Leave unknown space uncertain and preserve blind fire.
-- [ ] Make armor strikes, masonry, protected hits and blocked shots sound
+- [x] Make armor strikes, masonry, protected hits and blocked shots sound
   and look different. Give the victim a brief hull-relative hit mark. For a
   confirmed, visible target show the shooter a short front, side or rear cue
   derived from the same impact coordinate that determined damage.
   Do not leak hidden enemies, mine positions or unseen damage by sound,
   HUD, replay or network metadata.
-- [ ] Today's damage event lasts one tick and goes to the victim. Give each
+- [x] Today's damage event lasts one tick and goes to the victim. Give each
   permitted cue a short-lived host event ID. Repeat across snapshots,
   deduplicate, expire on life or match change, and test loss, reordering,
   occlusion and multiple impacts in one tick. Never classify an area blast
   as a side strike from its legacy label.
-- [ ] Layer breech, shell loading, ready click, class-specific recoil, heavy
+- [x] Layer breech, shell loading, ready click, class-specific recoil, heavy
   report and ground response onto existing sounds and effects. Time them
   from authoritative reload progress, including an ammo pickup. Keep a quiet
   option, reduced motion and a clear visual equivalent. Add a short training
@@ -154,7 +159,7 @@ where a shot lands along the same side.
 - [ ] Profile the busy match separately from deployment. For a missed frame,
   line up Swift sends, Godot reads, CPU work, Metal work and presentation.
   Correct the stage that actually blocked, then repeat the same scene.
-- [ ] On small-bridge entry, time scene creation and material setup separately.
+- [x] On small-bridge entry, time scene creation and material setup separately.
   Compare reuse of prepared resources with splitting expensive setup across
   the deployment screen. Count retained memory as well as saved milliseconds.
   The earlier threaded loading experiment was slower. Keep the faster
@@ -163,6 +168,12 @@ where a shot lands along the same side.
   switches. Cap any growing cache, release stale scene references and pool
   transient effects where the measurements justify it. Recheck full-screen
   performance with normal and reduced effects.
+
+Three normal match pairs and two sets of 40 deployments are recorded in
+[the measurement report](../Benchmarks/Results/Build8.md#release-measurements).
+Two late render delays still lack a cause. The four-tank simulation ran
+through the entire test window. The separate graphics runs changed size
+and were excluded. Foreground and fullscreen measurements remain open.
 
 **Build 8 exit.** Target under **10%** quiet bot time from 55.2% over the
 same 48 rounds. Remove repeated edge failures, demonstrate every class tactic
