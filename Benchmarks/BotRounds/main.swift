@@ -31,6 +31,7 @@ struct Round: Encodable {
     var contact = Array(repeating: 0, count: 4)
     var quiet = Array(repeating: 0, count: 4)
     var stalledSeconds = Array(repeating: 0, count: 4)
+    var standoffTicks = Array(repeating: 0, count: 4)
     var tools = [String: Int]()
     var bySlot = Array(repeating: [String: Int](), count: 4)
     var trace = [[[Int]]]()
@@ -51,6 +52,8 @@ var quiet = Array(repeating: QuietInterval(), count: 4)
 var previous = sim.snapshot()
 var anchors = previous.tanks.map(\.position)
 var stationary = Array(repeating: 0, count: 4)
+var standoffOrigin = anchors
+var standoff = Array(repeating: 0, count: 4)
 for tick in 1...(map.config.rules.timeLimitSeconds * 30) {
     sim.advanceTick()
     let state = sim.snapshot()
@@ -74,6 +77,16 @@ for tick in 1...(map.config.rules.timeLimitSeconds * 30) {
         }
         let idle = tank.isAlive && rivals == 0 && tank.health == before.health && tank.discharge?.tick != tick && !guarding
         result.quiet[i] += quiet[i].sample(tank.position, tick: tick, eligible: idle)
+        // Sight alone can mask a pair of bots staring through a gap too
+        // narrow to fire. Keep this independent of the original quiet test.
+        if !tank.isAlive || rivals == 0 || tank.health != before.health || tank.discharge?.tick == tick ||
+            (tank.position - standoffOrigin[i]).lengthSquared > 1 {
+            standoffOrigin[i] = tank.position
+            standoff[i] = 0
+        } else {
+            standoff[i] += 1
+            result.standoffTicks[i] = max(result.standoffTicks[i], standoff[i])
+        }
         if let inputs {
             let driving = tank.isAlive && (inputs[id]?.move.lengthSquared ?? 0) > 0.001
             if !driving || (tank.position - anchors[i]).lengthSquared > 0.25 {

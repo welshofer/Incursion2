@@ -36,6 +36,40 @@ final class TankArenaBotRecoveryTests: XCTestCase {
         }
     }
 
+    func testVisibleRivalAcrossRiverValleyCornerDoesNotCauseAStandoff() throws {
+        // River Valley, swapped starts, seed 1. Both tanks could see a hull
+        // but the exact projectile segment clipped the corner of the farm.
+        let west = TankArenaVector2(x: 19.56, y: 29.69)
+        let east = TankArenaVector2(x: 28.03, y: 30.42)
+        for kind in TankClass.allCases {
+            for (start, target) in [(west, east), (east, west)] {
+                let sim = try arena(kind)
+                var state = sim.snapshot()
+                state.tanks[2].position = start
+                state.tanks[2].health = state.tanks[2].maxHealth
+                state.tanks[2].bodyAngle = start.x < target.x ? -.pi / 2 : .pi / 2
+                state.tanks[2].turretAngle = state.tanks[2].bodyAngle
+                state.tanks[1].position = target
+                for id in state.tanks.indices { state.tanks[id].invulnerabilityTicksRemaining = 0 }
+                sim.restoreState(from: state)
+                XCTAssertTrue(sim.playerSnapshot(forPlayerIndex: 3).tanks.contains { $0.playerIndex == 2 })
+                XCTAssertNotNil(TankArenaCollision.firstShellObstacle(from: start, to: target,
+                    width: 64, height: 64, terrain: state.terrain))
+                var fired = false
+                for _ in 0..<450 {
+                    sim.advanceTick()
+                    let tank = sim.snapshot().tanks[2]
+                    if tank.reloadTicksRemaining > 0 {
+                        XCTAssertGreaterThan((tank.position - start).length, 0.05)
+                        fired = true
+                        break
+                    }
+                }
+                XCTAssertTrue(fired, "\(kind) should change firing position from \(start) within 15 seconds")
+            }
+        }
+    }
+
     func testBlockedPatrolSkipsFailedRouteAndRejectsOffMapBeforeSearch() throws {
         let tank = try arena().snapshot().tanks[2]
         let terrain = Array(repeating: TankArenaTileType.groundA, count: 4096)

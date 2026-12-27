@@ -21,10 +21,11 @@ struct TankArenaBotField {
     /// A collision can leave a tank beside a wall inside the extra clearance
     /// reserved for planning. Allow only a swept, legal exit into free space.
     func localExit(from start: TankArenaVector2, toward target: TankArenaVector2,
-                   attempt: Int, occupied: [TankArenaVector2]) -> TankArenaVector2? {
+                   attempt: Int, occupied: [TankArenaVector2], seekShot: Bool = false) -> TankArenaVector2? {
         let heading = (target - start).normalized()
         let side = TankArenaVector2(x: -heading.y, y: heading.x) * (attempt.isMultiple(of: 2) ? 1 : -1)
         let margin = clear(start, start) ? radius : TankArenaPhysicsConfig.v1.tankCollisionRadius
+        var fallback: TankArenaVector2?
         for distance in [2.6, 1.35, 0.75] {
             for direction in [side, side * -1, (side - heading).normalized(), (side + heading).normalized(),
                               heading * -1, (side * -1 - heading).normalized(), (heading - side).normalized(), heading] {
@@ -34,10 +35,13 @@ struct TankArenaBotField {
                     (end - other).lengthSquared > 3.24 &&
                         ((start - other).dot(direction) >= 0 ||
                          TankArenaCollision.circleEntry(from: start, to: end, center: other, radius: 1.8) == nil)
-                }) { return end }
+                }) {
+                    if !seekShot || openShot(end, target) { return end }
+                    if fallback == nil { fallback = end }
+                }
             }
         }
-        return nil
+        return fallback
     }
 
     /// Use the actual center-line roads. Their rows differ between River

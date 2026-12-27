@@ -50,7 +50,8 @@ def summary(games):
                 contact_pct=round(100 * sum(values("contact")) / sum(values("live")), 3),
                 first_sight_median_s=round(statistics.median(first), 2) if first else None,
                 never_saw_rival=sightings.count(-1), no_contact_by_60s=sum(t < 0 or t > 1800 for t in sightings),
-                longest_stalled_s=max(values("stalledSeconds")), time_limits=sum(g["ticks"] == 21600 for g in games),
+                longest_stalled_s=max(values("stalledSeconds")), longest_standoff_s=round(max(values("standoffTicks")) / 30, 2),
+                time_limits=sum(g["ticks"] == 21600 for g in games),
                 draws=sum(g["winner"] == 0 for g in games), scoreless=sum(not any(g["kills"]) for g in games),
                 median_high_score=statistics.median(max(g["kills"]) for g in games),
                 wins_by_slot=[sum(g["winner"] == i for g in games) for i in range(1, 5)],
@@ -66,7 +67,7 @@ def write_rounds(games, path):
         writer.writerow(["map", "starts", "seed", "round_ticks", "winner_slot",
                          "kills_1", "kills_2", "kills_3", "kills_4", "deaths", "neutral_gun_deaths",
                          "captures", "defenses", "contested_gun_ticks", "quiet_bot_ticks",
-                         "contact_ticks", "live_ticks", "longest_stalled_s",
+                         "contact_ticks", "live_ticks", "longest_stalled_s", "longest_standoff_ticks",
                          "first_sight_tick_1", "first_sight_tick_2", "first_sight_tick_3",
                          "first_sight_tick_4", *TOOLS])
         for g in games:
@@ -74,8 +75,28 @@ def write_rounds(games, path):
                              g["seed"], g["ticks"], g["winner"], *g["kills"], g["deaths"],
                              g["neutralDeaths"], g["captures"], g["defenses"], g["contests"],
                              sum(g["quiet"]), sum(g["contact"]), sum(g["live"]),
-                             max(g["stalledSeconds"]), *g["firstSight"],
+                             max(g["stalledSeconds"]), max(g["standoffTicks"]), *g["firstSight"],
                              *(g["tools"].get(tool, 0) for tool in TOOLS)])
+
+
+def path_summary(games):
+    """Detect small loops or unnecessary shots that reset the quiet clock."""
+    spans = []
+    for game in games:
+        for slot in range(4):
+            path = [frame[slot] for frame in game["trace"]]
+            since = 0
+            for i, (_, _, hp, rivals, _) in enumerate(path):
+                if hp <= 0 or rivals:
+                    since = i + 1
+                if i - since >= 89:
+                    window = path[i - 89:i + 1]
+                    span = max(max(s[axis] for s in window) - min(s[axis] for s in window)
+                               for axis in (0, 1))
+                    spans.append(span / 10)
+    return dict(windows_90s_alive_no_rival=len(spans),
+                min_longer_axis_tiles=min(spans, default=None),
+                windows_under_3_tiles=sum(s < 3 for s in spans))
 
 
 def check_reference(games):
@@ -100,6 +121,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--check-build7", action="store_true")
     ap.add_argument("--max-quiet", type=float)
+    ap.add_argument("--max-standoff", type=float, help="seconds with a visible rival, no fire, movement or HP change")
     args = ap.parse_args()
     out = args.out.resolve()
     out.mkdir(exist_ok=True, parents=True)
@@ -117,7 +139,7 @@ def main():
     if args.check_build7:
         check_reference(games)
     write_rounds(games, out / "rounds.csv")
-    report = {"all": summary(games)}
+    report = {"all": summary(games), "paths": path_summary(games)}
     for field, swap in itertools.product(MAPS, (False, True)):
         label = field + ("_swapped" if swap else "_original")
         report[label] = summary([g for g in games if g["field"] == field and g["swapped"] == swap])
@@ -125,6 +147,8 @@ def main():
     print(json.dumps(report["all"], indent=2, sort_keys=True))
     if args.max_quiet is not None and report["all"]["quiet_pct"] >= args.max_quiet:
         raise SystemExit(f"Quiet time must be below {args.max_quiet}%")
+    if args.max_standoff is not None and report["all"]["longest_standoff_s"] >= args.max_standoff:
+        raise SystemExit(f"Visible standoffs must be shorter than {args.max_standoff} seconds")
 
 
 if __name__ == "__main__":

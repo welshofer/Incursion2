@@ -3,18 +3,25 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from run_bot_rounds import summary, write_rounds
+from run_bot_rounds import path_summary, summary, write_rounds
 
 
 class BotRoundTests(unittest.TestCase):
+    def test_path_windows_exclude_contact_and_deaths_even_without_drive_intent(self):
+        trace = [[[i % 10, 0, 1, 0, 0], [0, i, 1, 0, 0],
+                  [0, 0, int(i != 50), 0, 1], [0, 0, 1, int(i == 60), 1]]
+                 for i in range(91)]
+        self.assertEqual(path_summary([dict(trace=trace)]),
+                         dict(windows_90s_alive_no_rival=4, min_longer_axis_tiles=0.9, windows_under_3_tiles=2))
+
     def test_weighted_time_visibility_and_high_scores_have_distinct_denominators(self):
         draw = dict(field="river_valley", swapped=False, seed=1, ticks=21600, winner=0,
                     quiet=[21600, 0, 0, 0], live=[21600] * 4, contact=[0] * 4, firstSight=[-1] * 4,
-                    stalledSeconds=[0, 0, 693, 0], kills=[0, 0, 0, 0], deaths=4, neutralDeaths=4,
+                    stalledSeconds=[0, 0, 693, 0], standoffTicks=[0] * 4, kills=[0, 0, 0, 0], deaths=4, neutralDeaths=4,
                     captures=0, defenses=0, contests=0, tools={})
         win = dict(draw, swapped=True, ticks=10800, winner=3, quiet=[0] * 4, live=[9000] * 4,
                    contact=[4500] * 4, firstSight=[30, 1800, 1801, 60], kills=[0, 4, 10, 5],
-                   deaths=20, neutralDeaths=1, contests=20, tools={"mines": 1})
+                   deaths=20, neutralDeaths=1, standoffTicks=[0, 120, 0, 330], contests=20, tools={"mines": 1})
         result = summary([draw, win])
         self.assertEqual(result["quiet_pct"], 16.667)
         self.assertEqual(result["contact_pct"], 14.706)
@@ -22,6 +29,7 @@ class BotRoundTests(unittest.TestCase):
         self.assertEqual(result["no_contact_by_60s"], 5)
         self.assertEqual(result["never_saw_rival"], 4)
         self.assertEqual(result["median_high_score"], 5)
+        self.assertEqual(result["longest_standoff_s"], 11)
         self.assertEqual(result["wins_by_slot"], [0, 0, 1, 0])
         self.assertEqual(result["kills_by_slot"], [0, 4, 10, 5])
         self.assertEqual(result["contests"], 1)

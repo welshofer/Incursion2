@@ -206,9 +206,29 @@ extension TankArenaBotAI {
                 if nose.dot(bearing) < 0.97 { goal = tank.position + bearing * 1.0 }
             }
         }
+        let clearShot = ready && field.openShot(tank.position, enemy.position)
+        var destination = goal.flatMap { point in
+            field.valid(point) && !memory.avoids(point, tick: tick) && (point - tank.position).length > 0.6
+                ? point : nil
+        }
+        // A hull can be visible over a barricade or around a corner while
+        // a shell would hit the wall. If closing would park us inside cover,
+        // take a short, clear step for a firing angle before trying again.
+        if destination == nil, ready, !clearShot, !loading {
+            if let exit = memory.escape, tick < memory.escapeUntil, (exit - tank.position).length > 0.6 {
+                destination = exit
+            } else if tick >= memory.retryTick {
+                memory.recoveryCount += 1
+                destination = field.localExit(from: tank.position, toward: enemy.position,
+                    attempt: memory.recoveryCount, occupied: memory.occupied, seekShot: true)
+                memory.escape = destination
+                memory.escapeUntil = tick + 120
+                memory.retryTick = tick + 12 + tank.playerIndex
+            }
+        }
         var input = TankArenaInputState.idle
-        if let goal, field.valid(goal), !memory.avoids(goal, tick: tick), (goal - tank.position).length > 0.6 {
-            input = drive(tank, to: goal, memory: &memory, field: field, tick: tick, findPath: findPath, backUp: reverse)
+        if let destination {
+            input = drive(tank, to: destination, memory: &memory, field: field, tick: tick, findPath: findPath, backUp: reverse)
         } else {
             memory.progress = nil
             memory.drivingAnchor = nil
@@ -221,7 +241,7 @@ extension TankArenaBotAI {
         if ready {
             let barrel = TankArenaVector2(x: -sin(tank.turretAngle), y: cos(tank.turretAngle))
             let linedUp = tank.tankClass != .light || barrel.dot(sight) >= cos(atan2(config.physics.tankHitRadius, distance))
-            input.firing = linedUp && enemy.invulnerabilityTicksRemaining == 0 && field.openShot(tank.position, enemy.position)
+            input.firing = linedUp && enemy.invulnerabilityTicksRemaining == 0 && clearShot
             useEquipment(&input, tank: tank, enemy: enemy, memory: &memory, field: field, config: config,
                          defending: defender != nil)
         }
