@@ -130,6 +130,39 @@ time limits and standings. Rematches alternate each opposing pair of starts,
 including the original turret and hull headings. Training and Free Drive have
 no defense timer. A manual reset mid-skirmish keeps the selected route.
 
+## Armor and visibility in Build 8
+
+Swift computes the first swept shell contact once for both guns and tanks.
+The signed projection onto the target hull's forward axis, divided by the
+0.68-tile hit radius, runs from −1 at the engine to +1 at the nose. The
+multiplier interpolates from the side value to the configured end value.
+**Front** begins at +0.5 and **rear** at −0.5. These thresholds only
+choose the label. Damage changes continuously across them before rounding.
+Blasts and structure damage keep their own rules.
+
+- `visibleCover` stops the sight at the first currently visible solid tile
+  along the authoritative barrel. The mouse brackets still mark the
+  requested point. No hidden target or remembered obstruction is a lock.
+- `combatCues` is a recipient's recent history, capped at 16 events and
+  24 ticks. Each ID belongs to one match and player. Only the victim
+  receives a hull-relative bearing. A shooter needs sight of the tank and
+  impact to receive the armor label. Godot ignores duplicates, old lives,
+  stale ticks and missed sounds while inactive. The gun's breech, loading
+  and ready sounds follow the host's 8%, 66% and complete reload stages.
+- The [Game Center driver](../Sources/Godot/TankArenaPeerView.swift) assigns
+  each peer IDs for visible transient objects. Only the acting peer gets
+  an extra receipt packet. Each peer gets a reliable update when they see
+  changed terrain. Dynamic snapshots repeat that change for 30 ticks in
+  case the reliable packet arrives late. A blind shot cannot announce a
+  broken barricade to its shooter.
+- Only the local route picker prepares the small bridge and reuses static
+  River Valley and Canyon Pass scenery. Fog, destructible cover state,
+  vehicles and equipment still come from the new deployment. Regular
+  matches and Training do not reserve the other fields.
+
+See [Build 8 measurements](../Benchmarks/Results/Build8.md) for the
+armor comparison, packet tests and deployment timings.
+
 ## Verification
 
 ```sh
@@ -194,9 +227,10 @@ Live Release mouse, resize and suspension checks are recorded in
 ## New player features and authored content
 
 Choose River Valley or Canyon Pass and short or strategic rounds in the lobby.
-Training Range has stationary, non-firing targets, six core actions and class-specific
-ability/cooldown practice: eight lessons for Scout/Vanguard and eleven for Juggernaut,
-including artillery preview, cancellation and confirmation. Restart training from
+Training Ground has stationary targets and nine core lessons, including
+blocked, front, rear and blind shots. Ability and cooldown practice bring
+the total to 11 for Scout and Vanguard, and 14 for Juggernaut with its
+artillery preview, cancellation and confirmation. Restart training from
 the in-game menu. Each class retains its own reload/traverse speed. Heavy artillery
 requires choosing and confirming a ground point. The range/aim indicator explains
 why a shot is not ready.

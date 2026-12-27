@@ -54,10 +54,20 @@ struct GodotFrame: Encodable {
     var pillboxMemory: [TankArenaPillboxState]
     var turnSteps: TurnSteps? = nil
     var timing: Timing? = nil
+    var visibleCover: TankArenaVector2? = nil
     private static let physics = Incursion2Battlefield.config.physics
     let artilleryRangeTiles = Self.physics.artilleryTargetDistance
     let artilleryRadiusTiles = Self.physics.artilleryRadiusTiles
     let cannonRangeTiles = Self.physics.maximumShellRangeTiles ?? 22
+    static func firstVisibleCover(tank: TankArenaTankState?, terrain: [TankArenaTileType],
+                                  arena: TankArenaVector2, visible: Set<Int>) -> TankArenaVector2? {
+        guard let tank, tank.isAlive, let (width, height) = TankArenaNetworkLimits.dimensions(arena),
+              terrain.count == width * height, !visible.isEmpty else { return nil }
+        let barrel = TankArenaVector2(x: -sin(tank.turretAngle), y: cos(tank.turretAngle))
+        let end = tank.position + barrel * (physics.maximumShellRangeTiles ?? 22)
+        return TankArenaCollision.firstShellObstacle(from: tank.position, to: end, width: width, height: height,
+                                                     terrain: terrain, visible: visible)
+    }
     let pickupGuide = Self.defaultPickupGuide
 
     private static let defaultPickupGuide: [String: String] = {
@@ -139,7 +149,8 @@ final class GodotMatchBridge {
         }
     }
 
-    func start(headless: Bool = false, testOutput: String? = nil, benchmarkOutput: String? = nil, normalBenchmark: Bool = false) throws {
+    func start(headless: Bool = false, testOutput: String? = nil, benchmarkOutput: String? = nil,
+               normalBenchmark: Bool = false, fourTanks: Bool = false) throws {
         self.benchmarkOutput = benchmarkOutput
         if benchmarkOutput != nil {
             timing = .init()
@@ -149,7 +160,7 @@ final class GodotMatchBridge {
                 else { timing?.droppedTicks += 1 }
             }
         }
-        if benchmarkOutput != nil && !normalBenchmark { driver.prepareBenchmark() }
+        if benchmarkOutput != nil && !normalBenchmark { driver.prepareBenchmark(fourTanks: fourTanks) }
         guard listener == nil, !stopped else { return }
         terminationObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.stop() }
@@ -376,12 +387,14 @@ final class GodotMatchBridge {
             timing?.sendGapMS = previousSendStart.map { (start - $0) * 1000 }
             previousSendStart = start
         }
+        let local = snapshot.tanks.first { $0.playerIndex == driver.localPlayerIndex }
         let frame = GodotFrame(studyVariant: studyVariant, studyRound: studyVariant == nil ? nil : studyRound,
             map: driver.mapSelection, training: driver.mapSelection.isTraining ? driver.training : nil, matchRules: driver.matchRules, localPlayer: driver.localPlayerIndex, solo: driver.isSolo, snapshot: snapshot,
             terrain: forcePending || terrain != sentTerrain ? terrain : nil, fog: forcePending || mask != sentMask ? mask : nil,
             pillboxMemory: fog.rememberedPillboxes.values.sorted { $0.id < $1.id },
-            turnSteps: .init(tank: snapshot.tanks.first { $0.playerIndex == driver.localPlayerIndex }),
-            timing: timing)
+            turnSteps: .init(tank: local), timing: timing,
+            visibleCover: GodotFrame.firstVisibleCover(tank: local, terrain: terrain,
+                arena: snapshot.arenaSize, visible: fog.visibleTileIndices))
         let encodeStart = timing == nil ? 0 : CACurrentMediaTime()
         guard var data = try? encoder.encode(frame) else { return }
         if timing != nil {

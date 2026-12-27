@@ -76,6 +76,8 @@ var mine_pressed=false
 var input_elapsed=0.0
 const INPUT_PERIOD=1./30.
 var feedback=preload("res://action_feedback.gd").new()
+var combat=preload("res://combat_feedback.gd").new()
+var visible_cover:=Vector2.INF
 var trigger_start=-1.
 var turn_steps={}
 var firing_hint=""
@@ -254,6 +256,7 @@ func send_activity():
 
 func reset_recoil():
 	shot_continuity=false
+	combat.silence()
 	for model in tanks.values():
 		model.recoil_age=1.0;model.recoil.position.z=0.0
 
@@ -266,11 +269,13 @@ func advance_recoil(model: Dictionary, delta: float):
 	model.recoil_age=minf(1.0,model.recoil_age+delta)
 	var age=float(model.recoil_age)
 	var stroke=0.13 if model.state.tankClass=="light" else (0.25 if model.state.tankClass=="heavy" else 0.19)
+	if hud!=null and hud.reduced:stroke*=.25
 	# Fast hydraulic compression followed by a critically damped return.
 	var phase=maxf(0.0,age-0.045)*14.0
 	model.recoil.position.z=stroke*(age/0.045 if age<0.045 else (1.0+phase)*exp(-phase)) if age<0.65 else 0.0
 
 func _process(delta):
+	if benchmark!=null:benchmark.process_start=now()
 	if test_stray!=null:
 		test_stray.poll()
 		if test_stray.get_status()==StreamPeerTCP.STATUS_CONNECTED and not test_stray_sent:
@@ -278,6 +283,7 @@ func _process(delta):
 		if test_stray_sent and test_stray.get_status()!=StreamPeerTCP.STATUS_CONNECTED:
 			test_stray_rejected=true;test_stray=null;open_native_socket()
 	network_poll()
+	if benchmark!=null:benchmark.poll_end=now()
 	sights.queue_redraw()
 	if benchmark!=null:benchmark.step()
 	if get_window().mode!=Window.MODE_MINIMIZED:restore_window_mode=get_window().mode
@@ -285,6 +291,7 @@ func _process(delta):
 	if not focused or frame.is_empty():return
 	var time=now()
 	feedback.advance(time)
+	combat.advance(time)
 	if time>=firing_hint_until:firing_hint=""
 	fx.volume=hud.volume;fx.reduced=hud.reduced
 	fx.engine_volume=hud.engine_volume
@@ -338,6 +345,7 @@ func _process(delta):
 	if benchmark==null or benchmark.controls_live():
 		var periodic=input_due(delta)
 		if periodic or not feedback.queue.is_empty():send_input(aim,periodic)
+	if benchmark!=null:benchmark.process_end=now()
 
 func input_due(delta: float) -> bool:
 	input_elapsed+=delta
@@ -356,8 +364,7 @@ func local_pose(model: Dictionary, delta: float, time: float) -> Vector2:
 	var turn=float(hud.bindings.down("turn_left"))-float(hud.bindings.down("turn_right"))
 	var turret=float(hud.bindings.down("turret_left"))-float(hud.bindings.down("turret_right"))
 	var target_angles=frame_logic.local_angles(pose.x,pose.y,turn_steps,turn,turret,direction)
-	var weight=1.-exp(-delta*45.)
-	return Vector2(lerp_angle(model.hull.rotation.y,target_angles.x,weight),lerp_angle(model.turret.rotation.y,target_angles.y,weight))
+	return frame_logic.smooth_angles(Vector2(model.hull.rotation.y,model.turret.rotation.y),target_angles,delta)
 
 func update_camera(delta: float):
 	if inspecting and not paused and not map_open:
@@ -486,8 +493,10 @@ func redeploy(code: String, lane: int, hull: String, combat: bool):
 	# snapshot will instantiate it on a subsequent frame. Threaded requests
 	# had long stalls on the bridge kit. Release the temporary pack on use.
 	if peer.get_status()==StreamPeerTCP.STATUS_CONNECTED:
+		var prepare_start=Time.get_ticks_usec()
 		var path: String=field.next_field_asset(code)
 		if not path.is_empty():prepared_field=load(path) as PackedScene
+		if benchmark!=null:benchmark.prepare_ms=(Time.get_ticks_usec()-prepare_start)*.001
 	send({"type":"crossing","lessonAction":request})
 
 func extra_controls(event: InputEventKey) -> bool:
@@ -589,6 +598,8 @@ func reset_round():
 		entity.node.hide()
 		entity.node.queue_free()
 	tanks.clear();objects.clear();impacts.clear();pickup_events_seen.clear()
+	combat.reset()
+	visible_cover=Vector2.INF
 	field.vehicles.clear()
 	hud.pickup_notice_until=0
 	sights.chart.marker=Vector2.INF
@@ -602,6 +613,9 @@ func reset_round():
 
 func consume(message: Dictionary):
 	var serial=int(message.get("studyRound",0))
+	# Only the local route picker numbers deployments. A normal match has no study serial.
+	if message.has("studyRound") and serial<round_id:return
+	if serial==round_id and int(message.snapshot.tick)<int(frame.get("tick",-1)):return
 	# A partial first frame must not tear down the previous deployment.
 	if frame.is_empty() or serial!=round_id:
 		if not message.has("terrain") or not message.has("fog"):return
@@ -626,6 +640,8 @@ func consume(message: Dictionary):
 	var previous=frame
 	var snapshot_elapsed=now()-received_at
 	frame=message.snapshot;received_at=now()
+	visible_cover=Vector2(message.visibleCover.x-32,message.visibleCover.y-32) if message.has("visibleCover") else Vector2.INF
+	var active_cues=not first and shot_continuity and focused and not paused and not map_open and not remote_host_stalled and snapshot_elapsed<.8
 	turn_steps=message.get("turnSteps",{})
 	if frame.has("actionReceipts"):
 		feedback.confirm(frame.actionReceipts,received_at,benchmark)
@@ -650,8 +666,12 @@ func consume(message: Dictionary):
 		mask=next_mask
 		field.set_mask(mask)
 	if first:
-		field.load_field(region,terrain,prepared_field)
+		var reuse="off"
+		if solo and not variant.is_empty():
+			reuse=benchmark.config.get("field_cache","routes") if benchmark!=null else "routes"
+		field.load_field(region,terrain,prepared_field,reuse)
 		prepared_field=null
+		if benchmark!=null:benchmark.setup_end=now()
 	if message.has("terrain"):field.update_terrain(terrain)
 	if message.has("terrain"):sights.chart.refresh(self)
 	elif fog_changed:sights.chart.remember(mask)
@@ -704,7 +724,15 @@ func consume(message: Dictionary):
 				firing_hint="FIRED WHILE TURNING  ·  %.0f° OFF AIM"%rad_to_deg(shot.aimError)
 				firing_hint_until=received_at+1.15
 			fx.shot(point(state.position,0.72)+Vector3(-sin(a),0,-cos(a))*model.length,state.tankClass)
-		if int(state.playerIndex)==player and model.last_seen_tick==int(previous.get("tick",-1)) and int(model.state.reloadTicksRemaining)>0 and int(state.reloadTicksRemaining)==0 and state.health>0 and not first and focused and not paused:fx.reload_ready()
+			if state.tankClass=="heavy" and not hud.reduced:
+				var cell=int(state.position.y)*64+int(state.position.x)
+				if cell>=0 and cell<terrain.size():ground_fx.report(point(state.position),a,terrain[cell])
+		if int(state.playerIndex)==player:
+			for cue in combat.receive(frame.get("combatCues",[]),state,int(frame.tick),received_at,active_cues):
+				fx.instrument(cue)
+			var fill=float(frame.reloadProgressByPlayerIndex.get(str(player),0.))
+			var stage=combat.reload_transition(fill,int(state.reloadTicksRemaining),active_cues and frame_logic.is_alive(state))
+			if not stage.is_empty():fx.instrument(stage)
 		model.from_position=model.node.position;model.from_angle=model.hull.rotation.y
 		model.from_turret=model.turret.rotation.y;model.state=state;model.last_seen_tick=int(frame.tick)
 		model.node.visible=state.health>0 and state.respawnTicksRemaining<=0
@@ -716,7 +744,7 @@ func consume(message: Dictionary):
 		var model=tanks[id]
 		if not present.has(id):model.node.hide()
 		if not model.node.visible:field.paint_vehicle(int(model.state.playerIndex),model)
-	shot_continuity=focused and not paused and not remote_host_stalled
+	shot_continuity=focused and not paused and not map_open and not remote_host_stalled
 	if first:update_camera(0)
 	var active_objects={}
 	for shell in frame.projectiles:
@@ -759,12 +787,7 @@ func consume(message: Dictionary):
 		var key="strike%d"%int(strike.id);active_objects[key]=true
 		if not objects.has(key):
 			var n=assets.ring(strike.radiusTiles,Color(1,0.25,0.1));add_child(n);n.position=point(strike.targetPosition,0.08)
-			var tag=ArtilleryWarning.new()
-			tag.font=sights.strong
-			tag.position.y=0.7
-			n.add_child(tag)
-			objects[key]={"node":n,"tag":tag}
-		objects[key].tag.update_delay(int(strike.delayTicksRemaining))
+			objects[key]={"node":n}
 	for pillbox in message.pillboxMemory:
 		var key="pillbox%d"%int(pillbox.id);active_objects[key]=true
 		if not objects.has(key):
@@ -777,9 +800,9 @@ func consume(message: Dictionary):
 	var current_impacts={}
 	for impact in frame.impacts:
 		var id=int(impact.id);current_impacts[id]=true
-		if focused and not paused and not first and not impacts.has(id):
+		if active_cues and not impacts.has(id):
 			var armor_hit=impact.get("material","")=="armor"
-			fx.blast(point(impact.position,0.4),impact.type in ["explosion","artillery","mineDetonation","nuke"],armor_hit)
+			fx.blast(point(impact.position,0.4),impact.type in ["explosion","artillery","mineDetonation","nuke"],armor_hit,impact.get("material","")=="shield")
 	impacts=current_impacts
 	hud.update_frame(frame,player,terrain,mask)
 	if not test_output.is_empty():
@@ -795,31 +818,6 @@ func consume(message: Dictionary):
 				test_reload_empty=test_reload_empty or fill<0.1
 				test_reload_partial=test_reload_partial or (fill>0.1 and fill<0.9)
 			elif test_reload_empty:test_reload_ready=test_reload_ready or is_equal_approx(fill,1)
-
-class ArtilleryWarning extends Label3D:
-	func _ready():
-		billboard=BaseMaterial3D.BILLBOARD_ENABLED
-		fixed_size=true
-		no_depth_test=true
-		font_size=32
-		outline_size=9
-		outline_modulate=Color("1a1213")
-		# Above the river and foam, below the field's visibility pass.
-		outline_render_priority=2
-		render_priority=3
-		get_viewport().size_changed.connect(size_warning)
-		size_warning()
-
-	func size_warning():
-		# Fixed-size billboards scale with viewport height. Limit their
-		# width as well so they stay compact in a tall window.
-		var view=get_viewport().get_visible_rect().size
-		pixel_size=minf(.00145,.00094*view.x/maxf(1.,view.y))
-
-	func update_delay(ticks: int):
-		modulate=Color("ff8052") if ticks<=15 else Color("ffdc7d")
-		var seconds=maxf(.1,ticks/30.) if ticks>0 else 0.
-		text="INCOMING %.1fs"%seconds
 
 func test_step():
 	var local={}
@@ -853,7 +851,7 @@ func test_step():
 	var alignment=rad_to_deg(acos(clampf(forward.dot(Vector3(0.6,0,-0.8)),-1,1)))
 	var result={"turret_alignment_degrees":alignment,"tick":frame.tick,"moved_tiles":point(local.position).distance_to(point(test_first.position)),"hull_rotation":abs(angle_difference(test_first.bodyAngle,local.bodyAngle)),"shell_or_impact_seen":test_seen_shell,"mine_used":test_mine,"paused_tick_unchanged":test_pause_tick==test_resume_tick and test_first_resume_tick-test_pause_tick<=2,"resumed_ticks":int(frame.tick)-test_resume_tick,"cursor_error_pixels":error,"terrain_count":terrain.size(),"explored_tiles":mask.count(0)+mask.count(174),"renderer":RenderingServer.get_current_rendering_method(),"headless":(DisplayServer.get_name()=="headless")}
 	result.merge({"reload_bar_emptied":test_reload_empty,"reload_bar_partial":test_reload_partial,"reload_bar_ready_again":test_reload_ready,"reload_bar_max_error":test_reload_bar_error})
-	result.merge({"listener_distance_from_tank":audio_listener.global_position.distance_to(point(local.position,0.8)),"engine_idle_pitch":test_engine_idle_pitch,"engine_max_pitch":test_engine_max_pitch,"engine_stopped_pitch":fx.engine.pitch_scale,"audio_clips_loaded":fx.clips.size(),"stray_connection_rejected":test_stray_rejected,"heartbeat_pongs":heartbeat_pongs})
+	result.merge({"listener_distance_from_tank":audio_listener.global_position.distance_to(point(local.position,0.8)),"engine_idle_pitch":test_engine_idle_pitch,"engine_max_pitch":test_engine_max_pitch,"engine_stopped_pitch":fx.engine.pitch_scale,"audio_clips_loaded":fx.clips.keys().filter(func(cue):return fx.clips[cue] is AudioStream),"stray_connection_rejected":test_stray_rejected,"heartbeat_pongs":heartbeat_pongs})
 	fx.update_distant_engines([{"bearing":0,"intensity":0.25,"load":0.5}],audio_listener.global_position,1.0,true)
 	result["distant_engine_playing"]=fx.distant_engines[0].playing
 	result["distant_engine_direction_error"]=fx.distant_engines[0].global_position.distance_to(audio_listener.global_position+Vector3(3,0,0))

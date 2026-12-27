@@ -34,6 +34,6 @@ func run():
 	check(game.messages.is_empty(),"Normal match sent lesson telemetry")
 	for kind in ["light","medium"]:
 		hud.update_training({"completed":[]},kind)
-		check(hud.training_guide.text.contains("countdown") and hud.training_guide.text.contains("8 completed"),"Class lesson count/cooldown absent")
+		check(hud.training_guide.text.contains("countdown") and hud.training_guide.text.contains("11 completed"),"Class lesson count/cooldown absent")
 	game.camera.free();game.audio_listener.free();game.free();viewport.free();hud.free();DirAccess.remove_absolute(path+".controls.json")
 	print(JSON.stringify({"ability_training_checks_passed":failures.is_empty(),"failures":failures}));quit(0 if failures.is_empty() else 1)

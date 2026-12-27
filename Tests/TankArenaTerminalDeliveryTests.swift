@@ -12,9 +12,9 @@ final class TankArenaTerminalDeliveryTests: XCTestCase {
             var terminalCount = 0, liveCount = 0, endedCount = 0
             var delivered: (() -> Void)?
             driver.onMatchEnded = { _ in endedCount += 1; driver.stop() }
-            driver.handleAuthoritativeSnapshot(snapshot, terrainChanged: false, sendTerminal: {
+            driver.handleAuthoritativeSnapshot(snapshot, sendTerminal: {
                 terminalCount += 1; delivered = $0
-            }, sendLive: { _ in liveCount += 1 })
+            }, sendLive: { liveCount += 1 })
             XCTAssertEqual(terminalCount, 1); XCTAssertEqual(liveCount, 0)
             XCTAssertEqual(endedCount, 0)
             driver.ready = true; driver.advance(at: 0); driver.advance(at: 1)

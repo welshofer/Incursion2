@@ -3,6 +3,43 @@ import XCTest
 
 @MainActor
 final class TankArenaAbilityTrainingTests: XCTestCase {
+    func testAuthoredLaneTeachesBlockedFrontRearAndBlindFireWithActualShots() throws {
+        let selection = TankArenaMapSelection.trainingGround
+        let map = try selection.makeMap()
+        for kind in TankClass.allCases {
+            let sim = try TankArenaSimulation(config: selection.config, humanPlayerCount: 4, arenaWidthTiles: 64,
+                arenaHeightTiles: 64, classSelections: [1: kind, 2: .heavy, 3: .medium, 4: .medium],
+                battlefield: map, trainingMode: true)
+            var lesson = TankArenaTrainingProgress()
+            lesson.observe(sim.snapshot(), player: 1)
+            var damage = [String: Int]()
+            for (key, point) in [("blocked", TankArenaVector2(x: 6.5, y: 32.5)), ("front", map.spawnPoints[3]),
+                                 ("rear", map.spawnPoints[2]), ("blind", map.spawnPoints[1])] {
+                let aim = (point - map.spawnPoints[0]).normalized()
+                for _ in 0..<470 {
+                    let tank = sim.snapshot().tanks[0]
+                    var input = TankArenaInputState.idle
+                    input.aim = aim
+                    input.firing = TankArenaVector2(x: -sin(tank.turretAngle), y: cos(tank.turretAngle)).dot(aim) > 0.99999
+                    sim.setInput(for: 1, input: input)
+                    sim.advanceTick()
+                    let frame = sim.snapshot()
+                    lesson.observe(frame, player: 1)
+                    if lesson.completed.contains(key) {
+                        if key == "blind" {
+                            XCTAssertTrue(frame.damageEvents.isEmpty)
+                            XCTAssertNil(sim.playerSnapshot(forPlayerIndex: 1).combatCues)
+                        }
+                        damage[key] = frame.damageEvents.first?.damage
+                        break
+                    }
+                }
+                XCTAssertTrue(lesson.completed.contains(key), "\(kind) could not complete \(key)")
+            }
+            XCTAssertGreaterThan(try XCTUnwrap(damage["rear"]), try XCTUnwrap(damage["front"]))
+        }
+    }
+
     func testEveryClassRequiresRealEffectThenActualCooldownRecovery() throws {
         for tankClass in TankClass.allCases {
             let driver = try TankArenaMatchDriver(mode: .solo, localPlayerIndex: 1,

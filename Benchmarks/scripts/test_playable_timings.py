@@ -2,12 +2,31 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from playable_display import display_summary, display_swaps
+from playable_display import display_surfaces, display_summary, display_swaps
 from playable_timings import (return_footprints, summarize_controls, summarize_delivery,
                               summarize_frames, summarize_resources, summarize_switches)
 
 
 class PlayableTimingTests(unittest.TestCase):
+    def test_hitch_context_distinguishes_queued_reads_from_slow_simulation(self):
+        sample = dict(draw_calls=110, render_interval_ms=16, gpu_ms=0, render_cpu_ms=1,
+                      draw_to_process_ms=15, poll_ms=0.3, update_ms=0.2, submit_ms=0.5)
+        event = dict(event="bridge", simulation_ms=[0.15, 0.18], encode_ms=0.3,
+                     decode_ms=0.1, send_gap_ms=66.7, dropped_ticks=0)
+        samples = [dict(sample, seconds=598.0, events=[dict(event, seconds=597.99)]),
+                   dict(sample, seconds=598.7, render_interval_ms=700, draw_to_process_ms=199,
+                        events=[dict(event, seconds=598.699), dict(event, seconds=598.7),
+                                dict(event="pipelines", draw=9, seconds=598.7)]),
+                   dict(sample, seconds=599.1, events=[dict(event, seconds=599.099)])]
+        trace = summarize_frames({"config": {}, "samples": samples})
+        context = trace["pause_context"][0]
+        self.assertEqual(context["window_indices"], [0, 1])
+        self.assertEqual(context["activity"][0]["draw"], 9)
+        self.assertEqual(len(context["reads"]), 3)
+        self.assertAlmostEqual(context["reads"][1]["offset_ms"], -1)
+        self.assertEqual(context["reads"][2]["send_gap_ms"], 66.7)
+        self.assertEqual(trace["render_pauses_over_50ms"][0]["draw_to_process_ms"], 199)
+
     def test_invalid_metal_texture_counter_does_not_invalidate_node_counts(self):
         event = dict(event="resources", objects=16, nodes=5, resources=9,
                      video_bytes=1000, texture_bytes=300, buffer_bytes=500)
@@ -100,3 +119,22 @@ class PlayableTimingTests(unittest.TestCase):
             summary = display_summary(swaps, 1)
             self.assertEqual(len(summary["presented_pauses_over_50ms"]), 1)
             self.assertAlmostEqual(summary["verified_presentation_ms"]["p99"], 66)
+            self.assertEqual(summary["skipped_display_frame_ids"], 1)
+            self.assertEqual(summary["cpu_to_display_ms"], {"count": 0})
+
+    def test_display_latency_follows_only_the_first_swap_of_this_games_frames(self):
+        columns = ("start", "display-name", "event-label", "cpu-to-display-latency")
+        xml = "<node><schema>" + "".join(f"<col><mnemonic>{k}</mnemonic></col>" for k in columns) + "</schema>"
+        for t, pid, frame, delay in [(1, 42, 4, '<d id="5">18500000</d>'), (2, 42, 4, '<d>80000000</d>'),
+                                      (3, 7, 5, '<d>6000000</d>'), (4, 42, 6, '<d ref="5"/>'),
+                                      (5, 42, 1, '<d/>')]:
+            xml += f'<row><t>{t * 1000000}</t><n>main</n><s fmt="Godot ({pid}):Frame {frame}:Surface 7"/>{delay}</row>'
+        with tempfile.TemporaryDirectory() as d:
+            table = Path(d) / "trace.xml"
+            table.write_text(xml + "</node>")
+            swaps, latencies = display_surfaces(table, 42, 12, 12, 0, 1)
+        self.assertEqual(latencies, [18.5, 18.5])
+        summary = display_summary(swaps, 1, latencies)
+        self.assertEqual(summary["cpu_to_display_ms"]["p95"], 18.5)
+        self.assertEqual(summary["presented_frames"], 3)
+        self.assertIsNone(summary["skipped_display_frame_ids"])

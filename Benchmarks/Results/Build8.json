@@ -1,0 +1,4672 @@
+{
+  "date_utc": "2026-12-27",
+  "builds": {
+    "7": {
+      "channel": "local",
+      "identity": "-",
+      "godot": "4.7.2 release template",
+      "notarized": false,
+      "game_center": false,
+      "versions": {
+        "CFBundleShortVersionString": "0.1.0",
+        "CFBundleVersion": "7"
+      },
+      "content_manifest": {
+        "contentHash": "807003dcfc08778c27e24c402fcfce855ccef7e95f03940cb4ca9b47090e613f",
+        "rulesHash": "9363ea604b842901e6d01dd9d14917dde7365a55cfa6065e53064e5651910b5a"
+      },
+      "executable_sha256": "a5cc547f309f2434dc8b15cbf41c632479ede60bacc0f0c783a553febe047976",
+      "revision": "6e5a028"
+    },
+    "8": {
+      "channel": "local",
+      "identity": "-",
+      "godot": "4.7.2 release template",
+      "notarized": false,
+      "game_center": false,
+      "versions": {
+        "CFBundleShortVersionString": "0.1.0",
+        "CFBundleVersion": "8"
+      },
+      "content_manifest": {
+        "contentHash": "e4fc68dd1ea3f6ef0f86284c0dbc187ee0caa6b7c746f0d3e0c598bcc89fdffb",
+        "rulesHash": "6e803bd970a1df8a70b9ef8eb1e8ecb571533f530344deeb675130c3a411cd89"
+      },
+      "executable_sha256": "1779aece0d01e954e59b7ff020370a2260007bf9d9452b15182f54b120b8ec37",
+      "revision": "d67961a"
+    }
+  },
+  "verification": {
+    "native_tests": 187,
+    "godot_suites": 18,
+    "python_tests": 24
+  },
+  "automation": {
+    "human_players": 0,
+    "live_game_center_macs": 0,
+    "bot_slots": [
+      "Vanguard",
+      "Juggernaut",
+      "Scout",
+      "Vanguard"
+    ],
+    "field_seeds": [
+      1,
+      12
+    ],
+    "simulation_hz": 30,
+    "span_tiles": 24
+  },
+  "bots": {
+    "7": {
+      "all": {
+        "captures": 144,
+        "contact_pct": 9.462,
+        "contests": 3,
+        "deaths": 651,
+        "defenses": 15,
+        "draws": 21,
+        "first_sight_median_s": 25.8,
+        "kills_by_slot": [
+          60,
+          75,
+          53,
+          29
+        ],
+        "longest_stalled_s": 693,
+        "longest_standoff_s": 37.73,
+        "median_high_score": 2.0,
+        "neutral_deaths": 434,
+        "never_saw_rival": 29,
+        "no_contact_by_60s": 94,
+        "quiet_pct": 55.192,
+        "rounds": 48,
+        "scoreless": 8,
+        "time_limits": 47,
+        "tools": {
+          "ammo": 1,
+          "artilleryStrike": 0,
+          "attackBoost": 1,
+          "health": 273,
+          "mines": 0,
+          "nuke": 57,
+          "radarPing": 0,
+          "shield": 27,
+          "shots": 3190,
+          "smokeScreen": 0,
+          "speed": 183
+        },
+        "wins_by_slot": [
+          7,
+          12,
+          4,
+          4
+        ]
+      },
+      "canyon_pass_original": {
+        "captures": 30,
+        "contact_pct": 7.276,
+        "contests": 0,
+        "deaths": 187,
+        "defenses": 5,
+        "draws": 6,
+        "first_sight_median_s": 20.07,
+        "kills_by_slot": [
+          9,
+          10,
+          10,
+          9
+        ],
+        "longest_stalled_s": 648,
+        "longest_standoff_s": 7.47,
+        "median_high_score": 1.5,
+        "neutral_deaths": 149,
+        "never_saw_rival": 10,
+        "no_contact_by_60s": 24,
+        "quiet_pct": 58.312,
+        "rounds": 12,
+        "scoreless": 2,
+        "time_limits": 12,
+        "tools": {
+          "ammo": 0,
+          "artilleryStrike": 0,
+          "attackBoost": 0,
+          "health": 28,
+          "mines": 0,
+          "nuke": 1,
+          "radarPing": 0,
+          "shield": 11,
+          "shots": 749,
+          "smokeScreen": 0,
+          "speed": 52
+        },
+        "wins_by_slot": [
+          0,
+          2,
+          2,
+          2
+        ]
+      },
+      "canyon_pass_swapped": {
+        "captures": 32,
+        "contact_pct": 7.253,
+        "contests": 0,
+        "deaths": 122,
+        "defenses": 8,
+        "draws": 8,
+        "first_sight_median_s": 26.17,
+        "kills_by_slot": [
+          8,
+          2,
+          3,
+          7
+        ],
+        "longest_stalled_s": 591,
+        "longest_standoff_s": 7.53,
+        "median_high_score": 1.0,
+        "neutral_deaths": 102,
+        "never_saw_rival": 14,
+        "no_contact_by_60s": 24,
+        "quiet_pct": 61.704,
+        "rounds": 12,
+        "scoreless": 4,
+        "time_limits": 12,
+        "tools": {
+          "ammo": 1,
+          "artilleryStrike": 0,
+          "attackBoost": 1,
+          "health": 23,
+          "mines": 0,
+          "nuke": 0,
+          "radarPing": 0,
+          "shield": 12,
+          "shots": 630,
+          "smokeScreen": 0,
+          "speed": 26
+        },
+        "wins_by_slot": [
+          2,
+          0,
+          1,
+          1
+        ]
+      },
+      "river_valley_original": {
+        "captures": 36,
+        "contact_pct": 15.714,
+        "contests": 2,
+        "deaths": 228,
+        "defenses": 2,
+        "draws": 2,
+        "first_sight_median_s": 23.57,
+        "kills_by_slot": [
+          24,
+          50,
+          33,
+          3
+        ],
+        "longest_stalled_s": 661,
+        "longest_standoff_s": 18.23,
+        "median_high_score": 4.5,
+        "neutral_deaths": 118,
+        "never_saw_rival": 4,
+        "no_contact_by_60s": 24,
+        "quiet_pct": 42.476,
+        "rounds": 12,
+        "scoreless": 0,
+        "time_limits": 11,
+        "tools": {
+          "ammo": 0,
+          "artilleryStrike": 0,
+          "attackBoost": 0,
+          "health": 120,
+          "mines": 0,
+          "nuke": 29,
+          "radarPing": 0,
+          "shield": 2,
+          "shots": 1116,
+          "smokeScreen": 0,
+          "speed": 55
+        },
+        "wins_by_slot": [
+          2,
+          7,
+          1,
+          0
+        ]
+      },
+      "river_valley_swapped": {
+        "captures": 46,
+        "contact_pct": 7.798,
+        "contests": 1,
+        "deaths": 114,
+        "defenses": 0,
+        "draws": 5,
+        "first_sight_median_s": 18.43,
+        "kills_by_slot": [
+          19,
+          13,
+          7,
+          10
+        ],
+        "longest_stalled_s": 693,
+        "longest_standoff_s": 37.73,
+        "median_high_score": 2.0,
+        "neutral_deaths": 65,
+        "never_saw_rival": 1,
+        "no_contact_by_60s": 22,
+        "quiet_pct": 57.964,
+        "rounds": 12,
+        "scoreless": 2,
+        "time_limits": 12,
+        "tools": {
+          "ammo": 0,
+          "artilleryStrike": 0,
+          "attackBoost": 0,
+          "health": 102,
+          "mines": 0,
+          "nuke": 27,
+          "radarPing": 0,
+          "shield": 2,
+          "shots": 695,
+          "smokeScreen": 0,
+          "speed": 50
+        },
+        "wins_by_slot": [
+          3,
+          3,
+          0,
+          1
+        ]
+      },
+      "paths": {
+        "windows_90s_alive_no_rival": 68740,
+        "min_longer_axis_tiles": 0.0,
+        "windows_under_3_tiles": 58758
+      }
+    },
+    "8_sector_control": {
+      "all": {
+        "captures": 65,
+        "contact_pct": 28.992,
+        "contests": 17,
+        "deaths": 1386,
+        "defenses": 46,
+        "draws": 7,
+        "first_sight_median_s": 19.02,
+        "kills_by_slot": [
+          230,
+          368,
+          204,
+          230
+        ],
+        "longest_stalled_s": 22,
+        "longest_standoff_s": 7.8,
+        "median_high_score": 9.0,
+        "neutral_deaths": 347,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 43,
+        "quiet_pct": 0.05,
+        "rounds": 48,
+        "scoreless": 0,
+        "time_limits": 25,
+        "tools": {
+          "ammo": 115,
+          "artilleryStrike": 267,
+          "attackBoost": 184,
+          "health": 995,
+          "mines": 233,
+          "nuke": 37,
+          "radarPing": 1481,
+          "shield": 411,
+          "shots": 8615,
+          "smokeScreen": 1356,
+          "speed": 713
+        },
+        "wins_by_slot": [
+          4,
+          27,
+          3,
+          7
+        ]
+      },
+      "canyon_pass_original": {
+        "captures": 18,
+        "contact_pct": 31.229,
+        "contests": 0,
+        "deaths": 350,
+        "defenses": 13,
+        "draws": 3,
+        "first_sight_median_s": 25.42,
+        "kills_by_slot": [
+          61,
+          79,
+          61,
+          65
+        ],
+        "longest_stalled_s": 22,
+        "longest_standoff_s": 7.47,
+        "median_high_score": 7.5,
+        "neutral_deaths": 79,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 16,
+        "quiet_pct": 0.0,
+        "rounds": 12,
+        "scoreless": 0,
+        "time_limits": 9,
+        "tools": {
+          "ammo": 45,
+          "artilleryStrike": 60,
+          "attackBoost": 67,
+          "health": 337,
+          "mines": 71,
+          "nuke": 0,
+          "radarPing": 436,
+          "shield": 68,
+          "shots": 2354,
+          "smokeScreen": 359,
+          "speed": 172
+        },
+        "wins_by_slot": [
+          1,
+          5,
+          0,
+          3
+        ]
+      },
+      "canyon_pass_swapped": {
+        "captures": 10,
+        "contact_pct": 28.265,
+        "contests": 1,
+        "deaths": 336,
+        "defenses": 8,
+        "draws": 1,
+        "first_sight_median_s": 15.73,
+        "kills_by_slot": [
+          60,
+          117,
+          43,
+          39
+        ],
+        "longest_stalled_s": 15,
+        "longest_standoff_s": 7.8,
+        "median_high_score": 10.0,
+        "neutral_deaths": 76,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 8,
+        "quiet_pct": 0.0,
+        "rounds": 12,
+        "scoreless": 0,
+        "time_limits": 2,
+        "tools": {
+          "ammo": 54,
+          "artilleryStrike": 95,
+          "attackBoost": 97,
+          "health": 197,
+          "mines": 58,
+          "nuke": 0,
+          "radarPing": 347,
+          "shield": 87,
+          "shots": 1954,
+          "smokeScreen": 284,
+          "speed": 119
+        },
+        "wins_by_slot": [
+          0,
+          11,
+          0,
+          0
+        ]
+      },
+      "paths": {
+        "min_longer_axis_tiles": 6.6,
+        "windows_90s_alive_no_rival": 2879,
+        "windows_under_3_tiles": 0
+      },
+      "river_valley_original": {
+        "captures": 24,
+        "contact_pct": 28.832,
+        "contests": 9,
+        "deaths": 363,
+        "defenses": 16,
+        "draws": 2,
+        "first_sight_median_s": 25.23,
+        "kills_by_slot": [
+          58,
+          91,
+          54,
+          72
+        ],
+        "longest_stalled_s": 16,
+        "longest_standoff_s": 7.7,
+        "median_high_score": 9.0,
+        "neutral_deaths": 87,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 4,
+        "quiet_pct": 0.0,
+        "rounds": 12,
+        "scoreless": 0,
+        "time_limits": 7,
+        "tools": {
+          "ammo": 13,
+          "artilleryStrike": 56,
+          "attackBoost": 4,
+          "health": 247,
+          "mines": 48,
+          "nuke": 36,
+          "radarPing": 376,
+          "shield": 141,
+          "shots": 2282,
+          "smokeScreen": 381,
+          "speed": 217
+        },
+        "wins_by_slot": [
+          1,
+          6,
+          1,
+          2
+        ]
+      },
+      "river_valley_swapped": {
+        "captures": 13,
+        "contact_pct": 27.424,
+        "contests": 7,
+        "deaths": 337,
+        "defenses": 9,
+        "draws": 1,
+        "first_sight_median_s": 20.88,
+        "kills_by_slot": [
+          51,
+          81,
+          46,
+          54
+        ],
+        "longest_stalled_s": 16,
+        "longest_standoff_s": 7.47,
+        "median_high_score": 8.5,
+        "neutral_deaths": 105,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 15,
+        "quiet_pct": 0.207,
+        "rounds": 12,
+        "scoreless": 0,
+        "time_limits": 7,
+        "tools": {
+          "ammo": 3,
+          "artilleryStrike": 56,
+          "attackBoost": 16,
+          "health": 214,
+          "mines": 56,
+          "nuke": 1,
+          "radarPing": 322,
+          "shield": 115,
+          "shots": 2025,
+          "smokeScreen": 332,
+          "speed": 205
+        },
+        "wins_by_slot": [
+          2,
+          5,
+          2,
+          2
+        ]
+      }
+    },
+    "8": {
+      "all": {
+        "captures": 61,
+        "contact_pct": 28.938,
+        "contests": 15,
+        "deaths": 1420,
+        "defenses": 43,
+        "draws": 7,
+        "first_sight_median_s": 19.02,
+        "kills_by_slot": [
+          251,
+          355,
+          193,
+          259
+        ],
+        "longest_stalled_s": 17,
+        "longest_standoff_s": 9.4,
+        "median_high_score": 9.5,
+        "neutral_deaths": 350,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 43,
+        "quiet_pct": 0.0,
+        "rounds": 48,
+        "scoreless": 0,
+        "time_limits": 24,
+        "tools": {
+          "ammo": 119,
+          "artilleryStrike": 220,
+          "attackBoost": 182,
+          "health": 1022,
+          "mines": 294,
+          "nuke": 42,
+          "radarPing": 1501,
+          "shield": 438,
+          "shots": 8711,
+          "smokeScreen": 1404,
+          "speed": 725
+        },
+        "wins_by_slot": [
+          8,
+          22,
+          2,
+          9
+        ]
+      },
+      "canyon_pass_original": {
+        "captures": 15,
+        "contact_pct": 30.973,
+        "contests": 1,
+        "deaths": 345,
+        "defenses": 14,
+        "draws": 2,
+        "first_sight_median_s": 25.42,
+        "kills_by_slot": [
+          52,
+          87,
+          52,
+          71
+        ],
+        "longest_stalled_s": 16,
+        "longest_standoff_s": 8.0,
+        "median_high_score": 10.0,
+        "neutral_deaths": 81,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 16,
+        "quiet_pct": 0.0,
+        "rounds": 12,
+        "scoreless": 0,
+        "time_limits": 4,
+        "tools": {
+          "ammo": 45,
+          "artilleryStrike": 58,
+          "attackBoost": 57,
+          "health": 308,
+          "mines": 68,
+          "nuke": 0,
+          "radarPing": 369,
+          "shield": 57,
+          "shots": 2245,
+          "smokeScreen": 355,
+          "speed": 167
+        },
+        "wins_by_slot": [
+          0,
+          5,
+          1,
+          4
+        ]
+      },
+      "canyon_pass_swapped": {
+        "captures": 9,
+        "contact_pct": 27.956,
+        "contests": 3,
+        "deaths": 323,
+        "defenses": 6,
+        "draws": 2,
+        "first_sight_median_s": 15.73,
+        "kills_by_slot": [
+          61,
+          98,
+          44,
+          54
+        ],
+        "longest_stalled_s": 17,
+        "longest_standoff_s": 9.37,
+        "median_high_score": 10.0,
+        "neutral_deaths": 62,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 8,
+        "quiet_pct": 0.0,
+        "rounds": 12,
+        "scoreless": 0,
+        "time_limits": 5,
+        "tools": {
+          "ammo": 52,
+          "artilleryStrike": 63,
+          "attackBoost": 99,
+          "health": 174,
+          "mines": 74,
+          "nuke": 0,
+          "radarPing": 341,
+          "shield": 79,
+          "shots": 1915,
+          "smokeScreen": 307,
+          "speed": 125
+        },
+        "wins_by_slot": [
+          2,
+          5,
+          0,
+          3
+        ]
+      },
+      "paths": {
+        "windows_90s_alive_no_rival": 3435,
+        "min_longer_axis_tiles": 6.4,
+        "windows_under_3_tiles": 0
+      },
+      "river_valley_original": {
+        "captures": 21,
+        "contact_pct": 28.902,
+        "contests": 5,
+        "deaths": 373,
+        "defenses": 12,
+        "draws": 3,
+        "first_sight_median_s": 25.23,
+        "kills_by_slot": [
+          75,
+          98,
+          42,
+          67
+        ],
+        "longest_stalled_s": 14,
+        "longest_standoff_s": 7.5,
+        "median_high_score": 9.5,
+        "neutral_deaths": 88,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 4,
+        "quiet_pct": 0.0,
+        "rounds": 12,
+        "scoreless": 0,
+        "time_limits": 6,
+        "tools": {
+          "ammo": 11,
+          "artilleryStrike": 48,
+          "attackBoost": 11,
+          "health": 261,
+          "mines": 66,
+          "nuke": 40,
+          "radarPing": 394,
+          "shield": 160,
+          "shots": 2296,
+          "smokeScreen": 380,
+          "speed": 206
+        },
+        "wins_by_slot": [
+          2,
+          7,
+          0,
+          0
+        ]
+      },
+      "river_valley_swapped": {
+        "captures": 16,
+        "contact_pct": 27.946,
+        "contests": 6,
+        "deaths": 379,
+        "defenses": 11,
+        "draws": 0,
+        "first_sight_median_s": 20.88,
+        "kills_by_slot": [
+          63,
+          72,
+          55,
+          67
+        ],
+        "longest_stalled_s": 14,
+        "longest_standoff_s": 9.4,
+        "median_high_score": 8.0,
+        "neutral_deaths": 119,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 15,
+        "quiet_pct": 0.0,
+        "rounds": 12,
+        "scoreless": 0,
+        "time_limits": 9,
+        "tools": {
+          "ammo": 11,
+          "artilleryStrike": 51,
+          "attackBoost": 15,
+          "health": 279,
+          "mines": 86,
+          "nuke": 2,
+          "radarPing": 397,
+          "shield": 142,
+          "shots": 2255,
+          "smokeScreen": 362,
+          "speed": 227
+        },
+        "wins_by_slot": [
+          4,
+          5,
+          1,
+          2
+        ]
+      }
+    }
+  },
+  "virtual_network": {
+    "guest": {
+      "peak_frame_turn_degrees": {
+        "count": 18,
+        "max": 2.5459,
+        "p50": 1.4068,
+        "p95": 2.5394
+      },
+      "peak_reverse_correction_degrees": {
+        "count": 18,
+        "max": 0.3358,
+        "p50": 0.0194,
+        "p95": 0.3358
+      },
+      "reply_ms": {
+        "count": 54,
+        "max": 296.0,
+        "p50": 108.0,
+        "p95": 232.0
+      },
+      "snapshot_age_ms": {
+        "count": 245,
+        "max": 68.0,
+        "p50": 31.6667,
+        "p95": 66.3333
+      }
+    },
+    "guest_0": {
+      "peak_frame_turn_degrees": {
+        "count": 6,
+        "max": 2.5359,
+        "p50": 1.4068,
+        "p95": 2.5359
+      },
+      "peak_reverse_correction_degrees": {
+        "count": 6,
+        "max": 0.0194,
+        "p50": 0.0194,
+        "p95": 0.0194
+      },
+      "reply_ms": {
+        "count": 18,
+        "max": 108.0,
+        "p50": 34.0,
+        "p95": 108.0
+      },
+      "snapshot_age_ms": {
+        "count": 82,
+        "max": 8.0,
+        "p50": 1.6667,
+        "p95": 8.0
+      }
+    },
+    "guest_120": {
+      "peak_frame_turn_degrees": {
+        "count": 6,
+        "max": 2.5394,
+        "p50": 1.4031,
+        "p95": 1.9098
+      },
+      "peak_reverse_correction_degrees": {
+        "count": 6,
+        "max": 0.3358,
+        "p50": 0.3358,
+        "p95": 0.3358
+      },
+      "reply_ms": {
+        "count": 18,
+        "max": 296.0,
+        "p50": 128.0,
+        "p95": 296.0
+      },
+      "snapshot_age_ms": {
+        "count": 83,
+        "max": 68.0,
+        "p50": 61.6667,
+        "p95": 67.0
+      }
+    },
+    "guest_60": {
+      "peak_frame_turn_degrees": {
+        "count": 6,
+        "max": 2.5459,
+        "p50": 1.9044,
+        "p95": 2.5342
+      },
+      "peak_reverse_correction_degrees": {
+        "count": 6,
+        "max": 0.0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "reply_ms": {
+        "count": 18,
+        "max": 202.0,
+        "p50": 98.0,
+        "p95": 202.0
+      },
+      "snapshot_age_ms": {
+        "count": 80,
+        "max": 38.0,
+        "p50": 31.6667,
+        "p95": 37.0
+      }
+    },
+    "host": {
+      "peak_frame_turn_degrees": {
+        "count": 18,
+        "max": 1.4068,
+        "p50": 1.4068,
+        "p95": 1.4068
+      },
+      "peak_reverse_correction_degrees": {
+        "count": 18,
+        "max": 0.0194,
+        "p50": 0.0194,
+        "p95": 0.0194
+      },
+      "reply_ms": {
+        "count": 54,
+        "max": 33.0,
+        "p50": 17.0,
+        "p95": 31.0
+      },
+      "snapshot_age_ms": {
+        "count": 270,
+        "max": 0.6667,
+        "p50": 0.3333,
+        "p95": 0.6667
+      }
+    }
+  },
+  "controls": [
+    {
+      "run": "controls-1-Baseline",
+      "build": "7",
+      "periodic_sends": 1800,
+      "periodic_hz": 30.0096,
+      "periodic_gap_ms": {
+        "p50": 33.342,
+        "p95": 34.881,
+        "p99": 39.291
+      },
+      "extra_sends": 77,
+      "issued": 148,
+      "feedback_count": 148,
+      "reply_count": 148,
+      "paired_ids": 148,
+      "turn_to_motion_draw_ms": {
+        "hull": {
+          "count": 24,
+          "p50": 15.915,
+          "p95": 17.007,
+          "p99": 17.407
+        },
+        "turret": {
+          "count": 23,
+          "p50": 16.253,
+          "p95": 16.676,
+          "p99": 16.815
+        }
+      },
+      "missed_turns": 0,
+      "injected_key_to_frame_post_draw_ms": {
+        "p50": 32.952,
+        "p95": 33.757,
+        "p99": 34.29
+      },
+      "injected_key_to_reply_ms": {
+        "p50": 50.05,
+        "p95": 72.473,
+        "p99": 83.588
+      },
+      "press_to_frame_post_draw_ms": {
+        "p50": 16.5,
+        "p95": 17.519,
+        "p99": 18.199
+      },
+      "press_to_reply_ms": {
+        "p50": 33.65,
+        "p95": 55.817,
+        "p99": 67.663
+      },
+      "press_to_confirmed_shot_ms": {
+        "p50": 33.432,
+        "p95": 50.455,
+        "p99": 50.455
+      },
+      "confirmed_shots": 8,
+      "decisions": {
+        "accepted": 14,
+        "reloading": 81,
+        "blocked": 28,
+        "cooling": 25
+      },
+      "unique_replies": 148,
+      "extra_replies": 0,
+      "accepted_by_kind": {
+        "fire": 8,
+        "mine": 2,
+        "ability": 4
+      },
+      "system_occupancy": {
+        "count": 59,
+        "busy_pct": {
+          "p50": 99.94,
+          "p95": 100.0,
+          "p99": 100.0
+        },
+        "at_least_95_pct": 42
+      }
+    },
+    {
+      "run": "controls-1-Field",
+      "build": "8",
+      "periodic_sends": 1798,
+      "periodic_hz": 29.9831,
+      "periodic_gap_ms": {
+        "p50": 33.336,
+        "p95": 38.858,
+        "p99": 43.097
+      },
+      "extra_sends": 70,
+      "issued": 148,
+      "feedback_count": 148,
+      "reply_count": 148,
+      "paired_ids": 148,
+      "turn_to_motion_draw_ms": {
+        "hull": {
+          "count": 24,
+          "p50": 16.098,
+          "p95": 17.918,
+          "p99": 18.367
+        },
+        "turret": {
+          "count": 23,
+          "p50": 16.155,
+          "p95": 17.284,
+          "p99": 17.409
+        }
+      },
+      "missed_turns": 0,
+      "injected_key_to_frame_post_draw_ms": {
+        "p50": 32.976,
+        "p95": 37.579,
+        "p99": 39.588
+      },
+      "injected_key_to_reply_ms": {
+        "p50": 49.401,
+        "p95": 66.896,
+        "p99": 74.102
+      },
+      "press_to_frame_post_draw_ms": {
+        "p50": 16.45,
+        "p95": 19.961,
+        "p99": 22.7
+      },
+      "press_to_reply_ms": {
+        "p50": 32.947,
+        "p95": 50.208,
+        "p99": 54.844
+      },
+      "press_to_confirmed_shot_ms": {
+        "p50": 16.83,
+        "p95": 33.718,
+        "p99": 33.718
+      },
+      "confirmed_shots": 8,
+      "decisions": {
+        "accepted": 14,
+        "reloading": 81,
+        "blocked": 28,
+        "cooling": 25
+      },
+      "unique_replies": 148,
+      "extra_replies": 0,
+      "accepted_by_kind": {
+        "fire": 8,
+        "mine": 2,
+        "ability": 4
+      },
+      "system_occupancy": {
+        "count": 59,
+        "busy_pct": {
+          "p50": 93.56,
+          "p95": 99.61,
+          "p99": 100.0
+        },
+        "at_least_95_pct": 18
+      }
+    },
+    {
+      "run": "controls-2-Field",
+      "build": "8",
+      "periodic_sends": 1799,
+      "periodic_hz": 30.0005,
+      "periodic_gap_ms": {
+        "p50": 33.331,
+        "p95": 35.006,
+        "p99": 36.405
+      },
+      "extra_sends": 76,
+      "issued": 148,
+      "feedback_count": 148,
+      "reply_count": 148,
+      "paired_ids": 148,
+      "turn_to_motion_draw_ms": {
+        "hull": {
+          "count": 24,
+          "p50": 16.358,
+          "p95": 16.877,
+          "p99": 17.253
+        },
+        "turret": {
+          "count": 23,
+          "p50": 16.096,
+          "p95": 17.292,
+          "p99": 17.315
+        }
+      },
+      "missed_turns": 0,
+      "injected_key_to_frame_post_draw_ms": {
+        "p50": 32.878,
+        "p95": 34.625,
+        "p99": 34.971
+      },
+      "injected_key_to_reply_ms": {
+        "p50": 50.591,
+        "p95": 68.193,
+        "p99": 83.635
+      },
+      "press_to_frame_post_draw_ms": {
+        "p50": 16.419,
+        "p95": 17.882,
+        "p99": 18.488
+      },
+      "press_to_reply_ms": {
+        "p50": 33.957,
+        "p95": 51.287,
+        "p99": 66.411
+      },
+      "press_to_confirmed_shot_ms": {
+        "p50": 33.692,
+        "p95": 50.85,
+        "p99": 50.85
+      },
+      "confirmed_shots": 8,
+      "decisions": {
+        "accepted": 14,
+        "reloading": 81,
+        "blocked": 28,
+        "cooling": 25
+      },
+      "unique_replies": 148,
+      "extra_replies": 0,
+      "accepted_by_kind": {
+        "fire": 8,
+        "mine": 2,
+        "ability": 4
+      },
+      "system_occupancy": {
+        "count": 60,
+        "busy_pct": {
+          "p50": 92.54,
+          "p95": 97.52,
+          "p99": 100.0
+        },
+        "at_least_95_pct": 11
+      }
+    },
+    {
+      "run": "controls-2-Baseline",
+      "build": "7",
+      "periodic_sends": 1778,
+      "periodic_hz": 29.6333,
+      "periodic_gap_ms": {
+        "p50": 33.314,
+        "p95": 35.1,
+        "p99": 46.037
+      },
+      "extra_sends": 75,
+      "issued": 148,
+      "feedback_count": 148,
+      "reply_count": 143,
+      "paired_ids": 143,
+      "turn_to_motion_draw_ms": {
+        "hull": {
+          "count": 23,
+          "p50": 16.079,
+          "p95": 17.742,
+          "p99": 19.667
+        },
+        "turret": {
+          "count": 23,
+          "p50": 16.386,
+          "p95": 17.752,
+          "p99": 17.969
+        }
+      },
+      "missed_turns": 1,
+      "injected_key_to_frame_post_draw_ms": {
+        "p50": 32.977,
+        "p95": 35.724,
+        "p99": 67.247
+      },
+      "injected_key_to_reply_ms": null,
+      "press_to_frame_post_draw_ms": {
+        "p50": 16.575,
+        "p95": 19.002,
+        "p99": 32.956
+      },
+      "press_to_reply_ms": {
+        "p50": 32.914,
+        "p95": 48.504,
+        "p99": 52.449
+      },
+      "press_to_confirmed_shot_ms": {
+        "p50": 17.544,
+        "p95": 33.379,
+        "p99": 33.379
+      },
+      "confirmed_shots": 8,
+      "decisions": {
+        "accepted": 14,
+        "reloading": 79,
+        "blocked": 27,
+        "cooling": 23
+      },
+      "unique_replies": 143,
+      "extra_replies": 0,
+      "accepted_by_kind": {
+        "fire": 8,
+        "mine": 2,
+        "ability": 4
+      },
+      "system_occupancy": {
+        "count": 59,
+        "busy_pct": {
+          "p50": 88.74,
+          "p95": 97.51,
+          "p99": 99.04
+        },
+        "at_least_95_pct": 8
+      }
+    },
+    {
+      "run": "controls-3-Baseline",
+      "build": "7",
+      "periodic_sends": 1790,
+      "periodic_hz": 29.8282,
+      "periodic_gap_ms": {
+        "p50": 33.339,
+        "p95": 38.485,
+        "p99": 44.433
+      },
+      "extra_sends": 70,
+      "issued": 148,
+      "feedback_count": 148,
+      "reply_count": 148,
+      "paired_ids": 148,
+      "turn_to_motion_draw_ms": {
+        "hull": {
+          "count": 24,
+          "p50": 15.896,
+          "p95": 17.936,
+          "p99": 20.363
+        },
+        "turret": {
+          "count": 23,
+          "p50": 15.221,
+          "p95": 19.165,
+          "p99": 21.621
+        }
+      },
+      "missed_turns": 0,
+      "injected_key_to_frame_post_draw_ms": {
+        "p50": 32.825,
+        "p95": 37.071,
+        "p99": 40.33
+      },
+      "injected_key_to_reply_ms": {
+        "p50": 49.729,
+        "p95": 67.544,
+        "p99": 72.597
+      },
+      "press_to_frame_post_draw_ms": {
+        "p50": 16.261,
+        "p95": 20.536,
+        "p99": 22.954
+      },
+      "press_to_reply_ms": {
+        "p50": 33.293,
+        "p95": 50.891,
+        "p99": 54.556
+      },
+      "press_to_confirmed_shot_ms": {
+        "p50": 33.717,
+        "p95": 48.574,
+        "p99": 48.574
+      },
+      "confirmed_shots": 8,
+      "decisions": {
+        "accepted": 14,
+        "reloading": 81,
+        "blocked": 28,
+        "cooling": 25
+      },
+      "unique_replies": 148,
+      "extra_replies": 0,
+      "accepted_by_kind": {
+        "fire": 8,
+        "mine": 2,
+        "ability": 4
+      },
+      "system_occupancy": {
+        "count": 60,
+        "busy_pct": {
+          "p50": 89.71,
+          "p95": 94.85,
+          "p99": 95.15
+        },
+        "at_least_95_pct": 3
+      }
+    },
+    {
+      "run": "controls-3-Field",
+      "build": "8",
+      "periodic_sends": 1799,
+      "periodic_hz": 29.9827,
+      "periodic_gap_ms": {
+        "p50": 33.33,
+        "p95": 36.362,
+        "p99": 48.026
+      },
+      "extra_sends": 76,
+      "issued": 148,
+      "feedback_count": 148,
+      "reply_count": 148,
+      "paired_ids": 148,
+      "turn_to_motion_draw_ms": {
+        "hull": {
+          "count": 24,
+          "p50": 15.722,
+          "p95": 18.915,
+          "p99": 19.933
+        },
+        "turret": {
+          "count": 23,
+          "p50": 16.21,
+          "p95": 17.616,
+          "p99": 18.186
+        }
+      },
+      "missed_turns": 0,
+      "injected_key_to_frame_post_draw_ms": {
+        "p50": 33.028,
+        "p95": 38.86,
+        "p99": 49.543
+      },
+      "injected_key_to_reply_ms": {
+        "p50": 46.414,
+        "p95": 65.808,
+        "p99": 70.872
+      },
+      "press_to_frame_post_draw_ms": {
+        "p50": 16.572,
+        "p95": 20.571,
+        "p99": 23.986
+      },
+      "press_to_reply_ms": {
+        "p50": 21.771,
+        "p95": 50.245,
+        "p99": 51.585
+      },
+      "press_to_confirmed_shot_ms": {
+        "p50": 16.995,
+        "p95": 36.195,
+        "p99": 36.195
+      },
+      "confirmed_shots": 8,
+      "decisions": {
+        "accepted": 14,
+        "reloading": 81,
+        "blocked": 28,
+        "cooling": 25
+      },
+      "unique_replies": 148,
+      "extra_replies": 0,
+      "accepted_by_kind": {
+        "fire": 8,
+        "mine": 2,
+        "ability": 4
+      },
+      "system_occupancy": {
+        "count": 60,
+        "busy_pct": {
+          "p50": 93.63,
+          "p95": 99.67,
+          "p99": 100.0
+        },
+        "at_least_95_pct": 24
+      }
+    }
+  ],
+  "deployments": [
+    {
+      "run": "deploy-baseline",
+      "build": "7",
+      "cache": "stock",
+      "first_draw_ms": 76.396,
+      "initial_setup": null,
+      "deployments": 40,
+      "load_to_draw_ms": {
+        "p50": 56.791,
+        "p95": 118.606,
+        "p99": 122.654,
+        "max": 123.212
+      },
+      "field_stages": {
+        "river": {
+          "ms": {
+            "p50": 56.18,
+            "p95": 77.7,
+            "p99": 77.7
+          }
+        },
+        "crossing": {
+          "ms": {
+            "p50": 59.42,
+            "p95": 122.654,
+            "p99": 122.654
+          }
+        },
+        "canyon": {
+          "ms": {
+            "p50": 46.569,
+            "p95": 84.933,
+            "p99": 84.933
+          }
+        }
+      },
+      "memory": {
+        "godot": {
+          "footprint_MiB": {
+            "median": 1392.9547,
+            "sampled_peak": 1492.9078,
+            "first_median": 1396.2985,
+            "last_median": 1389.1422
+          },
+          "rss_MiB": {
+            "median": 529.4062,
+            "sampled_peak": 536.4531
+          },
+          "warmup_peak_MiB": 1492.736,
+          "median_cpu_percent_one_core": 19.2,
+          "river_returns_MiB": {
+            "first_5_median": 1393.5485,
+            "last_5_median": 1386.861,
+            "min": 1384.9625,
+            "max": 1396.3141
+          }
+        },
+        "swift": {
+          "footprint_MiB": {
+            "median": 24.0791,
+            "sampled_peak": 40.2666,
+            "first_median": 24.4541,
+            "last_median": 23.9697
+          },
+          "rss_MiB": {
+            "median": 63.9844,
+            "sampled_peak": 78.8125
+          },
+          "warmup_peak_MiB": 23.0947,
+          "median_cpu_percent_one_core": 0.9,
+          "river_returns_MiB": {
+            "first_5_median": 24.7978,
+            "last_5_median": 23.9697,
+            "min": 23.7197,
+            "max": 40.2666
+          }
+        }
+      },
+      "resources": {
+        "samples": 154,
+        "objects": {
+          "first": 2950.0,
+          "last": 3070.0,
+          "min": 2471.0,
+          "max": 3225.0
+        },
+        "nodes": {
+          "first": 711.0,
+          "last": 747.0,
+          "min": 383.0,
+          "max": 884.0
+        },
+        "resources": {
+          "first": 378.0,
+          "last": 430.0,
+          "min": 301.0,
+          "max": 471.0
+        },
+        "video_bytes": {
+          "first": 299155456.0,
+          "last": 301367296.0,
+          "min": 299122688.0,
+          "max": 335249408.0
+        },
+        "texture_bytes": {
+          "unavailable": true,
+          "invalid_samples": 3
+        },
+        "buffer_bytes": {
+          "first": 43150272.0,
+          "last": 45016560.0,
+          "min": 43092480.0,
+          "max": 77666740.0
+        }
+      },
+      "intervals_over_50ms": {
+        "river": 6,
+        "crossing": 11,
+        "canyon": 3
+      },
+      "switch_intervals_over_50ms": 20,
+      "system_occupancy": null
+    },
+    {
+      "run": "deploy-verified",
+      "build": "8",
+      "cache": "routes",
+      "first_draw_ms": 161.96,
+      "initial_setup": {
+        "geometry_ms": 223.263,
+        "instantiate_ms": 0.314,
+        "material_ms": 3.454,
+        "preload_ms": 87.464,
+        "reused": false,
+        "total_ms": 346.867
+      },
+      "deployments": 40,
+      "load_to_draw_ms": {
+        "p50": 33.472,
+        "p95": 34.082,
+        "p99": 49.819,
+        "max": 51.136
+      },
+      "field_stages": {
+        "river": {
+          "ms": {
+            "p50": 33.56,
+            "p95": 33.757,
+            "p99": 33.757
+          },
+          "asset_ms": {
+            "p50": 0.002,
+            "p95": 0.003,
+            "p99": 0.003
+          },
+          "instantiate_ms": {
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "material_ms": {
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "geometry_ms": {
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "total_ms": {
+            "p50": 0.246,
+            "p95": 0.295,
+            "p99": 0.295
+          },
+          "setup_to_draw_ms": {
+            "p50": 11.863,
+            "p95": 12.657,
+            "p99": 12.657
+          }
+        },
+        "crossing": {
+          "ms": {
+            "p50": 32.873,
+            "p95": 33.703,
+            "p99": 33.703
+          },
+          "asset_ms": {
+            "p50": 0.003,
+            "p95": 0.003,
+            "p99": 0.003
+          },
+          "instantiate_ms": {
+            "p50": 0.293,
+            "p95": 0.358,
+            "p99": 0.358
+          },
+          "material_ms": {
+            "p50": 0.185,
+            "p95": 0.224,
+            "p99": 0.224
+          },
+          "geometry_ms": {
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "total_ms": {
+            "p50": 0.633,
+            "p95": 0.732,
+            "p99": 0.732
+          },
+          "setup_to_draw_ms": {
+            "p50": 10.656,
+            "p95": 11.214,
+            "p99": 11.214
+          }
+        },
+        "canyon": {
+          "ms": {
+            "p50": 33.488,
+            "p95": 33.636,
+            "p99": 33.636
+          },
+          "asset_ms": {
+            "p50": 0.003,
+            "p95": 0.003,
+            "p99": 0.003
+          },
+          "instantiate_ms": {
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "material_ms": {
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "geometry_ms": {
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "total_ms": {
+            "p50": 0.304,
+            "p95": 0.394,
+            "p99": 0.394
+          },
+          "setup_to_draw_ms": {
+            "p50": 11.197,
+            "p95": 11.524,
+            "p99": 11.524
+          }
+        }
+      },
+      "memory": {
+        "godot": {
+          "footprint_MiB": {
+            "median": 1514.3922,
+            "sampled_peak": 1527.7829,
+            "first_median": 1522.2829,
+            "last_median": 1431.3922
+          },
+          "rss_MiB": {
+            "median": 528.5469,
+            "sampled_peak": 533.5469
+          },
+          "warmup_peak_MiB": 1526.5797,
+          "median_cpu_percent_one_core": 23.45,
+          "river_returns_MiB": {
+            "first_5_median": 1522.4235,
+            "last_5_median": 1514.2829,
+            "min": 1420.1266,
+            "max": 1525.0172
+          }
+        },
+        "swift": {
+          "footprint_MiB": {
+            "median": 22.8604,
+            "sampled_peak": 39.126,
+            "first_median": 23.2198,
+            "last_median": 22.4541
+          },
+          "rss_MiB": {
+            "median": 58.5,
+            "sampled_peak": 77.4531
+          },
+          "warmup_peak_MiB": 23.2978,
+          "median_cpu_percent_one_core": 1.3,
+          "river_returns_MiB": {
+            "first_5_median": 23.501,
+            "last_5_median": 22.4385,
+            "min": 22.4385,
+            "max": 39.126
+          }
+        }
+      },
+      "resources": {
+        "samples": 154,
+        "objects": {
+          "first": 3141.0,
+          "last": 3611.0,
+          "min": 3141.0,
+          "max": 3671.0
+        },
+        "nodes": {
+          "first": 711.0,
+          "last": 1041.0,
+          "min": 711.0,
+          "max": 1178.0
+        },
+        "resources": {
+          "first": 568.0,
+          "last": 619.0,
+          "min": 566.0,
+          "max": 619.0
+        },
+        "video_bytes": {
+          "first": 334987264.0,
+          "last": 337608704.0,
+          "min": 330940416.0,
+          "max": 339329024.0
+        },
+        "texture_bytes": {
+          "unavailable": true,
+          "invalid_samples": 3
+        },
+        "buffer_bytes": {
+          "first": 77677388.0,
+          "last": 79865716.0,
+          "min": 77677388.0,
+          "max": 79865716.0
+        }
+      },
+      "intervals_over_50ms": {},
+      "switch_intervals_over_50ms": 0,
+      "system_occupancy": {
+        "count": 155,
+        "busy_pct": {
+          "p50": 96.82,
+          "p95": 100.0,
+          "p99": 100.0
+        },
+        "at_least_95_pct": 102
+      }
+    }
+  ],
+  "matches": [
+    {
+      "run": "normal-effects-1-Baseline",
+      "build": "7",
+      "workload": "normal-effects",
+      "reduced": false,
+      "map": "canyon_pass",
+      "viewport_px": [
+        1920,
+        1080
+      ],
+      "fullscreen": false,
+      "first_draw_ms": 122.382,
+      "sample_count": 35924,
+      "sample_seconds": 600.0,
+      "last_simulation_tick": 18908,
+      "simulation_ms": {
+        "count": 17998,
+        "p50": 0.1069,
+        "p95": 0.2036,
+        "p99": 0.2778
+      },
+      "render_interval_ms": {
+        "p50": 16.667,
+        "p95": 17.03,
+        "p99": 17.39
+      },
+      "render_cpu_ms": {
+        "p50": 0.306,
+        "p95": 0.416,
+        "p99": 0.552
+      },
+      "gpu_ms": {
+        "unavailable": true
+      },
+      "draw_calls": {
+        "p50": 96,
+        "p95": 104,
+        "p99": 117
+      },
+      "send_gap_ms": {
+        "count": 8998,
+        "p50": 66.666,
+        "p95": 67.5051,
+        "p99": 67.72
+      },
+      "encode_ms": {
+        "count": 8998,
+        "p50": 0.1582,
+        "p95": 0.2223,
+        "p99": 0.3084
+      },
+      "decode_ms": {
+        "count": 8998,
+        "p50": 0.108,
+        "p95": 0.174,
+        "p99": 0.208
+      },
+      "verified_presentation_ms": {
+        "p50": 16.6667,
+        "p95": 16.6667,
+        "p99": 16.6667
+      },
+      "display_offset_seconds": 45,
+      "display_window_seconds": 20,
+      "presented_frames": 1188,
+      "presented_window_fraction": 0.0335,
+      "presented_span_s": 20.1,
+      "energy_joules": null,
+      "trace_exit_code": 0,
+      "resources": {
+        "samples": 595,
+        "objects": {
+          "first": 2782.0,
+          "last": 2803.0,
+          "min": 2769.0,
+          "max": 2817.0
+        },
+        "nodes": {
+          "first": 535.0,
+          "last": 553.0,
+          "min": 523.0,
+          "max": 565.0
+        },
+        "resources": {
+          "first": 378.0,
+          "last": 378.0,
+          "min": 378.0,
+          "max": 378.0
+        },
+        "video_bytes": {
+          "first": 298336256.0,
+          "last": 298467328.0,
+          "min": 298336256.0,
+          "max": 298467328.0
+        },
+        "texture_bytes": {
+          "first": 126949248.0,
+          "last": 126949248.0,
+          "min": 126949248.0,
+          "max": 126949248.0
+        },
+        "buffer_bytes": {
+          "first": 43250040.0,
+          "last": 43302112.0,
+          "min": 43238480.0,
+          "max": 43303600.0
+        }
+      },
+      "memory": {
+        "godot": {
+          "footprint_MiB": {
+            "median": 1183.2203,
+            "sampled_peak": 1218.9703,
+            "first_median": 1048.1891,
+            "last_median": 1213.2672
+          },
+          "rss_MiB": {
+            "median": 509.3438,
+            "sampled_peak": 519.2344
+          },
+          "warmup_peak_MiB": 1103.1578,
+          "median_cpu_percent_one_core": 19.8,
+          "minute_medians_MiB": [
+            1048.1891,
+            1083.2828,
+            1129.2047,
+            1149.361,
+            1168.3297,
+            1210.7828,
+            1213.3141,
+            1213.2985,
+            1213.2672,
+            1213.2672
+          ]
+        },
+        "swift": {
+          "footprint_MiB": {
+            "median": 22.6572,
+            "sampled_peak": 23.0947,
+            "first_median": 22.6103,
+            "last_median": 22.6572
+          },
+          "rss_MiB": {
+            "median": 58.1562,
+            "sampled_peak": 62.0938
+          },
+          "warmup_peak_MiB": 39.1572,
+          "median_cpu_percent_one_core": 1.9,
+          "minute_medians_MiB": [
+            22.6103,
+            22.6572,
+            22.626,
+            22.626,
+            22.6572,
+            22.6572,
+            22.6416,
+            22.6572,
+            22.6572,
+            22.6572
+          ]
+        }
+      },
+      "ticks_per_second": 29.9967,
+      "snapshots": {
+        "hz": 14.9982,
+        "gap_ms": {
+          "p50": 66.67,
+          "p95": 67.321,
+          "p99": 83.265
+        },
+        "longest_ms": 217.075,
+        "gaps_over_150ms": 5,
+        "frames": 8998
+      },
+      "longest_ms": 161.31,
+      "over_50ms": 10,
+      "over_100ms": 4,
+      "display_hz": 59.0547,
+      "display_over_50ms": 2,
+      "longest_frames": [
+        {
+          "seconds": 86.5275,
+          "render_interval_ms": 161.31,
+          "render_cpu_ms": 0.354,
+          "largest_nearby_send_gap_ms": 67.4248,
+          "largest_nearby_decode_ms": 0.154,
+          "nearby_pipeline_changes": 0,
+          "max_nearby_display_interval_ms": 150.0
+        },
+        {
+          "seconds": 120.472,
+          "render_interval_ms": 139.825,
+          "render_cpu_ms": 0.273,
+          "largest_nearby_send_gap_ms": 67.2742,
+          "largest_nearby_decode_ms": 0.161,
+          "nearby_pipeline_changes": 0,
+          "max_nearby_display_interval_ms": null
+        },
+        {
+          "seconds": 56.6935,
+          "render_interval_ms": 111.564,
+          "render_cpu_ms": 0.325,
+          "largest_nearby_send_gap_ms": 67.567,
+          "largest_nearby_decode_ms": 0.225,
+          "nearby_pipeline_changes": 0,
+          "max_nearby_display_interval_ms": null
+        },
+        {
+          "seconds": 153.1062,
+          "render_interval_ms": 107.557,
+          "render_cpu_ms": 0.3,
+          "largest_nearby_send_gap_ms": 67.6395,
+          "largest_nearby_decode_ms": 0.133,
+          "nearby_pipeline_changes": 0,
+          "max_nearby_display_interval_ms": null
+        },
+        {
+          "seconds": 86.9468,
+          "render_interval_ms": 98.006,
+          "render_cpu_ms": 0.272,
+          "largest_nearby_send_gap_ms": 67.4128,
+          "largest_nearby_decode_ms": 0.147,
+          "nearby_pipeline_changes": 0,
+          "max_nearby_display_interval_ms": 83.3334
+        }
+      ],
+      "display_section": {
+        "start_s": 80.4947,
+        "end_s": 100.5947,
+        "max_interval_ms": 150.0
+      },
+      "render_inside_display_ms": {
+        "count": 1187,
+        "p50": 16.668,
+        "p95": 16.984,
+        "p99": 24.187,
+        "max": 161.31,
+        "over_50": 2,
+        "over_100": 1
+      },
+      "render_outside_display_ms": {
+        "count": 34737,
+        "p50": 16.667,
+        "p95": 17.032,
+        "p99": 17.382,
+        "max": 139.825,
+        "over_50": 8,
+        "over_100": 3
+      },
+      "first_swap_s": 80.4947,
+      "last_swap_s": 100.5947,
+      "cpu_to_display_ms": {
+        "count": 1188,
+        "p50": 47.7713,
+        "p95": 48.0898,
+        "p99": 64.354
+      },
+      "skipped_display_frame_ids": 0,
+      "game_focus": null,
+      "minute_10_ms": {
+        "p50": 16.669,
+        "p95": 16.916,
+        "p99": 17.273,
+        "max": 28.583
+      },
+      "system_occupancy": {
+        "count": 597,
+        "busy_pct": {
+          "p50": 42.52,
+          "p95": 89.36,
+          "p99": 98.29
+        },
+        "at_least_95_pct": 14
+      }
+    },
+    {
+      "run": "normal-effects-1-Field",
+      "build": "8",
+      "workload": "normal-effects",
+      "reduced": false,
+      "map": "canyon_pass",
+      "viewport_px": [
+        1920,
+        1080
+      ],
+      "fullscreen": false,
+      "first_draw_ms": 63.047,
+      "sample_count": 35923,
+      "sample_seconds": 600.0,
+      "last_simulation_tick": 18904,
+      "simulation_ms": {
+        "count": 18000,
+        "p50": 0.1382,
+        "p95": 0.2703,
+        "p99": 0.3213
+      },
+      "render_interval_ms": {
+        "p50": 16.666,
+        "p95": 17.074,
+        "p99": 22.085
+      },
+      "render_cpu_ms": {
+        "p50": 0.281,
+        "p95": 0.437,
+        "p99": 0.603
+      },
+      "gpu_ms": {
+        "unavailable": true
+      },
+      "draw_calls": {
+        "p50": 100,
+        "p95": 116,
+        "p99": 124
+      },
+      "send_gap_ms": {
+        "count": 9000,
+        "p50": 66.6665,
+        "p95": 67.4463,
+        "p99": 68.327
+      },
+      "encode_ms": {
+        "count": 9000,
+        "p50": 0.1419,
+        "p95": 0.2397,
+        "p99": 0.2858
+      },
+      "decode_ms": {
+        "count": 9000,
+        "p50": 0.102,
+        "p95": 0.191,
+        "p99": 0.259
+      },
+      "verified_presentation_ms": {
+        "p50": 16.6667,
+        "p95": 16.6667,
+        "p99": 16.6667
+      },
+      "display_offset_seconds": 45,
+      "display_window_seconds": 20,
+      "presented_frames": 1197,
+      "presented_window_fraction": 0.0333,
+      "presented_span_s": 20.0,
+      "energy_joules": null,
+      "trace_exit_code": 0,
+      "resources": {
+        "samples": 595,
+        "objects": {
+          "first": 2810.0,
+          "last": 2855.0,
+          "min": 2807.0,
+          "max": 2858.0
+        },
+        "nodes": {
+          "first": 554.0,
+          "last": 571.0,
+          "min": 553.0,
+          "max": 573.0
+        },
+        "resources": {
+          "first": 384.0,
+          "last": 407.0,
+          "min": 384.0,
+          "max": 407.0
+        },
+        "video_bytes": {
+          "first": 298467328.0,
+          "last": 299352064.0,
+          "min": 298467328.0,
+          "max": 299352064.0
+        },
+        "texture_bytes": {
+          "first": 126949248.0,
+          "last": 126949248.0,
+          "min": 126949248.0,
+          "max": 126949248.0
+        },
+        "buffer_bytes": {
+          "first": 43263432.0,
+          "last": 44067288.0,
+          "min": 43262688.0,
+          "max": 44075760.0
+        }
+      },
+      "memory": {
+        "godot": {
+          "footprint_MiB": {
+            "median": 1097.361,
+            "sampled_peak": 1158.0328,
+            "first_median": 1088.6891,
+            "last_median": 1097.5485
+          },
+          "rss_MiB": {
+            "median": 523.2188,
+            "sampled_peak": 532.8281
+          },
+          "warmup_peak_MiB": 1149.7828,
+          "median_cpu_percent_one_core": 18.15,
+          "minute_medians_MiB": [
+            1088.6891,
+            1093.1891,
+            1097.4391,
+            1097.4235,
+            1097.2672,
+            1097.2672,
+            1097.3453,
+            1097.7203,
+            1097.5797,
+            1097.5485
+          ]
+        },
+        "swift": {
+          "footprint_MiB": {
+            "median": 22.5009,
+            "sampled_peak": 38.6728,
+            "first_median": 37.9853,
+            "last_median": 22.5009
+          },
+          "rss_MiB": {
+            "median": 61.3906,
+            "sampled_peak": 76.875
+          },
+          "warmup_peak_MiB": 38.5947,
+          "median_cpu_percent_one_core": 1.9,
+          "minute_medians_MiB": [
+            37.9853,
+            22.4385,
+            22.4697,
+            22.501,
+            22.501,
+            22.5166,
+            22.4853,
+            22.5166,
+            22.5009,
+            22.5009
+          ]
+        }
+      },
+      "ticks_per_second": 30.0,
+      "snapshots": {
+        "hz": 15.0,
+        "gap_ms": {
+          "p50": 66.666,
+          "p95": 68.304,
+          "p99": 83.368
+        },
+        "longest_ms": 152.793,
+        "gaps_over_150ms": 1,
+        "frames": 9000
+      },
+      "longest_ms": 115.468,
+      "over_50ms": 5,
+      "over_100ms": 2,
+      "display_hz": 59.8,
+      "display_over_50ms": 0,
+      "longest_frames": [
+        {
+          "seconds": 556.1711,
+          "render_interval_ms": 115.468,
+          "draw_to_process_ms": 112.079,
+          "poll_ms": 0.45,
+          "update_ms": 0.501,
+          "submit_ms": 2.438,
+          "render_cpu_ms": 0.359,
+          "largest_nearby_send_gap_ms": 67.3935,
+          "largest_nearby_decode_ms": 0.14,
+          "nearby_pipeline_changes": 0,
+          "max_nearby_display_interval_ms": null
+        },
+        {
+          "seconds": 305.9278,
+          "render_interval_ms": 104.658,
+          "draw_to_process_ms": 101.976,
+          "poll_ms": 0.423,
+          "update_ms": 0.182,
+          "submit_ms": 2.077,
+          "render_cpu_ms": 0.325,
+          "largest_nearby_send_gap_ms": 67.5308,
+          "largest_nearby_decode_ms": 0.143,
+          "nearby_pipeline_changes": 0,
+          "max_nearby_display_interval_ms": null
+        },
+        {
+          "seconds": 583.9648,
+          "render_interval_ms": 75.903,
+          "draw_to_process_ms": 73.371,
+          "poll_ms": 0.285,
+          "update_ms": 0.219,
+          "submit_ms": 2.028,
+          "render_cpu_ms": 0.336,
+          "largest_nearby_send_gap_ms": 67.4383,
+          "largest_nearby_decode_ms": 0.102,
+          "nearby_pipeline_changes": 0,
+          "max_nearby_display_interval_ms": null
+        },
+        {
+          "seconds": 447.6094,
+          "render_interval_ms": 53.435,
+          "draw_to_process_ms": 0.198,
+          "poll_ms": 0.159,
+          "update_ms": 0.334,
+          "submit_ms": 52.744,
+          "render_cpu_ms": 0.414,
+          "largest_nearby_send_gap_ms": 76.4093,
+          "largest_nearby_decode_ms": 0.418,
+          "nearby_pipeline_changes": 0,
+          "max_nearby_display_interval_ms": null
+        },
+        {
+          "seconds": 425.091,
+          "render_interval_ms": 50.682,
+          "draw_to_process_ms": 0.184,
+          "poll_ms": 0.586,
+          "update_ms": 0.243,
+          "submit_ms": 49.669,
+          "render_cpu_ms": 0.38,
+          "largest_nearby_send_gap_ms": 67.4894,
+          "largest_nearby_decode_ms": 0.188,
+          "nearby_pipeline_changes": 0,
+          "max_nearby_display_interval_ms": null
+        }
+      ],
+      "display_section": {
+        "start_s": 77.1543,
+        "end_s": 97.1543,
+        "max_interval_ms": 33.3333
+      },
+      "render_inside_display_ms": {
+        "count": 1196,
+        "p50": 16.666,
+        "p95": 16.861,
+        "p99": 17.347,
+        "max": 33.325,
+        "over_50": 0,
+        "over_100": 0
+      },
+      "render_outside_display_ms": {
+        "count": 34727,
+        "p50": 16.666,
+        "p95": 17.09,
+        "p99": 22.104,
+        "max": 115.468,
+        "over_50": 5,
+        "over_100": 2
+      },
+      "first_swap_s": 77.1543,
+      "last_swap_s": 97.1543,
+      "cpu_to_display_ms": {
+        "count": 1197,
+        "p50": 48.4481,
+        "p95": 48.6002,
+        "p99": 48.6672
+      },
+      "skipped_display_frame_ids": 0,
+      "game_focus": null,
+      "minute_10_ms": {
+        "p50": 16.667,
+        "p95": 16.792,
+        "p99": 16.927,
+        "max": 75.903
+      },
+      "system_occupancy": {
+        "count": 597,
+        "busy_pct": {
+          "p50": 52.24,
+          "p95": 87.3,
+          "p99": 100.0
+        },
+        "at_least_95_pct": 11
+      }
+    },
+    {
+      "run": "normal-effects-2-Field",
+      "build": "8",
+      "workload": "normal-effects",
+      "reduced": false,
+      "map": "canyon_pass",
+      "viewport_px": [
+        1920,
+        1080
+      ],
+      "fullscreen": false,
+      "first_draw_ms": 113.718,
+      "sample_count": 35828,
+      "sample_seconds": 600.0,
+      "last_simulation_tick": 18906,
+      "simulation_ms": {
+        "count": 18000,
+        "p50": 0.1596,
+        "p95": 0.2589,
+        "p99": 0.2953
+      },
+      "render_interval_ms": {
+        "p50": 16.664,
+        "p95": 18.558,
+        "p99": 19.9
+      },
+      "render_cpu_ms": {
+        "p50": 0.276,
+        "p95": 0.403,
+        "p99": 0.465
+      },
+      "gpu_ms": {
+        "unavailable": true
+      },
+      "draw_calls": {
+        "p50": 98,
+        "p95": 115,
+        "p99": 119
+      },
+      "send_gap_ms": {
+        "count": 9000,
+        "p50": 66.6666,
+        "p95": 68.4479,
+        "p99": 68.5921
+      },
+      "encode_ms": {
+        "count": 9000,
+        "p50": 0.1612,
+        "p95": 0.2345,
+        "p99": 0.2653
+      },
+      "decode_ms": {
+        "count": 9000,
+        "p50": 0.109,
+        "p95": 0.191,
+        "p99": 0.224
+      },
+      "verified_presentation_ms": {
+        "p50": 16.6667,
+        "p95": 33.3334,
+        "p99": 33.3334
+      },
+      "display_offset_seconds": 285,
+      "display_window_seconds": 20,
+      "presented_frames": 1029,
+      "presented_window_fraction": 0.0333,
+      "presented_span_s": 20.0,
+      "energy_joules": null,
+      "trace_exit_code": 0,
+      "resources": {
+        "samples": 595,
+        "objects": {
+          "first": 2810.0,
+          "last": 2904.0,
+          "min": 2809.0,
+          "max": 2910.0
+        },
+        "nodes": {
+          "first": 554.0,
+          "last": 589.0,
+          "min": 553.0,
+          "max": 591.0
+        },
+        "resources": {
+          "first": 384.0,
+          "last": 436.0,
+          "min": 384.0,
+          "max": 436.0
+        },
+        "video_bytes": {
+          "first": 298467328.0,
+          "last": 300531712.0,
+          "min": 298467328.0,
+          "max": 300531712.0
+        },
+        "texture_bytes": {
+          "first": 126949248.0,
+          "last": 126949248.0,
+          "min": 126949248.0,
+          "max": 126949248.0
+        },
+        "buffer_bytes": {
+          "first": 43263432.0,
+          "last": 45105680.0,
+          "min": 43262688.0,
+          "max": 45123188.0
+        }
+      },
+      "memory": {
+        "godot": {
+          "footprint_MiB": {
+            "median": 1098.3454,
+            "sampled_peak": 1139.361,
+            "first_median": 1071.5016,
+            "last_median": 1099.9704
+          },
+          "rss_MiB": {
+            "median": 525.5625,
+            "sampled_peak": 530.0469
+          },
+          "warmup_peak_MiB": 1135.6735,
+          "median_cpu_percent_one_core": 19.3,
+          "minute_medians_MiB": [
+            1071.5016,
+            1028.5797,
+            1063.8454,
+            1086.7985,
+            1086.8297,
+            1098.4391,
+            1099.9547,
+            1099.9235,
+            1099.9079,
+            1099.9704
+          ]
+        },
+        "swift": {
+          "footprint_MiB": {
+            "median": 22.5635,
+            "sampled_peak": 23.5322,
+            "first_median": 23.376,
+            "last_median": 22.5635
+          },
+          "rss_MiB": {
+            "median": 58.0625,
+            "sampled_peak": 61.5625
+          },
+          "warmup_peak_MiB": 38.8291,
+          "median_cpu_percent_one_core": 2.1,
+          "minute_medians_MiB": [
+            23.376,
+            23.4072,
+            23.4385,
+            22.7197,
+            22.5478,
+            22.5635,
+            22.5635,
+            22.5635,
+            22.5635,
+            22.5635
+          ]
+        }
+      },
+      "ticks_per_second": 30.0,
+      "snapshots": {
+        "hz": 15.0,
+        "gap_ms": {
+          "p50": 66.668,
+          "p95": 68.892,
+          "p99": 83.348
+        },
+        "longest_ms": 108.224,
+        "gaps_over_150ms": 0,
+        "frames": 9000
+      },
+      "longest_ms": 68.68,
+      "over_50ms": 1,
+      "over_100ms": 0,
+      "display_hz": 51.3999,
+      "display_over_50ms": 4,
+      "longest_frames": [
+        {
+          "seconds": 42.8595,
+          "render_interval_ms": 68.68,
+          "draw_to_process_ms": 66.622,
+          "poll_ms": 0.226,
+          "update_ms": 0.135,
+          "submit_ms": 1.697,
+          "render_cpu_ms": 0.288,
+          "largest_nearby_send_gap_ms": 66.7267,
+          "largest_nearby_decode_ms": 0.11,
+          "nearby_pipeline_changes": 0,
+          "max_nearby_display_interval_ms": null
+        }
+      ],
+      "display_section": {
+        "start_s": 317.4416,
+        "end_s": 337.4416,
+        "max_interval_ms": 83.3335
+      },
+      "render_inside_display_ms": {
+        "count": 1196,
+        "p50": 16.667,
+        "p95": 16.946,
+        "p99": 17.134,
+        "max": 33.255,
+        "over_50": 0,
+        "over_100": 0
+      },
+      "render_outside_display_ms": {
+        "count": 34632,
+        "p50": 16.664,
+        "p95": 18.583,
+        "p99": 19.91,
+        "max": 68.68,
+        "over_50": 1,
+        "over_100": 0
+      },
+      "first_swap_s": 317.4416,
+      "last_swap_s": 337.4416,
+      "cpu_to_display_ms": {
+        "count": 1029,
+        "p50": 48.3947,
+        "p95": 48.5494,
+        "p99": 48.6153
+      },
+      "skipped_display_frame_ids": 168,
+      "game_focus": null,
+      "minute_10_ms": {
+        "p50": 16.659,
+        "p95": 19.42,
+        "p99": 31.697,
+        "max": 32.937
+      },
+      "system_occupancy": {
+        "count": 596,
+        "busy_pct": {
+          "p50": 25.6,
+          "p95": 60.57,
+          "p99": 96.62
+        },
+        "at_least_95_pct": 8
+      }
+    },
+    {
+      "run": "normal-effects-2-Baseline",
+      "build": "7",
+      "workload": "normal-effects",
+      "reduced": false,
+      "map": "canyon_pass",
+      "viewport_px": [
+        1920,
+        1080
+      ],
+      "fullscreen": false,
+      "first_draw_ms": 65.702,
+      "sample_count": 35880,
+      "sample_seconds": 600.0,
+      "last_simulation_tick": 18904,
+      "simulation_ms": {
+        "count": 18000,
+        "p50": 0.112,
+        "p95": 0.188,
+        "p99": 0.2266
+      },
+      "render_interval_ms": {
+        "p50": 16.659,
+        "p95": 22.113,
+        "p99": 23.318
+      },
+      "render_cpu_ms": {
+        "p50": 0.278,
+        "p95": 0.398,
+        "p99": 0.463
+      },
+      "gpu_ms": {
+        "unavailable": true
+      },
+      "draw_calls": {
+        "p50": 97,
+        "p95": 115,
+        "p99": 120
+      },
+      "send_gap_ms": {
+        "count": 9000,
+        "p50": 66.6666,
+        "p95": 68.184,
+        "p99": 68.5107
+      },
+      "encode_ms": {
+        "count": 9000,
+        "p50": 0.1571,
+        "p95": 0.2205,
+        "p99": 0.255
+      },
+      "decode_ms": {
+        "count": 9000,
+        "p50": 0.105,
+        "p95": 0.174,
+        "p99": 0.196
+      },
+      "verified_presentation_ms": {
+        "p50": 33.3333,
+        "p95": 50.0,
+        "p99": 150.0
+      },
+      "display_offset_seconds": 285,
+      "display_window_seconds": 20,
+      "presented_frames": 402,
+      "presented_window_fraction": 0.0264,
+      "presented_span_s": 15.8333,
+      "energy_joules": null,
+      "trace_exit_code": 0,
+      "resources": {
+        "samples": 595,
+        "objects": {
+          "first": 2782.0,
+          "last": 2803.0,
+          "min": 2769.0,
+          "max": 2818.0
+        },
+        "nodes": {
+          "first": 535.0,
+          "last": 553.0,
+          "min": 523.0,
+          "max": 565.0
+        },
+        "resources": {
+          "first": 378.0,
+          "last": 378.0,
+          "min": 378.0,
+          "max": 378.0
+        },
+        "video_bytes": {
+          "first": 298336256.0,
+          "last": 298467328.0,
+          "min": 298336256.0,
+          "max": 298467328.0
+        },
+        "texture_bytes": {
+          "first": 126949248.0,
+          "last": 126949248.0,
+          "min": 126949248.0,
+          "max": 126949248.0
+        },
+        "buffer_bytes": {
+          "first": 43250040.0,
+          "last": 43302112.0,
+          "min": 43238480.0,
+          "max": 43303984.0
+        }
+      },
+      "memory": {
+        "godot": {
+          "footprint_MiB": {
+            "median": 1175.1813,
+            "sampled_peak": 1203.2047,
+            "first_median": 1056.7829,
+            "last_median": 1197.5954
+          },
+          "rss_MiB": {
+            "median": 521.7188,
+            "sampled_peak": 526.4844
+          },
+          "warmup_peak_MiB": 1044.1579,
+          "median_cpu_percent_one_core": 18.8,
+          "minute_medians_MiB": [
+            1056.7829,
+            1089.6891,
+            1113.7047,
+            1126.7047,
+            1155.6735,
+            1196.0954,
+            1197.5954,
+            1197.5797,
+            1197.5797,
+            1197.5954
+          ]
+        },
+        "swift": {
+          "footprint_MiB": {
+            "median": 22.5947,
+            "sampled_peak": 22.6572,
+            "first_median": 22.6103,
+            "last_median": 22.6416
+          },
+          "rss_MiB": {
+            "median": 61.5625,
+            "sampled_peak": 61.6562
+          },
+          "warmup_peak_MiB": 38.9541,
+          "median_cpu_percent_one_core": 1.85,
+          "minute_medians_MiB": [
+            22.6103,
+            22.5635,
+            22.5635,
+            22.5635,
+            22.5635,
+            22.5947,
+            22.6103,
+            22.6103,
+            22.6103,
+            22.6416
+          ]
+        }
+      },
+      "ticks_per_second": 30.0,
+      "snapshots": {
+        "hz": 15.0,
+        "gap_ms": {
+          "p50": 66.662,
+          "p95": 72.387,
+          "p99": 82.903
+        },
+        "longest_ms": 100.064,
+        "gaps_over_150ms": 0,
+        "frames": 9000
+      },
+      "longest_ms": 82.696,
+      "over_50ms": 1,
+      "over_100ms": 0,
+      "display_hz": 25.3263,
+      "display_over_50ms": 30,
+      "longest_frames": [
+        {
+          "seconds": 340.2721,
+          "render_interval_ms": 82.696,
+          "render_cpu_ms": 0.263,
+          "largest_nearby_send_gap_ms": 67.9745,
+          "largest_nearby_decode_ms": 0.12,
+          "nearby_pipeline_changes": 0,
+          "max_nearby_display_interval_ms": null
+        }
+      ],
+      "display_section": {
+        "start_s": 317.3396,
+        "end_s": 333.1729,
+        "max_interval_ms": 2550.0005
+      },
+      "render_inside_display_ms": {
+        "count": 928,
+        "p50": 16.664,
+        "p95": 22.604,
+        "p99": 32.71,
+        "max": 36.034,
+        "over_50": 0,
+        "over_100": 0
+      },
+      "render_outside_display_ms": {
+        "count": 34952,
+        "p50": 16.659,
+        "p95": 22.087,
+        "p99": 23.278,
+        "max": 82.696,
+        "over_50": 1,
+        "over_100": 0
+      },
+      "first_swap_s": 317.3396,
+      "last_swap_s": 333.1729,
+      "cpu_to_display_ms": {
+        "count": 402,
+        "p50": 48.4044,
+        "p95": 48.6247,
+        "p99": 65.1135
+      },
+      "skipped_display_frame_ids": 527,
+      "game_focus": null,
+      "minute_10_ms": {
+        "p50": 16.637,
+        "p95": 18.078,
+        "p99": 19.506,
+        "max": 33.352
+      },
+      "system_occupancy": {
+        "count": 596,
+        "busy_pct": {
+          "p50": 22.72,
+          "p95": 33.05,
+          "p99": 56.86
+        },
+        "at_least_95_pct": 2
+      }
+    },
+    {
+      "run": "normal-effects-3-Baseline",
+      "build": "7",
+      "workload": "normal-effects",
+      "reduced": false,
+      "map": "canyon_pass",
+      "viewport_px": [
+        1920,
+        1080
+      ],
+      "fullscreen": false,
+      "first_draw_ms": 61.343,
+      "sample_count": 35802,
+      "sample_seconds": 600.0,
+      "last_simulation_tick": 18904,
+      "simulation_ms": {
+        "count": 18000,
+        "p50": 0.0977,
+        "p95": 0.1822,
+        "p99": 0.2408
+      },
+      "render_interval_ms": {
+        "p50": 16.654,
+        "p95": 21.46,
+        "p99": 23.592
+      },
+      "render_cpu_ms": {
+        "p50": 0.276,
+        "p95": 0.408,
+        "p99": 0.454
+      },
+      "gpu_ms": {
+        "unavailable": true
+      },
+      "draw_calls": {
+        "p50": 96,
+        "p95": 103,
+        "p99": 116
+      },
+      "send_gap_ms": {
+        "count": 9000,
+        "p50": 66.6656,
+        "p95": 67.5393,
+        "p99": 68.3453
+      },
+      "encode_ms": {
+        "count": 9000,
+        "p50": 0.1363,
+        "p95": 0.2204,
+        "p99": 0.2538
+      },
+      "decode_ms": {
+        "count": 9000,
+        "p50": 0.102,
+        "p95": 0.187,
+        "p99": 0.217
+      },
+      "verified_presentation_ms": {
+        "p50": 16.6668,
+        "p95": 50.0,
+        "p99": 66.6667
+      },
+      "display_offset_seconds": 525,
+      "display_window_seconds": 20,
+      "presented_frames": 759,
+      "presented_window_fraction": 0.0333,
+      "presented_span_s": 19.9834,
+      "energy_joules": null,
+      "trace_exit_code": 0,
+      "resources": {
+        "samples": 594,
+        "objects": {
+          "first": 2781.0,
+          "last": 2805.0,
+          "min": 2770.0,
+          "max": 2811.0
+        },
+        "nodes": {
+          "first": 535.0,
+          "last": 553.0,
+          "min": 523.0,
+          "max": 555.0
+        },
+        "resources": {
+          "first": 378.0,
+          "last": 378.0,
+          "min": 378.0,
+          "max": 378.0
+        },
+        "video_bytes": {
+          "first": 298336256.0,
+          "last": 298467328.0,
+          "min": 298336256.0,
+          "max": 298467328.0
+        },
+        "texture_bytes": {
+          "first": 126949248.0,
+          "last": 126949248.0,
+          "min": 126949248.0,
+          "max": 126949248.0
+        },
+        "buffer_bytes": {
+          "first": 43250040.0,
+          "last": 43302112.0,
+          "min": 43238480.0,
+          "max": 43303984.0
+        }
+      },
+      "memory": {
+        "godot": {
+          "footprint_MiB": {
+            "median": 1163.1109,
+            "sampled_peak": 1195.9703,
+            "first_median": 1053.9234,
+            "last_median": 1195.6422
+          },
+          "rss_MiB": {
+            "median": 526.6406,
+            "sampled_peak": 538.375
+          },
+          "warmup_peak_MiB": 1050.9547,
+          "median_cpu_percent_one_core": 19.2,
+          "minute_medians_MiB": [
+            1053.9234,
+            1084.8609,
+            1110.1734,
+            1125.1422,
+            1153.6109,
+            1180.6578,
+            1184.6734,
+            1184.6266,
+            1184.5797,
+            1195.6422
+          ]
+        },
+        "swift": {
+          "footprint_MiB": {
+            "median": 22.4384,
+            "sampled_peak": 22.6416,
+            "first_median": 22.3916,
+            "last_median": 22.4384
+          },
+          "rss_MiB": {
+            "median": 61.3438,
+            "sampled_peak": 61.4531
+          },
+          "warmup_peak_MiB": 38.9228,
+          "median_cpu_percent_one_core": 1.8,
+          "minute_medians_MiB": [
+            22.3916,
+            22.3916,
+            22.3916,
+            22.3916,
+            22.3916,
+            22.4541,
+            22.4385,
+            22.4385,
+            22.4384,
+            22.4384
+          ]
+        }
+      },
+      "ticks_per_second": 30.0,
+      "snapshots": {
+        "hz": 15.0,
+        "gap_ms": {
+          "p50": 66.667,
+          "p95": 82.261,
+          "p99": 83.806
+        },
+        "longest_ms": 126.51,
+        "gaps_over_150ms": 0,
+        "frames": 9000
+      },
+      "longest_ms": 99.7,
+      "over_50ms": 1,
+      "over_100ms": 0,
+      "display_hz": 37.9316,
+      "display_over_50ms": 44,
+      "longest_frames": [
+        {
+          "seconds": 341.2186,
+          "render_interval_ms": 99.7,
+          "render_cpu_ms": 0.42,
+          "largest_nearby_send_gap_ms": 66.7727,
+          "largest_nearby_decode_ms": 0.205,
+          "nearby_pipeline_changes": 0,
+          "max_nearby_display_interval_ms": null
+        }
+      ],
+      "display_section": {
+        "start_s": 557.0209,
+        "end_s": 577.0042,
+        "max_interval_ms": 100.0001
+      },
+      "render_inside_display_ms": {
+        "count": 1196,
+        "p50": 16.666,
+        "p95": 16.925,
+        "p99": 17.379,
+        "max": 30.375,
+        "over_50": 0,
+        "over_100": 0
+      },
+      "render_outside_display_ms": {
+        "count": 34606,
+        "p50": 16.653,
+        "p95": 21.497,
+        "p99": 23.632,
+        "max": 99.7,
+        "over_50": 1,
+        "over_100": 0
+      },
+      "first_swap_s": 557.0209,
+      "last_swap_s": 577.0042,
+      "cpu_to_display_ms": {
+        "count": 759,
+        "p50": 48.3565,
+        "p95": 48.5387,
+        "p99": 48.5723
+      },
+      "skipped_display_frame_ids": 438,
+      "game_focus": null,
+      "minute_10_ms": {
+        "p50": 16.666,
+        "p95": 16.914,
+        "p99": 17.073,
+        "max": 33.403
+      },
+      "system_occupancy": {
+        "count": 597,
+        "busy_pct": {
+          "p50": 27.03,
+          "p95": 52.5,
+          "p99": 89.66
+        },
+        "at_least_95_pct": 3
+      }
+    },
+    {
+      "run": "normal-effects-3-Field",
+      "build": "8",
+      "workload": "normal-effects",
+      "reduced": false,
+      "map": "canyon_pass",
+      "viewport_px": [
+        1920,
+        1080
+      ],
+      "fullscreen": false,
+      "first_draw_ms": 70.026,
+      "sample_count": 35818,
+      "sample_seconds": 600.0,
+      "last_simulation_tick": 18904,
+      "simulation_ms": {
+        "count": 18000,
+        "p50": 0.1396,
+        "p95": 0.2515,
+        "p99": 0.2972
+      },
+      "render_interval_ms": {
+        "p50": 16.669,
+        "p95": 17.376,
+        "p99": 19.071
+      },
+      "render_cpu_ms": {
+        "p50": 0.268,
+        "p95": 0.422,
+        "p99": 0.467
+      },
+      "gpu_ms": {
+        "unavailable": true
+      },
+      "draw_calls": {
+        "p50": 98,
+        "p95": 116,
+        "p99": 121
+      },
+      "send_gap_ms": {
+        "count": 9000,
+        "p50": 66.6662,
+        "p95": 67.8003,
+        "p99": 68.149
+      },
+      "encode_ms": {
+        "count": 9000,
+        "p50": 0.1377,
+        "p95": 0.2265,
+        "p99": 0.2635
+      },
+      "decode_ms": {
+        "count": 9000,
+        "p50": 0.104,
+        "p95": 0.189,
+        "p99": 0.218
+      },
+      "verified_presentation_ms": {
+        "p50": 16.6667,
+        "p95": 33.3333,
+        "p99": 100.0
+      },
+      "display_offset_seconds": 525,
+      "display_window_seconds": 20,
+      "presented_frames": 960,
+      "presented_window_fraction": 0.0334,
+      "presented_span_s": 20.0166,
+      "energy_joules": null,
+      "trace_exit_code": 0,
+      "resources": {
+        "samples": 595,
+        "objects": {
+          "first": 2812.0,
+          "last": 2851.0,
+          "min": 2809.0,
+          "max": 2858.0
+        },
+        "nodes": {
+          "first": 554.0,
+          "last": 570.0,
+          "min": 553.0,
+          "max": 573.0
+        },
+        "resources": {
+          "first": 384.0,
+          "last": 407.0,
+          "min": 384.0,
+          "max": 407.0
+        },
+        "video_bytes": {
+          "first": 298467328.0,
+          "last": 299220992.0,
+          "min": 298467328.0,
+          "max": 299220992.0
+        },
+        "texture_bytes": {
+          "first": 126949248.0,
+          "last": 126949248.0,
+          "min": 126949248.0,
+          "max": 126949248.0
+        },
+        "buffer_bytes": {
+          "first": 43263432.0,
+          "last": 44028592.0,
+          "min": 43262688.0,
+          "max": 44046640.0
+        }
+      },
+      "memory": {
+        "godot": {
+          "footprint_MiB": {
+            "median": 1058.6579,
+            "sampled_peak": 1094.3766,
+            "first_median": 1066.0485,
+            "last_median": 1094.0485
+          },
+          "rss_MiB": {
+            "median": 528.3281,
+            "sampled_peak": 539.75
+          },
+          "warmup_peak_MiB": 1059.1735,
+          "median_cpu_percent_one_core": 19.0,
+          "minute_medians_MiB": [
+            1066.0485,
+            1058.0798,
+            1058.0641,
+            1065.5173,
+            1049.611,
+            1051.0016,
+            1067.5016,
+            1082.5329,
+            1082.5329,
+            1094.0485
+          ]
+        },
+        "swift": {
+          "footprint_MiB": {
+            "median": 22.4697,
+            "sampled_peak": 38.3603,
+            "first_median": 22.7041,
+            "last_median": 22.4228
+          },
+          "rss_MiB": {
+            "median": 61.4531,
+            "sampled_peak": 77.0156
+          },
+          "warmup_peak_MiB": 38.8447,
+          "median_cpu_percent_one_core": 1.9,
+          "minute_medians_MiB": [
+            22.7041,
+            22.4853,
+            22.4697,
+            22.5322,
+            22.5322,
+            22.4853,
+            22.3447,
+            22.3447,
+            22.4072,
+            22.4228
+          ]
+        }
+      },
+      "ticks_per_second": 30.0,
+      "snapshots": {
+        "hz": 15.0001,
+        "gap_ms": {
+          "p50": 66.665,
+          "p95": 67.713,
+          "p99": 83.308
+        },
+        "longest_ms": 99.971,
+        "gaps_over_150ms": 0,
+        "frames": 9000
+      },
+      "longest_ms": 42.033,
+      "over_50ms": 0,
+      "over_100ms": 0,
+      "display_hz": 47.9101,
+      "display_over_50ms": 26,
+      "longest_frames": [],
+      "display_section": {
+        "start_s": 557.7547,
+        "end_s": 577.7713,
+        "max_interval_ms": 699.999
+      },
+      "render_inside_display_ms": {
+        "count": 1190,
+        "p50": 16.801,
+        "p95": 18.74,
+        "p99": 22.731,
+        "max": 42.033,
+        "over_50": 0,
+        "over_100": 0
+      },
+      "render_outside_display_ms": {
+        "count": 34628,
+        "p50": 16.668,
+        "p95": 17.301,
+        "p99": 18.711,
+        "max": 34.602,
+        "over_50": 0,
+        "over_100": 0
+      },
+      "first_swap_s": 557.7547,
+      "last_swap_s": 577.7713,
+      "cpu_to_display_ms": {
+        "count": 960,
+        "p50": 45.5069,
+        "p95": 48.3095,
+        "p99": 51.875
+      },
+      "skipped_display_frame_ids": 232,
+      "game_focus": {
+        "whole_sample": {
+          "samples": 600,
+          "active": 0,
+          "hidden": 0
+        },
+        "display_trace": {
+          "samples": 20,
+          "active": 0,
+          "hidden": 0
+        }
+      },
+      "minute_10_ms": {
+        "p50": 16.674,
+        "p95": 18.193,
+        "p99": 31.953,
+        "max": 37.086
+      },
+      "system_occupancy": {
+        "count": 597,
+        "busy_pct": {
+          "p50": 25.64,
+          "p95": 50.72,
+          "p99": 98.24
+        },
+        "at_least_95_pct": 10
+      }
+    }
+  ],
+  "extra": [],
+  "hardware": {
+    "chip": "Apple M5 Max",
+    "macos": "27.3.1",
+    "machine": "arm64",
+    "screen_px": [
+      6016,
+      3384
+    ],
+    "screen_scale": 2.0,
+    "power_source": "AC",
+    "pmset_powermode": 0
+  },
+  "excluded_trials": [
+    {
+      "run": "deploy-verified-incomplete-1",
+      "error": "Missing tick timings",
+      "lost_ticks": 1.0,
+      "dropped_events": 0,
+      "viewport_px": [
+        1920,
+        1080
+      ],
+      "samples": 9184,
+      "interval_max_ms": 183.842,
+      "over_50": 12,
+      "over_100": 4,
+      "at_seconds": 90.5965,
+      "draw_to_process_ms": 0.203,
+      "submit_ms": 183.45,
+      "update_ms": 0.14,
+      "poll_ms": 0.049,
+      "render_cpu_ms": 0.332
+    },
+    {
+      "run": "four-tanks-1-Baseline-incomplete-size",
+      "error": "Actual drawable size differs from requested pixels (window clamp or display mismatch)",
+      "lost_ticks": 0.0,
+      "dropped_events": 0,
+      "viewport_px": [
+        1928,
+        1088
+      ],
+      "samples": 665,
+      "interval_max_ms": 33.256,
+      "over_50": 0,
+      "over_100": 0,
+      "at_seconds": 38.3125,
+      "render_cpu_ms": 0.261
+    },
+    {
+      "run": "four-tanks-1-Field-incomplete-size",
+      "error": "Actual drawable size differs from requested pixels (window clamp or display mismatch)",
+      "lost_ticks": 0,
+      "dropped_events": 0,
+      "viewport_px": [
+        1932,
+        1092
+      ],
+      "samples": 0,
+      "interval_max_ms": null,
+      "over_50": 0,
+      "over_100": 0,
+      "at_seconds": null
+    },
+    {
+      "run": "four-tanks-2-Baseline-incomplete-size",
+      "error": "Actual drawable size differs from requested pixels (window clamp or display mismatch)",
+      "lost_ticks": 0,
+      "dropped_events": 0,
+      "viewport_px": [
+        6016,
+        3384
+      ],
+      "samples": 0,
+      "interval_max_ms": null,
+      "over_50": 0,
+      "over_100": 0,
+      "at_seconds": null
+    },
+    {
+      "run": "four-tanks-2-Field-incomplete-size",
+      "error": "Actual drawable size differs from requested pixels (window clamp or display mismatch)",
+      "lost_ticks": 0,
+      "dropped_events": 0,
+      "viewport_px": [
+        1920,
+        1094
+      ],
+      "samples": 0,
+      "interval_max_ms": null,
+      "over_50": 0,
+      "over_100": 0,
+      "at_seconds": null
+    }
+  ],
+  "class_rotation": {
+    "sectors": {
+      "all": {
+        "captures": 722,
+        "contact_pct": 27.487,
+        "contests": 180,
+        "deaths": 15089,
+        "defenses": 502,
+        "draws": 26,
+        "first_sight_median_s": 19.83,
+        "kills_by_slot": [
+          2967,
+          2853,
+          2827,
+          2914
+        ],
+        "longest_stalled_s": 23,
+        "longest_standoff_s": 11.2,
+        "median_high_score": 10.0,
+        "neutral_deaths": 3432,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 504,
+        "quiet_pct": 0.005,
+        "rounds": 576,
+        "scoreless": 0,
+        "time_limits": 143,
+        "tools": {
+          "ammo": 1371,
+          "artilleryStrike": 3965,
+          "attackBoost": 2045,
+          "health": 8805,
+          "mines": 2392,
+          "nuke": 205,
+          "radarPing": 12940,
+          "shield": 4390,
+          "shots": 86417,
+          "smokeScreen": 14592,
+          "speed": 8445
+        },
+        "wins_by_slot": [
+          141,
+          133,
+          131,
+          145
+        ]
+      },
+      "by_class": {
+        "Juggernaut": {
+          "contact_ticks": 2127996,
+          "damage_dealt": 782827,
+          "deaths": 1924,
+          "entries": 576,
+          "kills": 5233,
+          "live_ticks": 9396078,
+          "neutral_gun_deaths": 763,
+          "wins": 467,
+          "wins_by_slot": [
+            119,
+            112,
+            112,
+            124
+          ]
+        },
+        "Scout": {
+          "contact_ticks": 2361180,
+          "damage_dealt": 458242,
+          "deaths": 5192,
+          "entries": 576,
+          "kills": 2190,
+          "live_ticks": 9160914,
+          "neutral_gun_deaths": 1131,
+          "wins": 21,
+          "wins_by_slot": [
+            7,
+            7,
+            4,
+            3
+          ]
+        },
+        "Vanguard": {
+          "contact_ticks": 5697737,
+          "damage_dealt": 752905,
+          "deaths": 7973,
+          "entries": 1152,
+          "kills": 4138,
+          "live_ticks": 18503934,
+          "neutral_gun_deaths": 1538,
+          "wins": 62,
+          "wins_by_slot": [
+            15,
+            14,
+            15,
+            18
+          ]
+        }
+      },
+      "canyon_pass_original": {
+        "captures": 137,
+        "contact_pct": 28.768,
+        "contests": 25,
+        "deaths": 3651,
+        "defenses": 104,
+        "draws": 6,
+        "first_sight_median_s": 26.65,
+        "kills_by_slot": [
+          726,
+          665,
+          714,
+          746
+        ],
+        "longest_stalled_s": 22,
+        "longest_standoff_s": 9.97,
+        "median_high_score": 10.0,
+        "neutral_deaths": 782,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 172,
+        "quiet_pct": 0.0,
+        "rounds": 144,
+        "scoreless": 0,
+        "time_limits": 38,
+        "tools": {
+          "ammo": 625,
+          "artilleryStrike": 987,
+          "attackBoost": 668,
+          "health": 2404,
+          "mines": 628,
+          "nuke": 2,
+          "radarPing": 3309,
+          "shield": 598,
+          "shots": 21578,
+          "smokeScreen": 3584,
+          "speed": 1801
+        },
+        "wins_by_slot": [
+          35,
+          29,
+          35,
+          39
+        ]
+      },
+      "canyon_pass_swapped": {
+        "captures": 90,
+        "contact_pct": 29.479,
+        "contests": 26,
+        "deaths": 3675,
+        "defenses": 58,
+        "draws": 4,
+        "first_sight_median_s": 18.83,
+        "kills_by_slot": [
+          742,
+          699,
+          739,
+          733
+        ],
+        "longest_stalled_s": 23,
+        "longest_standoff_s": 9.83,
+        "median_high_score": 10.0,
+        "neutral_deaths": 738,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 153,
+        "quiet_pct": 0.0,
+        "rounds": 144,
+        "scoreless": 0,
+        "time_limits": 22,
+        "tools": {
+          "ammo": 614,
+          "artilleryStrike": 1080,
+          "attackBoost": 1065,
+          "health": 2303,
+          "mines": 677,
+          "nuke": 0,
+          "radarPing": 3463,
+          "shield": 667,
+          "shots": 21642,
+          "smokeScreen": 3653,
+          "speed": 1740
+        },
+        "wins_by_slot": [
+          35,
+          35,
+          36,
+          34
+        ]
+      },
+      "paths": {
+        "min_longer_axis_tiles": 6.0,
+        "windows_90s_alive_no_rival": 20080,
+        "windows_under_3_tiles": 0
+      },
+      "river_valley_original": {
+        "captures": 269,
+        "contact_pct": 26.109,
+        "contests": 67,
+        "deaths": 3862,
+        "defenses": 193,
+        "draws": 9,
+        "first_sight_median_s": 20.53,
+        "kills_by_slot": [
+          754,
+          776,
+          628,
+          756
+        ],
+        "longest_stalled_s": 17,
+        "longest_standoff_s": 11.2,
+        "median_high_score": 10.0,
+        "neutral_deaths": 920,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 93,
+        "quiet_pct": 0.0,
+        "rounds": 144,
+        "scoreless": 0,
+        "time_limits": 47,
+        "tools": {
+          "ammo": 70,
+          "artilleryStrike": 946,
+          "attackBoost": 92,
+          "health": 2148,
+          "mines": 560,
+          "nuke": 94,
+          "radarPing": 3091,
+          "shield": 1663,
+          "shots": 21793,
+          "smokeScreen": 3740,
+          "speed": 2408
+        },
+        "wins_by_slot": [
+          35,
+          36,
+          25,
+          39
+        ]
+      },
+      "river_valley_swapped": {
+        "captures": 226,
+        "contact_pct": 25.698,
+        "contests": 62,
+        "deaths": 3901,
+        "defenses": 147,
+        "draws": 7,
+        "first_sight_median_s": 20.03,
+        "kills_by_slot": [
+          745,
+          713,
+          746,
+          679
+        ],
+        "longest_stalled_s": 23,
+        "longest_standoff_s": 9.7,
+        "median_high_score": 10.0,
+        "neutral_deaths": 992,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 86,
+        "quiet_pct": 0.019,
+        "rounds": 144,
+        "scoreless": 0,
+        "time_limits": 36,
+        "tools": {
+          "ammo": 62,
+          "artilleryStrike": 952,
+          "attackBoost": 220,
+          "health": 1950,
+          "mines": 527,
+          "nuke": 109,
+          "radarPing": 3077,
+          "shield": 1462,
+          "shots": 21404,
+          "smokeScreen": 3615,
+          "speed": 2496
+        },
+        "wins_by_slot": [
+          36,
+          33,
+          35,
+          33
+        ]
+      },
+      "map_classes": {
+        "river_valley": {
+          "Scout": {
+            "entries": 288,
+            "wins_by_slot": [
+              3,
+              5,
+              3,
+              0
+            ],
+            "kills": 1107,
+            "deaths": 2650,
+            "neutral_gun_deaths": 641,
+            "damage_dealt": 227850,
+            "live_ticks": 4659146,
+            "contact_ticks": 1130379,
+            "wins": 11
+          },
+          "Vanguard": {
+            "entries": 576,
+            "wins_by_slot": [
+              11,
+              10,
+              8,
+              12
+            ],
+            "kills": 2143,
+            "deaths": 4047,
+            "neutral_gun_deaths": 816,
+            "damage_dealt": 384849,
+            "live_ticks": 9416677,
+            "contact_ticks": 2768949,
+            "wins": 41
+          },
+          "Juggernaut": {
+            "entries": 288,
+            "wins_by_slot": [
+              57,
+              54,
+              49,
+              60
+            ],
+            "kills": 2547,
+            "deaths": 1066,
+            "neutral_gun_deaths": 455,
+            "damage_dealt": 382937,
+            "live_ticks": 4774657,
+            "contact_ticks": 983967,
+            "wins": 220
+          }
+        },
+        "canyon_pass": {
+          "Scout": {
+            "entries": 288,
+            "wins_by_slot": [
+              4,
+              2,
+              1,
+              3
+            ],
+            "kills": 1083,
+            "deaths": 2542,
+            "neutral_gun_deaths": 490,
+            "damage_dealt": 230392,
+            "live_ticks": 4501768,
+            "contact_ticks": 1230801,
+            "wins": 10
+          },
+          "Vanguard": {
+            "entries": 576,
+            "wins_by_slot": [
+              4,
+              4,
+              7,
+              6
+            ],
+            "kills": 1995,
+            "deaths": 3926,
+            "neutral_gun_deaths": 722,
+            "damage_dealt": 368056,
+            "live_ticks": 9087257,
+            "contact_ticks": 2928788,
+            "wins": 21
+          },
+          "Juggernaut": {
+            "entries": 288,
+            "wins_by_slot": [
+              62,
+              58,
+              63,
+              64
+            ],
+            "kills": 2686,
+            "deaths": 858,
+            "neutral_gun_deaths": 308,
+            "damage_dealt": 399890,
+            "live_ticks": 4621421,
+            "contact_ticks": 1144029,
+            "wins": 247
+          }
+        }
+      }
+    },
+    "contact": {
+      "all": {
+        "captures": 723,
+        "contact_pct": 27.213,
+        "contests": 183,
+        "deaths": 15156,
+        "defenses": 484,
+        "draws": 37,
+        "first_sight_median_s": 19.83,
+        "kills_by_slot": [
+          2978,
+          2825,
+          2730,
+          3070
+        ],
+        "longest_stalled_s": 18,
+        "longest_standoff_s": 10.67,
+        "median_high_score": 10.0,
+        "neutral_deaths": 3477,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 508,
+        "quiet_pct": 0.0,
+        "rounds": 576,
+        "scoreless": 0,
+        "time_limits": 139,
+        "tools": {
+          "ammo": 1434,
+          "artilleryStrike": 3895,
+          "attackBoost": 1858,
+          "health": 8621,
+          "mines": 2362,
+          "nuke": 197,
+          "radarPing": 12886,
+          "shield": 4400,
+          "shots": 85181,
+          "smokeScreen": 14425,
+          "speed": 8402
+        },
+        "wins_by_slot": [
+          144,
+          125,
+          116,
+          154
+        ]
+      },
+      "by_class": {
+        "Juggernaut": {
+          "contact_ticks": 2076541,
+          "damage_dealt": 765739,
+          "deaths": 1980,
+          "entries": 576,
+          "kills": 5146,
+          "live_ticks": 9322930,
+          "neutral_gun_deaths": 747,
+          "wins": 439,
+          "wins_by_slot": [
+            116,
+            105,
+            100,
+            118
+          ]
+        },
+        "Scout": {
+          "contact_ticks": 2287656,
+          "damage_dealt": 458259,
+          "deaths": 5149,
+          "entries": 576,
+          "kills": 2183,
+          "live_ticks": 9095194,
+          "neutral_gun_deaths": 1117,
+          "wins": 27,
+          "wins_by_slot": [
+            9,
+            3,
+            3,
+            12
+          ]
+        },
+        "Vanguard": {
+          "contact_ticks": 5644885,
+          "damage_dealt": 762483,
+          "deaths": 8027,
+          "entries": 1152,
+          "kills": 4274,
+          "live_ticks": 18362141,
+          "neutral_gun_deaths": 1613,
+          "wins": 73,
+          "wins_by_slot": [
+            19,
+            17,
+            13,
+            24
+          ]
+        }
+      },
+      "canyon_pass_original": {
+        "captures": 139,
+        "contact_pct": 28.443,
+        "contests": 22,
+        "deaths": 3708,
+        "defenses": 99,
+        "draws": 9,
+        "first_sight_median_s": 26.65,
+        "kills_by_slot": [
+          726,
+          680,
+          671,
+          784
+        ],
+        "longest_stalled_s": 18,
+        "longest_standoff_s": 10.67,
+        "median_high_score": 10.0,
+        "neutral_deaths": 834,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 171,
+        "quiet_pct": 0.0,
+        "rounds": 144,
+        "scoreless": 0,
+        "time_limits": 28,
+        "tools": {
+          "ammo": 683,
+          "artilleryStrike": 1003,
+          "attackBoost": 600,
+          "health": 2332,
+          "mines": 579,
+          "nuke": 2,
+          "radarPing": 3220,
+          "shield": 585,
+          "shots": 21211,
+          "smokeScreen": 3571,
+          "speed": 1807
+        },
+        "wins_by_slot": [
+          33,
+          27,
+          32,
+          43
+        ]
+      },
+      "canyon_pass_swapped": {
+        "captures": 86,
+        "contact_pct": 29.368,
+        "contests": 20,
+        "deaths": 3620,
+        "defenses": 57,
+        "draws": 9,
+        "first_sight_median_s": 18.83,
+        "kills_by_slot": [
+          712,
+          692,
+          689,
+          761
+        ],
+        "longest_stalled_s": 18,
+        "longest_standoff_s": 10.3,
+        "median_high_score": 10.0,
+        "neutral_deaths": 745,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 154,
+        "quiet_pct": 0.0,
+        "rounds": 144,
+        "scoreless": 0,
+        "time_limits": 26,
+        "tools": {
+          "ammo": 585,
+          "artilleryStrike": 1075,
+          "attackBoost": 962,
+          "health": 2242,
+          "mines": 657,
+          "nuke": 0,
+          "radarPing": 3346,
+          "shield": 647,
+          "shots": 20857,
+          "smokeScreen": 3546,
+          "speed": 1670
+        },
+        "wins_by_slot": [
+          32,
+          28,
+          30,
+          45
+        ]
+      },
+      "paths": {
+        "min_longer_axis_tiles": 5.7,
+        "windows_90s_alive_no_rival": 22341,
+        "windows_under_3_tiles": 0
+      },
+      "river_valley_original": {
+        "captures": 246,
+        "contact_pct": 26.003,
+        "contests": 68,
+        "deaths": 3854,
+        "defenses": 170,
+        "draws": 11,
+        "first_sight_median_s": 20.53,
+        "kills_by_slot": [
+          779,
+          763,
+          613,
+          792
+        ],
+        "longest_stalled_s": 16,
+        "longest_standoff_s": 9.97,
+        "median_high_score": 10.0,
+        "neutral_deaths": 879,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 94,
+        "quiet_pct": 0.0,
+        "rounds": 144,
+        "scoreless": 0,
+        "time_limits": 39,
+        "tools": {
+          "ammo": 82,
+          "artilleryStrike": 927,
+          "attackBoost": 81,
+          "health": 2028,
+          "mines": 548,
+          "nuke": 91,
+          "radarPing": 3119,
+          "shield": 1619,
+          "shots": 21358,
+          "smokeScreen": 3633,
+          "speed": 2334
+        },
+        "wins_by_slot": [
+          38,
+          35,
+          24,
+          36
+        ]
+      },
+      "river_valley_swapped": {
+        "captures": 252,
+        "contact_pct": 25.265,
+        "contests": 73,
+        "deaths": 3974,
+        "defenses": 158,
+        "draws": 8,
+        "first_sight_median_s": 20.03,
+        "kills_by_slot": [
+          761,
+          690,
+          757,
+          733
+        ],
+        "longest_stalled_s": 17,
+        "longest_standoff_s": 9.97,
+        "median_high_score": 10.0,
+        "neutral_deaths": 1019,
+        "never_saw_rival": 0,
+        "no_contact_by_60s": 89,
+        "quiet_pct": 0.0,
+        "rounds": 144,
+        "scoreless": 0,
+        "time_limits": 46,
+        "tools": {
+          "ammo": 84,
+          "artilleryStrike": 890,
+          "attackBoost": 215,
+          "health": 2019,
+          "mines": 578,
+          "nuke": 104,
+          "radarPing": 3201,
+          "shield": 1549,
+          "shots": 21755,
+          "smokeScreen": 3675,
+          "speed": 2591
+        },
+        "wins_by_slot": [
+          41,
+          35,
+          30,
+          30
+        ]
+      },
+      "map_classes": {
+        "river_valley": {
+          "Scout": {
+            "entries": 288,
+            "wins_by_slot": [
+              9,
+              3,
+              1,
+              3
+            ],
+            "kills": 1126,
+            "deaths": 2667,
+            "neutral_gun_deaths": 597,
+            "damage_dealt": 231934,
+            "live_ticks": 4691786,
+            "contact_ticks": 1114016,
+            "wins": 16
+          },
+          "Vanguard": {
+            "entries": 576,
+            "wins_by_slot": [
+              13,
+              14,
+              9,
+              11
+            ],
+            "kills": 2278,
+            "deaths": 4062,
+            "neutral_gun_deaths": 878,
+            "damage_dealt": 398203,
+            "live_ticks": 9480797,
+            "contact_ticks": 2790028,
+            "wins": 47
+          },
+          "Juggernaut": {
+            "entries": 288,
+            "wins_by_slot": [
+              57,
+              53,
+              44,
+              52
+            ],
+            "kills": 2484,
+            "deaths": 1099,
+            "neutral_gun_deaths": 423,
+            "damage_dealt": 366376,
+            "live_ticks": 4805291,
+            "contact_ticks": 959609,
+            "wins": 206
+          }
+        },
+        "canyon_pass": {
+          "Scout": {
+            "entries": 288,
+            "wins_by_slot": [
+              0,
+              0,
+              2,
+              9
+            ],
+            "kills": 1057,
+            "deaths": 2482,
+            "neutral_gun_deaths": 520,
+            "damage_dealt": 226325,
+            "live_ticks": 4403408,
+            "contact_ticks": 1173640,
+            "wins": 11
+          },
+          "Vanguard": {
+            "entries": 576,
+            "wins_by_slot": [
+              6,
+              3,
+              4,
+              13
+            ],
+            "kills": 1996,
+            "deaths": 3965,
+            "neutral_gun_deaths": 735,
+            "damage_dealt": 364280,
+            "live_ticks": 8881344,
+            "contact_ticks": 2854857,
+            "wins": 26
+          },
+          "Juggernaut": {
+            "entries": 288,
+            "wins_by_slot": [
+              59,
+              52,
+              56,
+              66
+            ],
+            "kills": 2662,
+            "deaths": 881,
+            "neutral_gun_deaths": 324,
+            "damage_dealt": 399363,
+            "live_ticks": 4517639,
+            "contact_ticks": 1116932,
+            "wins": 233
+          }
+        }
+      }
+    },
+    "winner_change_from_sectors_to_contact": {
+      "Juggernaut": {
+        "Vanguard": 35,
+        "Juggernaut": 391,
+        "Draw": 24,
+        "Scout": 17
+      },
+      "Vanguard": {
+        "Draw": 10,
+        "Juggernaut": 23,
+        "Scout": 5,
+        "Vanguard": 24
+      },
+      "Scout": {
+        "Juggernaut": 13,
+        "Draw": 2,
+        "Vanguard": 5,
+        "Scout": 1
+      },
+      "Draw": {
+        "Juggernaut": 12,
+        "Vanguard": 9,
+        "Scout": 4,
+        "Draw": 1
+      }
+    },
+    "original_matches_included": 48,
+    "assignments_per_start": 12,
+    "probe_revision": "bab57d1",
+    "note": "The two Vanguards are separate entries. Outcomes describe bots in this roster."
+  },
+  "isolated_tactics_tests": {
+    "seeds": [
+      2,
+      9
+    ],
+    "all_slot_assignments": true,
+    "shipped": "stock",
+    "comparisons": {
+      "stock": {
+        "all": {
+          "rounds": 96,
+          "quiet_pct": 0.0,
+          "contact_pct": 26.928,
+          "first_sight_median_s": 19.7,
+          "never_saw_rival": 0,
+          "no_contact_by_60s": 79,
+          "longest_stalled_s": 17,
+          "longest_standoff_s": 10.23,
+          "time_limits": 23,
+          "draws": 7,
+          "scoreless": 0,
+          "median_high_score": 10.0,
+          "wins_by_slot": [
+            25,
+            24,
+            18,
+            22
+          ],
+          "kills_by_slot": [
+            493,
+            506,
+            460,
+            479
+          ],
+          "deaths": 2517,
+          "neutral_deaths": 564,
+          "captures": 122,
+          "defenses": 80,
+          "contests": 32,
+          "tools": {
+            "shots": 14049,
+            "mines": 411,
+            "smokeScreen": 2393,
+            "radarPing": 2122,
+            "artilleryStrike": 643,
+            "health": 1248,
+            "shield": 735,
+            "speed": 1464,
+            "ammo": 214,
+            "attackBoost": 338,
+            "nuke": 33
+          }
+        },
+        "by_class": {
+          "Scout": {
+            "entries": 96,
+            "wins_by_slot": [
+              1,
+              0,
+              1,
+              1
+            ],
+            "kills": 362,
+            "deaths": 869,
+            "neutral_gun_deaths": 174,
+            "damage_dealt": 76016,
+            "live_ticks": 1500166,
+            "contact_ticks": 379501,
+            "wins": 3
+          },
+          "Vanguard": {
+            "entries": 192,
+            "wins_by_slot": [
+              4,
+              3,
+              1,
+              1
+            ],
+            "kills": 709,
+            "deaths": 1330,
+            "neutral_gun_deaths": 261,
+            "damage_dealt": 124231,
+            "live_ticks": 3032291,
+            "contact_ticks": 919887,
+            "wins": 9
+          },
+          "Juggernaut": {
+            "entries": 96,
+            "wins_by_slot": [
+              20,
+              21,
+              16,
+              20
+            ],
+            "kills": 867,
+            "deaths": 318,
+            "neutral_gun_deaths": 129,
+            "damage_dealt": 126925,
+            "live_ticks": 1540091,
+            "contact_ticks": 335815,
+            "wins": 77
+          }
+        }
+      },
+      "lead": {
+        "all": {
+          "rounds": 96,
+          "quiet_pct": 0.0,
+          "contact_pct": 26.002,
+          "first_sight_median_s": 19.7,
+          "never_saw_rival": 0,
+          "no_contact_by_60s": 79,
+          "longest_stalled_s": 24,
+          "longest_standoff_s": 10.37,
+          "time_limits": 28,
+          "draws": 6,
+          "scoreless": 0,
+          "median_high_score": 10.0,
+          "wins_by_slot": [
+            25,
+            24,
+            19,
+            22
+          ],
+          "kills_by_slot": [
+            537,
+            546,
+            514,
+            551
+          ],
+          "deaths": 2761,
+          "neutral_deaths": 606,
+          "captures": 137,
+          "defenses": 98,
+          "contests": 31,
+          "tools": {
+            "shots": 14656,
+            "mines": 378,
+            "smokeScreen": 2495,
+            "radarPing": 2246,
+            "artilleryStrike": 599,
+            "health": 1448,
+            "shield": 744,
+            "speed": 1543,
+            "ammo": 215,
+            "attackBoost": 438,
+            "nuke": 38
+          }
+        },
+        "by_class": {
+          "Scout": {
+            "entries": 96,
+            "wins_by_slot": [
+              3,
+              0,
+              0,
+              0
+            ],
+            "kills": 383,
+            "deaths": 960,
+            "neutral_gun_deaths": 192,
+            "damage_dealt": 81834,
+            "live_ticks": 1603506,
+            "contact_ticks": 388603,
+            "wins": 3
+          },
+          "Vanguard": {
+            "entries": 192,
+            "wins_by_slot": [
+              6,
+              6,
+              3,
+              2
+            ],
+            "kills": 927,
+            "deaths": 1408,
+            "neutral_gun_deaths": 286,
+            "damage_dealt": 157547,
+            "live_ticks": 3245870,
+            "contact_ticks": 960600,
+            "wins": 17
+          },
+          "Juggernaut": {
+            "entries": 96,
+            "wins_by_slot": [
+              16,
+              18,
+              16,
+              20
+            ],
+            "kills": 838,
+            "deaths": 393,
+            "neutral_gun_deaths": 128,
+            "damage_dealt": 124452,
+            "live_ticks": 1644506,
+            "contact_ticks": 339368,
+            "wins": 70
+          }
+        }
+      },
+      "lead-distance": {
+        "all": {
+          "rounds": 96,
+          "quiet_pct": 0.0,
+          "contact_pct": 25.291,
+          "first_sight_median_s": 19.7,
+          "never_saw_rival": 0,
+          "no_contact_by_60s": 78,
+          "longest_stalled_s": 23,
+          "longest_standoff_s": 9.63,
+          "time_limits": 37,
+          "draws": 13,
+          "scoreless": 0,
+          "median_high_score": 10.0,
+          "wins_by_slot": [
+            19,
+            24,
+            15,
+            25
+          ],
+          "kills_by_slot": [
+            538,
+            556,
+            515,
+            546
+          ],
+          "deaths": 2788,
+          "neutral_deaths": 628,
+          "captures": 131,
+          "defenses": 86,
+          "contests": 33,
+          "tools": {
+            "shots": 15146,
+            "mines": 453,
+            "smokeScreen": 2614,
+            "radarPing": 2389,
+            "artilleryStrike": 542,
+            "health": 1493,
+            "shield": 771,
+            "speed": 1565,
+            "ammo": 196,
+            "attackBoost": 441,
+            "nuke": 37
+          }
+        },
+        "by_class": {
+          "Scout": {
+            "entries": 96,
+            "wins_by_slot": [
+              0,
+              1,
+              0,
+              3
+            ],
+            "kills": 377,
+            "deaths": 1004,
+            "neutral_gun_deaths": 200,
+            "damage_dealt": 80180,
+            "live_ticks": 1657523,
+            "contact_ticks": 387278,
+            "wins": 4
+          },
+          "Vanguard": {
+            "entries": 192,
+            "wins_by_slot": [
+              4,
+              6,
+              2,
+              5
+            ],
+            "kills": 965,
+            "deaths": 1373,
+            "neutral_gun_deaths": 283,
+            "damage_dealt": 165885,
+            "live_ticks": 3362592,
+            "contact_ticks": 977762,
+            "wins": 17
+          },
+          "Juggernaut": {
+            "entries": 96,
+            "wins_by_slot": [
+              15,
+              17,
+              13,
+              17
+            ],
+            "kills": 813,
+            "deaths": 411,
+            "neutral_gun_deaths": 145,
+            "damage_dealt": 118615,
+            "live_ticks": 1700503,
+            "contact_ticks": 334684,
+            "wins": 62
+          }
+        }
+      },
+      "lead-distance-priority": {
+        "all": {
+          "rounds": 96,
+          "quiet_pct": 0.0,
+          "contact_pct": 25.387,
+          "first_sight_median_s": 19.7,
+          "never_saw_rival": 0,
+          "no_contact_by_60s": 78,
+          "longest_stalled_s": 23,
+          "longest_standoff_s": 8.5,
+          "time_limits": 35,
+          "draws": 12,
+          "scoreless": 0,
+          "median_high_score": 10.0,
+          "wins_by_slot": [
+            24,
+            21,
+            15,
+            24
+          ],
+          "kills_by_slot": [
+            559,
+            527,
+            505,
+            535
+          ],
+          "deaths": 2773,
+          "neutral_deaths": 637,
+          "captures": 129,
+          "defenses": 86,
+          "contests": 29,
+          "tools": {
+            "shots": 15065,
+            "mines": 424,
+            "smokeScreen": 2607,
+            "radarPing": 2338,
+            "artilleryStrike": 553,
+            "health": 1459,
+            "shield": 786,
+            "speed": 1554,
+            "ammo": 187,
+            "attackBoost": 457,
+            "nuke": 38
+          }
+        },
+        "by_class": {
+          "Scout": {
+            "entries": 96,
+            "wins_by_slot": [
+              1,
+              1,
+              0,
+              1
+            ],
+            "kills": 358,
+            "deaths": 1003,
+            "neutral_gun_deaths": 202,
+            "damage_dealt": 81206,
+            "live_ticks": 1644502,
+            "contact_ticks": 392231,
+            "wins": 3
+          },
+          "Vanguard": {
+            "entries": 192,
+            "wins_by_slot": [
+              5,
+              5,
+              3,
+              6
+            ],
+            "kills": 966,
+            "deaths": 1358,
+            "neutral_gun_deaths": 292,
+            "damage_dealt": 161785,
+            "live_ticks": 3337071,
+            "contact_ticks": 962027,
+            "wins": 19
+          },
+          "Juggernaut": {
+            "entries": 96,
+            "wins_by_slot": [
+              18,
+              15,
+              12,
+              17
+            ],
+            "kills": 802,
+            "deaths": 412,
+            "neutral_gun_deaths": 143,
+            "damage_dealt": 119768,
+            "live_ticks": 1687151,
+            "contact_ticks": 338759,
+            "wins": 62
+          }
+        }
+      }
+    }
+  },
+  "combined_controls": {
+    "7": {
+      "trials": 3,
+      "issued": 444,
+      "paired": 439,
+      "extra_replies": 0,
+      "missed_turns": 1,
+      "hull_ms": {
+        "count": 71,
+        "p50": 15.999,
+        "p95": 19.667,
+        "p99": 27.826,
+        "max": 199.902
+      },
+      "turret_ms": {
+        "count": 69,
+        "p50": 16.266,
+        "p95": 17.969,
+        "p99": 21.621,
+        "max": 22.574
+      },
+      "reply_ms": {
+        "count": 439,
+        "p50": 33.466,
+        "p95": 50.923,
+        "p99": 67.663,
+        "max": 541.221
+      },
+      "feedback_ms": {
+        "count": 444,
+        "p50": 16.511,
+        "p95": 19.208,
+        "p99": 22.954,
+        "max": 67.12
+      },
+      "outcomes": {
+        "accepted": 42,
+        "reloading": 241,
+        "blocked": 83,
+        "cooling": 73
+      }
+    },
+    "8": {
+      "trials": 3,
+      "issued": 444,
+      "paired": 444,
+      "extra_replies": 0,
+      "missed_turns": 0,
+      "hull_ms": {
+        "count": 72,
+        "p50": 16.086,
+        "p95": 18.367,
+        "p99": 20.306,
+        "max": 22.332
+      },
+      "turret_ms": {
+        "count": 69,
+        "p50": 16.15,
+        "p95": 17.616,
+        "p99": 19.228,
+        "max": 22.084
+      },
+      "reply_ms": {
+        "count": 444,
+        "p50": 33.327,
+        "p95": 50.85,
+        "p99": 63.558,
+        "max": 259.286
+      },
+      "feedback_ms": {
+        "count": 444,
+        "p50": 16.517,
+        "p95": 19.677,
+        "p99": 23.056,
+        "max": 258.699
+      },
+      "outcomes": {
+        "accepted": 42,
+        "reloading": 243,
+        "blocked": 84,
+        "cooling": 75
+      }
+    }
+  },
+  "development_cache_comparison": [
+    {
+      "policy": "bridge",
+      "count": 40,
+      "build_sha": "2fa4c86f2fbfeab11fb6bd4dfc2dc3b0c6ad243a46bb6984e30acf31101a1fe0",
+      "load_to_draw_ms": {
+        "p50": 73.456,
+        "p95": 98.995,
+        "p99": 101.616
+      },
+      "godot_footprint_MiB": 1416.0641,
+      "nodes": {
+        "first": 711.0,
+        "last": 747.0,
+        "min": 383.0,
+        "max": 1035.0
+      }
+    },
+    {
+      "policy": "routes",
+      "count": 40,
+      "build_sha": "2fa4c86f2fbfeab11fb6bd4dfc2dc3b0c6ad243a46bb6984e30acf31101a1fe0",
+      "load_to_draw_ms": {
+        "p50": 40.489,
+        "p95": 58.997,
+        "p99": 63.338
+      },
+      "godot_footprint_MiB": 1511.9469,
+      "nodes": {
+        "first": 711.0,
+        "last": 1041.0,
+        "min": 711.0,
+        "max": 1178.0
+      }
+    }
+  ],
+  "development_warning_comparison": {
+    "warm4": {
+      "duration_s": 61.0,
+      "switches": 8,
+      "max_interval_at_53_to_54s_ms": 654.099,
+      "longest_interval_ms": 654.099
+    },
+    "warning4": {
+      "duration_s": 61.0,
+      "switches": 8,
+      "max_interval_at_53_to_54s_ms": 17.844,
+      "longest_interval_ms": 72.813
+    }
+  },
+  "driver_regressions": {
+    "virtual_time": true,
+    "strategy": {
+      "map": "Canyon Pass",
+      "ticks": 54000,
+      "winner_slot": 2,
+      "kills": [
+        4,
+        32,
+        19,
+        18
+      ],
+      "terminal_decisions": 1
+    },
+    "four_tanks": {
+      "warmup_ticks": 900,
+      "ticks": 18000,
+      "check_every_ticks": 1800,
+      "required_shooters": 4,
+      "required_travel_above_tiles": 2
+    }
+  },
+  "rendered_checks_pending": [
+    "three four-tank pairs",
+    "repeated foreground display timing",
+    "fullscreen effects comparison",
+    "rendered strategic round",
+    "energy and additional hardware"
+  ]
+}

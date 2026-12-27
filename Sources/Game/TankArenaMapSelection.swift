@@ -38,6 +38,7 @@ enum TankArenaMapSelection: String, CaseIterable, Codable, Sendable {
         value.rules.timeLimitSeconds = battleLength.timeLimitSeconds
         if isTraining {
             value.rules.killTarget = 100_000; value.rules.timeLimitSeconds = 86_400
+            value.rules.spawnInvulnerabilitySeconds = 0
             value.pillbox.count = 1; value.pillbox.maxHealth = 35
             value.bots.fillOpenSlots = false
         } else {

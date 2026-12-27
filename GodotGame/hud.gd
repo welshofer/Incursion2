@@ -8,6 +8,7 @@ var training_guide: Label
 var restart_button: Button
 var training_active=false
 var training_lane_active=false
+var training_step=""
 var direction_cues: Control
 var health: ProgressBar
 var ready_bar: ProgressBar
@@ -331,12 +332,23 @@ func _input(event):
 	binding_status.text="Control saved." if save_settings()==OK else "Control active for this match. Retry saving below."
 
 func update_training(progress,tank_class: String="medium"):
+	training_step=""
 	training_active=progress is Dictionary
-	training_lane_active=training_active and not "blind" in progress.get("completed",[])
+	training_lane_active=false
 	restart_button.visible=training_active
 	if not training_active:training_guide.text="";return
 	var done=progress.get("completed",[])
-	var lessons={"drive":"Drive away from the start using your drive keys.","aim":"Move the mouse to turn the turret.","reload":"Fire once and watch the lower bar refill.","mine":"Drop a mine with "+bindings.title("mine")+".","capture":"Destroy the nearby pillbox to capture it.","blind":"Return to the gold firing-lane marker and fire along its arrow into fog."}
+	var lessons={
+		"drive":"Drive away from the start using your drive keys.",
+		"aim":"Move the mouse to turn the turret.",
+		"blocked":"Aim past the rocks west of the gold marker. Fire when the red diamond marks cover.",
+		"reload":"Fire once and watch the lower bar refill.",
+		"front":"From the gold marker, hit the marked Vanguard head-on. The nose has the thickest armor.",
+		"rear":"Fire at the other Vanguard from behind. Compare the damage to the front hit.",
+		"mine":"Drop a mine with "+bindings.title("mine")+".",
+		"capture":"Destroy the nearby pillbox to capture it.",
+		"blind":"Return to the gold firing-lane marker and fire along its arrow into fog."
+	}
 	var ability_key=bindings.title("ability")
 	match tank_class:
 		"light":lessons["smoke"]="Press %s to release smoke around your tank. Watch the cloud obscure sight, then fade."%ability_key
@@ -349,7 +361,12 @@ func update_training(progress,tank_class: String="medium"):
 	lessons["abilityCooldown"]="Watch your ability countdown reach READY before using it again."
 	var lines=PackedStringArray()
 	for key in lessons:
-		if not key in done:lines.append(lessons[key]);break
+		if not key in done:
+			training_step=key
+			training_lane_active=key in ["blocked","front","rear","blind","radar"]
+			direction_cues.show_direction=key=="blind"
+			lines.append(lessons[key])
+			break
 	if lines.is_empty():lines.append("TRAINING COMPLETE · Explore, practice, or restart from this menu.")
 	var completed_count=0
 	for key in lessons:

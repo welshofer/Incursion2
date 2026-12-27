@@ -25,6 +25,13 @@ def summarize_frames(frames):
                         else percentiles(values))
     summary["render_pauses_over_50ms"] = [
         {k: v for k, v in s.items() if k != "events"} for s in samples if s["render_interval_ms"] > 50]
+    # Decode adjacent samples after the run. No trace buffers or sampling
+    # pauses in the process we're measuring. Raw samples retain every hitch.
+    if "seconds" in samples[0]:
+        summary["pause_context"] = pause_context(samples)
+    for key in ("draw_to_process_ms", "poll_ms", "update_ms", "submit_ms"):
+        if key in samples[0]:
+            summary[key] = percentiles(s[key] for s in samples)
     events = [e for s in samples for e in s.get("events", [])]
     bridge = [e for e in events if e["event"] == "bridge"]
     if bridge and "seconds" in bridge[0]:
@@ -46,6 +53,30 @@ def summarize_frames(frames):
     if frames["config"].get("resource_probe"):
         summary["resources"] = summarize_resources(events)
     return summary
+
+
+def pause_context(samples, limit=12):
+    """Keep the longest intervals and the bridge activity on either side."""
+    indices = [i for i, sample in enumerate(samples) if sample["render_interval_ms"] > 50]
+    indices.sort(key=lambda i: samples[i]["render_interval_ms"], reverse=True)
+    result = []
+    for i in indices[:limit]:
+        point = samples[i]
+        low = high = i
+        onset = point["seconds"] - point["render_interval_ms"] / 1000
+        while low and onset - samples[low - 1]["seconds"] <= 0.5:
+            low -= 1
+        while high + 1 < len(samples) and samples[high + 1]["seconds"] - point["seconds"] <= 0.25:
+            high += 1
+        events = [e for s in samples[low:high + 1] for e in s.get("events", [])]
+        bridge = [e for e in events if e["event"] == "bridge"]
+        result.append({"seconds": point["seconds"], "frame_index": i, "frame_ms": point["render_interval_ms"],
+                       "window_indices": [low, high],
+                       "activity": [e for e in events if e["event"] in {"switch", "loaded", "pipelines"}],
+                       "reads": [{"offset_ms": (e["seconds"] - point["seconds"]) * 1000,
+                                  "send_gap_ms": e.get("send_gap_ms"), "decode_ms": e["decode_ms"],
+                                  "simulation_ms": e["simulation_ms"]} for e in bridge if "seconds" in e]})
+    return result
 
 
 def summarize_resources(events):
@@ -141,7 +172,13 @@ def summarize_switches(events, cycles):
                 for region in ("canyon" if i % 2 == 0 else "crossing", "river")]
     if [e["map"] for e in loaded] != expected:
         raise ValueError("Missing or out-of-order map deployment")
-    return {"count": len(loaded), "returns": int(cycles),
+    costs = {}
+    for region in set(expected):
+        visits = [e for e in loaded if e["map"] == region]
+        costs[region] = {key: percentiles(e[key] for e in visits)
+                         for key in ("ms", "asset_ms", "instantiate_ms", "material_ms", "geometry_ms",
+                                     "total_ms", "setup_to_draw_ms") if all(key in e for e in visits)}
+    return {"count": len(loaded), "returns": int(cycles), "by_map": costs,
             "load_to_draw_ms": percentiles(e["ms"] for e in loaded), "visits": loaded}
 
 

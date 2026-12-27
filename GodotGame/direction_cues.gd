@@ -6,6 +6,7 @@ var compass=true
 var north=Vector2.UP
 var east=Vector2.RIGHT
 var lane=PackedVector2Array()
+var show_direction=false
 
 func update_camera(camera: Camera3D, focus: Vector3, scale_factor: Vector2, training: bool):
 	var origin=camera.unproject_position(focus)
@@ -33,6 +34,13 @@ func _draw():
 		arrow(center,center+axis[0]*30,axis[2])
 		draw_string(font,center+axis[0]*45+Vector2(-4,5),axis[1],HORIZONTAL_ALIGNMENT_LEFT,-1,14,axis[2])
 	if lane.size()==2:
-		arrow(lane[0],lane[1],Color(1,0.83,0.35,0.9))
-		draw_circle(lane[0],6,Color(1,0.83,0.35,0.8),false,2,true)
-		draw_string(font,lane[0]+Vector2(-25,24),"FIRE THIS WAY",HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color(1,0.9,0.6))
+		var marker=lane[0].clamp(Vector2(62,112),size-Vector2(62,116))
+		var ink=Color("ffcf68")
+		if marker.distance_to(lane[0])>1:
+			arrow(marker,marker+marker.direction_to(lane[0])*24,ink)
+			draw_string(font,marker+Vector2(-26,22),"RETURN",HORIZONTAL_ALIGNMENT_LEFT,-1,13,ink)
+		elif show_direction:
+			arrow(marker,lane[1],ink)
+			draw_string(font,marker+Vector2(-46,25),"FIRE THIS WAY",HORIZONTAL_ALIGNMENT_LEFT,-1,13,ink)
+		draw_circle(marker,8,Color("101d24"),false,4,true)
+		draw_circle(marker,8,ink,false,2,true)

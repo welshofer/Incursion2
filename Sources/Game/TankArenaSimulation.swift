@@ -59,6 +59,7 @@ final class TankArenaSimulation {
         var toY: Double
         var hullRadius: Double
         var terrainRevision: UInt64
+        var observer: Int?
     }
     private var pathCache: [PathCacheKey: TankArenaPath] = [:]
     private var terrainRevision: UInt64 = 0
@@ -93,6 +94,9 @@ final class TankArenaSimulation {
 
     private var projectiles: [TankArenaProjectileState] = []
     private var impacts: [TankArenaImpactState] = []
+    private var impactAudience: [Int: Set<Int>] = [:]
+    private var cueSequences: [Int: Int] = [:]
+    private var combatCues: [Int: [TankArenaCombatCue]] = [:]
     private var pickups: [TankArenaPickupState] = []
     private var mines: [TankArenaMineState] = []
     private var defensesByPlayer: [Int: Int] = [:]
@@ -101,13 +105,18 @@ final class TankArenaSimulation {
         didSet {
             terrainRevision &+= 1
             pathCache.removeAll(keepingCapacity: true)
-            for playerIndex in Array(botMemories.keys) {
-                botMemories[playerIndex]?.currentPath = nil
-            }
         }
     }
     private var destructibleWallHealthByTileIndex: [Int: Int] = [:]
     private var terrainChangesByTileIndexThisTick: [Int: TankArenaTileType] = [:]
+    // Everyone starts with the authored map. A destroyed barricade (e.g. a
+    // mine blast in fog) only becomes new information when the tile is seen.
+    private var knownTerrain: [Int: [TankArenaTileType]] = [:]
+    private var unseenChanges: [Int: Set<Int>] = [:]
+    // A dynamic packet can overtake the reliable reveal. Repeat visible
+    // changes through the next full-state interval without exposing the tile
+    // to players who have yet to see it.
+    private var revealedChanges: [Int: [(tick: Int, change: TankArenaTileChange)]] = [:]
 
     private var botMemories: [Int: TankArenaBotMemory] = [:]
     private var lastKnownEnemyPositions: [Int: [Int: (position: TankArenaVector2, bodyAngle: Double, tick: Int)]] = [:]
@@ -121,6 +130,7 @@ final class TankArenaSimulation {
     private var artilleryStrikes: [TankArenaArtilleryStrikeState] = []
 
     private var randomState: UInt64
+    private let middlePatrol: Int
     private let maxInputQueueAheadTicks = 90
     private let inputQueueCleanupThreshold = 2
     private let maxInputReplayTicks = 1
@@ -158,7 +168,8 @@ final class TankArenaSimulation {
         classSelections: [Int: TankClass]? = nil,
         usesCanalArena: Bool = false,
         battlefield: TankArenaMapGenerator.GeneratedMap? = nil,
-        trainingMode: Bool = false
+        trainingMode: Bool = false,
+        centerApproachBot: Int? = nil
     ) throws {
         try config.validate()
         guard (1 ... 4).contains(humanPlayerCount) else {
@@ -189,6 +200,11 @@ final class TankArenaSimulation {
         }
         arenaSize = TankArenaVector2(x: Double(arenaWidthTiles), y: Double(arenaHeightTiles))
         randomState = randomSeed
+        // Vary who takes the central crossing without advancing the loot
+        // or aiming generator. No enemy location is involved in routing.
+        let humans = self.humanPlayerIndicesSet
+        let botSeats = (1...config.rules.maxPlayers).filter { !humans.contains($0) }
+        middlePatrol = centerApproachBot ?? (botSeats.isEmpty ? 2 : botSeats[Int(randomSeed % UInt64(botSeats.count))])
 
         initializeTerrain()
         initializePlayersAndTanks(classSelections: classSelections)
@@ -202,8 +218,12 @@ final class TankArenaSimulation {
         return tank.deaths
     }
 
-    func resolvedRemoteAction(excluding local: Int) -> Bool {
-        actionInboxes.contains { $0.key != local && $0.value.lastDecisionTick == tickValue }
+    func resolvedAction(for player: Int) -> Bool {
+        actionInboxes[player]?.lastDecisionTick == tickValue
+    }
+
+    func revealedTerrain(for player: Int) -> Bool {
+        revealedChanges[player]?.last?.tick == tickValue
     }
 
     func submit(_ action: TankArenaAction, for playerIndex: Int) {
@@ -240,6 +260,7 @@ final class TankArenaSimulation {
         var view = commonSnapshot()
         view.stateChecksum = computeStateChecksum()
         view.randomState = randomState
+        view.combatCues = recentCues(for: playerIndex)
         view.mines = view.mines.filter { $0.ownerPlayerIndex == playerIndex }
         view.lastKnownEnemyPositions = buildGhostPositions(forPlayerIndex: playerIndex)
         return view
@@ -294,6 +315,23 @@ final class TankArenaSimulation {
         return common
     }
 
+    // A tank is seen at its hull center. Static objects and warnings
+    // are seen by tile. Use the same sorted cells for bots and players.
+    private func seesTile(_ point: TankArenaVector2, in visible: [Int]) -> Bool {
+        guard let cell = tileCoordinate(for: point) else { return false }
+        let index = tileIndex(col: cell.col, row: cell.row)
+        var lower = 0
+        var upper = visible.count
+        while lower < upper {
+            let middle = lower + (upper - lower) / 2
+            let candidate = visible[middle]
+            if candidate == index { return true }
+            if candidate < index { lower = middle + 1 }
+            else { upper = middle }
+        }
+        return false
+    }
+
     /// Only this view is sent to players. The full snapshot remains available for simulation diagnostics.
     func playerSnapshot(forPlayerIndex playerIndex: Int) -> TankArenaSnapshot {
         var view = commonSnapshot()
@@ -302,25 +340,16 @@ final class TankArenaSimulation {
         // refreshVisibleTileCache supplies unique, ascending IDs. Search the
         // same array we send instead of hashing and sorting it for each view.
         let visible = view.visibleTileIndicesByPlayer[playerIndex] ?? []
-        func sees(_ point: TankArenaVector2) -> Bool {
-            guard let cell = tileCoordinate(for: point) else { return false }
-            let index = tileIndex(col: cell.col, row: cell.row)
-            var lower = 0
-            var upper = visible.count
-            while lower < upper {
-                let middle = lower + (upper - lower) / 2
-                let candidate = visible[middle]
-                if candidate == index { return true }
-                if candidate < index { lower = middle + 1 }
-                else { upper = middle }
-            }
-            return false
-        }
+        func sees(_ point: TankArenaVector2) -> Bool { seesTile(point, in: visible) }
         let enemies = Set(tanksByPlayerIndex[playerIndex].map { visibleEnemyIndices(for: $0) } ?? [])
         view.visibleTileIndicesByPlayer = [playerIndex: visible]
+        view.terrain = knownTerrain[playerIndex] ?? []
         view.tanks = view.tanks.filter { $0.playerIndex == playerIndex || enemies.contains($0.playerIndex) }
         view.projectiles = view.projectiles.filter { sees($0.position) }
-        view.impacts = view.impacts.filter { sees($0.position) }
+        view.impacts = view.impacts.filter {
+            // Legacy unclassified sparks have no private hit information.
+            sees($0.position) && (impactAudience[$0.id]?.contains(playerIndex) ?? ($0.type == .bullet && $0.material == nil))
+        }
         view.pickups = view.pickups.filter { sees($0.position) }.map { pickup in
             var local = pickup
             if local.collection?.playerIndex != playerIndex { local.collection = nil }
@@ -337,12 +366,17 @@ final class TankArenaSimulation {
         view.artilleryStrikes = view.artilleryStrikes.filter { sees($0.targetPosition) || $0.ownerPlayerIndex == playerIndex }
         view.damageEvents = view.damageEvents.filter { $0.targetPlayerIndex == playerIndex }.map {
             var event = $0
-            if !sees(event.sourcePosition) { event.sourcePosition = event.targetPosition }
+            if event.impactType == .mineDetonation || !sees(event.sourcePosition) ||
+                (event.sourcePlayerIndex != playerIndex && !enemies.contains(event.sourcePlayerIndex)) {
+                event.sourcePosition = event.targetPosition
+                event.sourcePlayerIndex = 0
+            }
             return event
         }
         view.reloadProgressByPlayerIndex = view.reloadProgressByPlayerIndex.filter { $0.key == playerIndex }
         view.audibleEngines = engineSounds(forPlayerIndex: playerIndex)
         view.actionReceipts = actionInboxes[playerIndex]?.recent(at: tickValue)
+        view.combatCues = recentCues(for: playerIndex)
         // Clients do not need the authoritative RNG or checksum to render a restricted view.
         view.randomState = 0
         view.stateChecksum = 0
@@ -360,8 +394,8 @@ final class TankArenaSimulation {
             smokeClouds: view.smokeClouds, radarPings: view.radarPings, artilleryStrikes: view.artilleryStrikes,
             pillboxes: view.pillboxes, reloadProgressByPlayerIndex: view.reloadProgressByPlayerIndex,
             visibleTileIndices: view.visibleTileIndicesByPlayer[playerIndex] ?? [],
-            terrainChanges: terrainChangesThisTick(), scores: view.scores,
-            audibleEngines: view.audibleEngines, actionReceipts: view.actionReceipts
+            terrainChanges: revealedChanges[playerIndex]?.map(\.change) ?? [], scores: view.scores,
+            audibleEngines: view.audibleEngines, actionReceipts: view.actionReceipts, combatCues: view.combatCues
         )
     }
 
@@ -498,6 +532,10 @@ final class TankArenaSimulation {
         let smoke = smokeClouds.map { VisibilityCircle(position: $0.position, radius: $0.radiusTiles) }
         var changed = false
         for playerIndex in 1 ... config.rules.maxPlayers {
+            if let first = revealedChanges[playerIndex]?.first, tickValue - first.tick >= 30 {
+                revealedChanges[playerIndex]?.removeAll { tickValue - $0.tick >= 30 }
+            }
+            if knownTerrain[playerIndex] == nil { knownTerrain[playerIndex] = terrain }
             let tank = tanksByPlayerIndex[playerIndex]
             let inputs = VisibilityInputs(
                 position: tank?.isAlive == true ? tank?.position : nil,
@@ -512,19 +550,25 @@ final class TankArenaSimulation {
             changed = changed || visibilityInputsByPlayer[playerIndex] != inputs
             visibilityInputsByPlayer[playerIndex] = inputs
             if let tank, tank.isAlive {
-                visibleTileIndicesByPlayerCache[playerIndex] = visibleTileIndices(for: tank).sorted()
+                let visible = visibleTileIndices(for: tank)
+                visibleTileIndicesByPlayerCache[playerIndex] = visible.sorted()
+                if let pending = unseenChanges[playerIndex], !pending.isEmpty {
+                    for tile in pending.intersection(visible).sorted() {
+                        knownTerrain[playerIndex]?[tile] = terrain[tile]
+                        let change = TankArenaTileChange(tileIndex: tile, tileType: terrain[tile])
+                        revealedChanges[playerIndex, default: []].append((tickValue, change))
+                        unseenChanges[playerIndex]?.remove(tile)
+                        pathCache.removeAll(keepingCapacity: true)
+                        botMemories[playerIndex]?.currentPath = nil
+                        botMemories[playerIndex]?.rejectedPoint = nil
+                    }
+                }
                 visibilityRecomputationCount += 1
             } else {
                 visibleTileIndicesByPlayerCache[playerIndex] = []
             }
         }
         if changed { visibilityRevision &+= 1 }
-    }
-
-    private func terrainChangesThisTick() -> [TankArenaTileChange] {
-        terrainChangesByTileIndexThisTick
-            .map { TankArenaTileChange(tileIndex: $0.key, tileType: $0.value) }
-            .sorted { $0.tileIndex < $1.tileIndex }
     }
 
     // MARK: - Initialization
@@ -678,7 +722,8 @@ final class TankArenaSimulation {
                 let delta = tank.position - pillbox.position
                 let distSq = delta.lengthSquared
                 guard distSq <= rangeSquared, distSq < nearestDistSq else { continue }
-                guard hasLineOfSight(from: pillbox.position, to: tank.position, allowTargetWall: false) else { continue }
+                guard hasLineOfSight(from: pillbox.position, to: tank.position, allowTargetWall: false),
+                      !obscuredBySmoke(from: pillbox.position, to: tank.position) else { continue }
 
                 nearestDistSq = distSq
                 nearestTarget = tank
@@ -750,26 +795,33 @@ final class TankArenaSimulation {
 
             // If it's this bot's turn to update fully, or if it doesn't have an input yet
             if playerIndex == activeBotIndex || inputsByPlayerIndex[playerIndex] == nil {
+                let tiles = visibleTileIndicesByPlayerCache[playerIndex] ?? []
+                func sees(_ point: TankArenaVector2) -> Bool { seesTile(point, in: tiles) }
+                let repairVisible = memory.repair.map { sees($0.position) }
                 let input = TankArenaBotAI.computeBotInput(
                     botTank: botTank,
                     memory: &memory,
-                    allTanks: tanksByPlayerIndex.filter { $0.key == playerIndex || canObserve(from: botTank.position, to: $0.value.position, playerIndex: playerIndex) },
-                    pickups: pickups.filter { canObserve(from: botTank.position, to: $0.position, playerIndex: playerIndex) },
-                    observedObjectives: pillboxes.filter { canObserve(from: botTank.position, to: $0.position, playerIndex: playerIndex) },
-                    terrain: terrain,
+                    allTanks: tanksByPlayerIndex,
+                    pickups: pickups.filter { sees($0.position) },
+                    observedObjectives: pillboxes.filter { sees($0.position) },
+                    warnings: artilleryStrikes.filter { $0.ownerPlayerIndex != playerIndex && sees($0.targetPosition) },
+                    repairTileVisible: repairVisible,
+                    middlePatrol: middlePatrol,
+                    terrain: knownTerrain[playerIndex] ?? terrain,
                     arenaWidth: arenaWidth,
                     arenaHeight: arenaHeight,
                     tick: tickValue,
-                    visionRange: visionRangeTiles,
+                    visionRange: .infinity, // canObserve enforces ordinary sight and owner-only radar
                     config: config,
                     hasLineOfSight: { [self] from, to in
                         self.canObserve(from: from, to: to, playerIndex: playerIndex)
                     },
                     findPath: { [self] from, to in
-                        self.cachedFindPath(from: from, to: to, tankClass: botTank.tankClass)
+                        self.cachedFindPath(from: from, to: to, tankClass: botTank.tankClass, observer: playerIndex)
                     },
                     rng: &randomState
                 )
+                if input.move == .zero && memory.escape == nil { memory.drivingAnchor = nil }
                 botMemories[playerIndex] = memory
                 inputsByPlayerIndex[playerIndex] = input
             } else {
@@ -778,7 +830,7 @@ final class TankArenaSimulation {
                 let visibleEnemies = TankArenaBotAI.findVisibleEnemies(
                     botTank: botTank,
                     allTanks: tanksByPlayerIndex,
-                    visionRange: visionRangeTiles,
+                    visionRange: .infinity, // canObserve enforces ordinary sight and owner-only radar
                     hasLineOfSight: { [self] from, to in
                         self.canObserve(from: from, to: to, playerIndex: playerIndex)
                     }
@@ -797,17 +849,18 @@ final class TankArenaSimulation {
         }
     }
 
-    func cachedFindPath(from: TankArenaVector2, to: TankArenaVector2, tankClass: TankClass) -> TankArenaPath? {
+    func cachedFindPath(from: TankArenaVector2, to: TankArenaVector2, tankClass: TankClass,
+                        observer: Int? = nil) -> TankArenaPath? {
         let radius = max(tankCollisionRadiusTiles, TankArenaCollision.hullRadius(for: tankClass))
         let key = PathCacheKey(fromX: from.x, fromY: from.y, toX: to.x, toY: to.y,
-                               hullRadius: radius, terrainRevision: terrainRevision)
+                               hullRadius: radius, terrainRevision: terrainRevision, observer: observer)
         if let cached = pathCache[key], (tickValue - cached.computedAtTick) < 30 {
             return cached
         }
         if let path = TankArenaPathfinder.findPath(
             from: from, to: to,
-            terrain: terrain, width: arenaWidth, height: arenaHeight,
-            currentTick: tickValue, hullRadius: radius
+            terrain: observer.flatMap { knownTerrain[$0] } ?? terrain, width: arenaWidth, height: arenaHeight,
+            currentTick: tickValue, hullRadius: radius, expansionBudget: 3072
         ) {
             pathCache[key] = path
             return path
@@ -877,10 +930,12 @@ final class TankArenaSimulation {
             if !isHuman {
                 // Bots request a destination heading, then drive the same weighted hull as a human.
                 if input.move.lengthSquared > 0.001 {
-                    let headingError = normalizedAngle(angleFromDirection(input.move) - tank.bodyAngle)
+                    let gear = input.throttle < 0 ? -1.0 : 1.0
+                    let headingError = normalizedAngle(angleFromDirection(input.move * gear) - tank.bodyAngle)
                     let turnStep = tuning.turnRateDegreesPerSecond * (.pi / 180) * dt
                     input.hullTurn = min(1, max(-1, headingError / turnStep))
-                    input.throttle = abs(headingError) < 1.1 ? max(0.2, cos(headingError)) : 0
+                    let speedLimit = input.throttle == 0 ? 1 : abs(input.throttle)
+                    input.throttle = abs(headingError) < 1.1 ? gear * min(speedLimit, max(0.2, cos(headingError))) : 0
                 } else {
                     input.hullTurn = 0
                     input.throttle = 0
@@ -950,7 +1005,7 @@ final class TankArenaSimulation {
 
             if input.abilityActivated || taps?.ability != nil, tank.abilityCooldownTicksRemaining <= 0 {
                 // The heavy's preview key alone must never authorize a strike.
-                // Bots still use their existing forward target when appropriate.
+                // Bots submit the same bounded ground position as human players.
                 if taps?.ability == nil || tuning.abilityType != .artilleryStrike || taps?.ability?.target != nil {
                     activateAbility(for: &tank, tuning: tuning, groundTarget: taps?.ability?.target ?? input.abilityTarget)
                 }
@@ -1150,7 +1205,8 @@ final class TankArenaSimulation {
                     radiusTiles: mineWallExplosionRadiusTiles,
                     baseDamage: mineWallExplosionDamage
                 )
-                spawnImpact(at: updatedMine.position, type: .mineDetonation)
+                // Render the blast at the struck hull. The placement stays private.
+                spawnImpact(at: targetTank.position, type: .mineDetonation, struck: targetTank)
                 didDetonate = true
                 break
             }
@@ -1237,19 +1293,31 @@ final class TankArenaSimulation {
                 projectile.position = hit.position
                 projectile.distanceTravelled = travelled + (hit.position - start).length
                 let material: TankArenaImpactMaterial
+                let owner = projectile.ownerPlayerIndex
+                var struck: TankArenaTankState?
+                let observable = canSeeImpact(at: hit.position, player: owner)
                 switch hit.kind {
                 case .terrain:
                     material = .masonry
+                    if observable { cue(.blocked, for: owner) }
                     applyProjectileDamageToWalls(at: hit.position, projectileDamage: projectile.damage)
                 case .tank(let playerIndex):
-                    material = .armor
-                    if var target = tanksByPlayerIndex[playerIndex], target.invulnerabilityTicksRemaining <= 0 {
+                    guard var target = tanksByPlayerIndex[playerIndex] else { continue }
+                    struck = target
+                    let confirmed = observable && canSeeTank(target, player: owner)
+                    if target.invulnerabilityTicksRemaining > 0 {
+                        material = .shield
+                        cue(.shield, for: playerIndex)
+                        if confirmed { cue(.protected, for: owner) }
+                    } else {
+                        material = .armor
                         let baseDamage = TankArenaCombat.damageWithFalloff(
                             baseDamage: projectile.damage, distance: projectile.distanceTravelled ?? 0,
                             maxRange: maximumShellRangeTiles, physics: config.physics)
-                        let armor = TankArenaCombat.armorMultiplier(
-                            projectileAngle: atan2(projectile.velocity.y, projectile.velocity.x),
-                            targetBodyAngle: target.bodyAngle, physics: config.physics)
+                        let armor = TankArenaCombat.armorHit(contact: hit.position, center: target.position,
+                                                            bodyAngle: target.bodyAngle, physics: config.physics)
+                        cue(.hit, for: playerIndex, zone: armor.zone, bearing: armor.bearing)
+                        if confirmed { cue(.strike, for: owner, zone: armor.zone) }
                         applyProjectileDamage(ownerPlayerIndex: projectile.ownerPlayerIndex,
                             targetPlayerIndex: playerIndex, targetTank: &target,
                             damage: max(1, Int(round(Double(baseDamage) * armor.multiplier))),
@@ -1259,9 +1327,12 @@ final class TankArenaSimulation {
                     }
                 case .pillbox(let index):
                     material = .masonry
+                    if observable {
+                        cue(pillboxes[index].ownerPlayerIndex == owner ? .blocked : .structure, for: owner)
+                    }
                     applyPillboxDamage(projectile: projectile, index: index)
                 }
-                spawnImpact(at: hit.position, type: projectile.impactType, material: material)
+                spawnImpact(at: hit.position, type: projectile.impactType, material: material, struck: struck)
                 continue
             }
             projectile.position = end
@@ -1319,7 +1390,43 @@ final class TankArenaSimulation {
         }
     }
 
-    private func spawnImpact(at position: TankArenaVector2, type: TankArenaImpactType, material: TankArenaImpactMaterial? = nil) {
+    private func cue(_ kind: TankArenaCombatCue.Kind, for player: Int,
+                     zone: TankArenaHitZone? = nil, bearing: Double? = nil) {
+        guard let tank = tanksByPlayerIndex[player], tank.isAlive else { return }
+        cueSequences[player, default: 0] += 1
+        let event = TankArenaCombatCue(id: cueSequences[player]!, tick: tickValue, life: tank.cueLife,
+                                      kind: kind, zone: zone, bearing: bearing)
+        if (combatCues[player]?.count ?? 0) >= TankArenaCombatCue.capacity {
+            combatCues[player]?.removeFirst()
+        }
+        combatCues[player, default: []].append(event)
+    }
+
+    private func recentCues(for player: Int) -> [TankArenaCombatCue]? {
+        guard let events = combatCues[player], let last = events.last, let tank = tanksByPlayerIndex[player],
+              tickValue - last.tick < TankArenaCombatCue.duration, last.life == tank.cueLife else { return nil }
+        return events.filter { tickValue - $0.tick < TankArenaCombatCue.duration && $0.life == last.life }
+    }
+
+    private func canSeeTank(_ target: TankArenaTankState, player: Int) -> Bool {
+        guard let observer = tanksByPlayerIndex[player], observer.isAlive else { return false }
+        return player == target.playerIndex || canObserve(from: observer.position, to: target.position, playerIndex: player)
+    }
+
+    private func canSeeImpact(at position: TankArenaVector2, player: Int) -> Bool {
+        guard let observer = tanksByPlayerIndex[player], observer.isAlive else { return false }
+        let tile = TankArenaVector2(x: floor(position.x) + 0.5, y: floor(position.y) + 0.5)
+        if radarPings.contains(where: { $0.ownerPlayerIndex == player && (tile - $0.position).length <= $0.radiusTiles }) {
+            return true
+        }
+        let distance = (tile - observer.position).lengthSquared
+        return distance <= visionRangeTiles * visionRangeTiles &&
+            (distance < 2.25 || !obscuredBySmoke(from: observer.position, to: tile)) &&
+            hasLineOfSight(from: observer.position, to: tile, allowTargetWall: true)
+    }
+
+    private func spawnImpact(at position: TankArenaVector2, type: TankArenaImpactType,
+                             material: TankArenaImpactMaterial? = nil, struck: TankArenaTankState? = nil) {
         let impact = TankArenaImpactState(
             id: nextImpactID,
             type: type,
@@ -1328,6 +1435,10 @@ final class TankArenaSimulation {
             material: material
         )
         nextImpactID += 1
+        // Seeing a tile later must never replay an earlier, concealed hit.
+        impactAudience[impact.id] = Set(players.keys.filter { player in
+            canSeeImpact(at: position, player: player) && (struck.map { canSeeTank($0, player: player) } ?? true)
+        })
         impacts.append(impact)
     }
 
@@ -1337,7 +1448,10 @@ final class TankArenaSimulation {
 
         for var impact in impacts {
             impact.lifeTicksRemaining -= 1
-            guard impact.lifeTicksRemaining > 0 else { continue }
+            guard impact.lifeTicksRemaining > 0 else {
+                impactAudience[impact.id] = nil
+                continue
+            }
             updated.append(impact)
         }
 
@@ -1353,6 +1467,9 @@ final class TankArenaSimulation {
         hitZone: TankArenaHitZone,
         impactType: TankArenaImpactType
     ) {
+        if impactType == .artillery || impactType == .mineDetonation || impactType == .nuke {
+            cue(.blast, for: targetPlayerIndex)
+        }
         targetTank.health = max(0, targetTank.health - damage)
 
         damageEventsThisTick.append(TankArenaDamageEvent(
@@ -1522,7 +1639,11 @@ final class TankArenaSimulation {
         }
         if radarReveals { return true }
         guard (target - source).lengthSquared <= visionRangeTiles * visionRangeTiles else { return false }
-        return hasLineOfSight(from: source, to: target) && !smokeClouds.contains {
+        return hasLineOfSight(from: source, to: target) && !obscuredBySmoke(from: source, to: target)
+    }
+
+    private func obscuredBySmoke(from source: TankArenaVector2, to target: TankArenaVector2) -> Bool {
+        smokeClouds.contains {
             linePassesThroughCircle(from: source, to: target, center: $0.position, radius: $0.radiusTiles)
         }
     }
@@ -1753,6 +1874,7 @@ final class TankArenaSimulation {
 
     private func recordTerrainChange(tileIndex: Int, tileType: TankArenaTileType) {
         terrainChangesByTileIndexThisTick[tileIndex] = tileType
+        for player in players.keys { unseenChanges[player, default: []].insert(tileIndex) }
     }
 
     private func applyProjectileDamageToWalls(at position: TankArenaVector2, projectileDamage: Int) {
@@ -1998,6 +2120,11 @@ final class TankArenaSimulation {
         self.tickValue = snapshot.tick
         self.winnerPlayerIndex = snapshot.winnerPlayerIndex
         self.terrain = snapshot.terrain
+        knownTerrain.removeAll(keepingCapacity: true)
+        revealedChanges.removeAll(keepingCapacity: true)
+        unseenChanges.removeAll(keepingCapacity: true)
+        terrainChangesByTileIndexThisTick.removeAll(keepingCapacity: true)
+        for player in botMemories.keys { botMemories[player]?.currentPath = nil }
         self.players = snapshot.players
         inputsByPlayerIndex.removeAll()
         inputQueueByPlayerIndex.removeAll()
@@ -2010,6 +2137,8 @@ final class TankArenaSimulation {
 
         self.projectiles = snapshot.projectiles
         self.impacts = snapshot.impacts
+        impactAudience.removeAll(keepingCapacity: true)
+        combatCues.removeAll(keepingCapacity: true)
         self.pickups = snapshot.pickups
         self.mines = snapshot.mines
         

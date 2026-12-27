@@ -25,6 +25,13 @@ var sites: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://f
 var large: Fields
 var range_scene: Node3D
 var field_kit: PackedScene
+# Only local sessions with a field switcher reserve static scenery. No
+# vehicles, fog, pickups or team state belong to these reusable resources.
+var bridge_model: PackedScene
+var prepare_surface := false
+var standby := {}
+var geometry_key := 0
+var setup_ms := {}
 var stage := ""
 var cutaways: Array[ShaderMaterial] = []
 var _painted_cutaways: Dictionary[int, int] = {}
@@ -124,17 +131,34 @@ func make_vehicle(id: int, model: String) -> Dictionary:
 
 func next_field_asset(code: String) -> String:
     if stage==code: return ""
-    if code=="crossing": return "res://models/crossing.glb"
+    if code=="crossing": return "" if bridge_model else "res://models/crossing.glb"
+    if standby.has(code): return ""
     return "res://models/field-kit.glb" if not field_kit else ""
 
-func load_field(code: String, grid: Array, prepared: PackedScene = null) -> void:
+func load_field(code: String, grid: Array, prepared: PackedScene = null, reuse := "off") -> void:
+    var start := Time.get_ticks_usec()
+    setup_ms = {"preload_ms":0., "instantiate_ms":0., "material_ms":0., "geometry_ms":0., "reused":false}
+    if reuse=="off":
+        bridge_model = null
+        prepare_surface = false
+    elif not bridge_model:
+        # Resolve the large import during initial deployment, before driving.
+        bridge_model = prepared if code=="crossing" and prepared else load("res://models/crossing.glb")
+        prepare_surface = code!="crossing" and DisplayServer.get_name()!="headless"
+        setup_ms.preload_ms = (Time.get_ticks_usec()-start)*.001
+    if reuse!="routes":
+        for entry in standby.values(): entry.scene.queue_free()
+        standby.clear()
     if stage==code: return
-    stage = code
     fog.set_shader_parameter("high_ground",code!="crossing")
     if large:
         large.hide()
-        large.queue_free()
+        if reuse=="routes" and stage in ["river","canyon"]:
+            standby[stage] = {"scene":large, "key":geometry_key}
+        else:
+            large.queue_free()
         large = null
+    stage = code
     if range_scene:
         range_scene.hide()
         range_scene.queue_free()
@@ -142,24 +166,47 @@ func load_field(code: String, grid: Array, prepared: PackedScene = null) -> void
     cover = {}
     if code == "crossing":
         field_kit = null
-        var bridge: PackedScene = prepared if prepared else load("res://models/crossing.glb")
+        var bridge: PackedScene = bridge_model if bridge_model else prepared
+        if not bridge: bridge = load("res://models/crossing.glb")
+        var creation := Time.get_ticks_usec()
         range_scene = bridge.instantiate()
         add_child(range_scene)
+        var dressing := Time.get_ticks_usec()
+        setup_ms.instantiate_ms = (dressing-creation)*.001
         _dress(range_scene,0)
+        setup_ms.material_ms = (Time.get_ticks_usec()-dressing)*.001
         for item in range_scene.find_children("Cover_*","Node3D",true,false):
             cover[int(item.name.get_slice("_",1))] = item
     else:
-        # Keep the kit warm across large fields without pinning it on the bridge.
-        if not field_kit:
-            field_kit = prepared if prepared else load("res://models/field-kit.glb")
-        var kit: Node3D = field_kit.instantiate()
-        _dress(kit,0)
-        large = Fields.new()
-        add_child(large)
-        large.build(kit,sites[code],grid,code=="canyon")
+        geometry_key = hash(grid)
+        if standby.has(code):
+            var entry: Dictionary = standby[code]
+            standby.erase(code)
+            if entry.key==geometry_key:
+                large = entry.scene
+                large.show()
+                setup_ms.reused = true
+            else:
+                entry.scene.queue_free()
+        if not large:
+            if not field_kit:
+                field_kit = prepared if prepared else load("res://models/field-kit.glb")
+            var creation := Time.get_ticks_usec()
+            var kit: Node3D = field_kit.instantiate()
+            var dressing := Time.get_ticks_usec()
+            setup_ms.instantiate_ms = (dressing-creation)*.001
+            _dress(kit,0)
+            var building := Time.get_ticks_usec()
+            setup_ms.material_ms = (building-dressing)*.001
+            large = Fields.new()
+            add_child(large)
+            large.build(kit,sites[code],grid,code=="canyon")
+            kit.free()
+            setup_ms.geometry_ms = (Time.get_ticks_usec()-building)*.001
         cover = large.cover
-        kit.free()
+        update_terrain(grid)
     for id in vehicles: pose(id)
+    setup_ms.total_ms = (Time.get_ticks_usec()-start)*.001
 
 func on_soil(p: Vector3) -> bool:
     if not large: return absf(p.x)>=2.61
@@ -260,6 +307,16 @@ func follow(at: Vector2, dt: float, instant := false) -> void:
     camera.size = span
     var center := to_global(space(focus))
     camera.look_at_from_position(center + axis*40,center,Vector3.UP)
+    if prepare_surface:
+        # Compile the bridge's three additional surfaces on the opening
+        # draw, below the solid riverbed. Discard the instance that frame.
+        prepare_surface = false
+        var preview: Node3D = bridge_model.instantiate()
+        preview.position = to_local(center-axis*12.)
+        preview.scale = Vector3.ONE*.02
+        _dress(preview,0)
+        add_child(preview)
+        RenderingServer.frame_post_draw.connect(preview.queue_free,CONNECT_ONE_SHOT)
 
 
 func set_mask(data: PackedByteArray) -> void:

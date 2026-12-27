@@ -30,7 +30,8 @@ enum TankArenaCollision {
 
     /// Traverse every crossed grid cell so fast rounds and muzzle offsets cannot skip cover.
     static func firstShellObstacle(from start: TankArenaVector2, to end: TankArenaVector2,
-                                   width: Int, height: Int, terrain: [TankArenaTileType]) -> TankArenaVector2? {
+                                   width: Int, height: Int, terrain: [TankArenaTileType],
+                                   visible: Set<Int>? = nil) -> TankArenaVector2? {
         let delta = end - start
         var x = Int(floor(start.x)), y = Int(floor(start.y)), t = 0.0
         let sx = delta.x >= 0 ? 1 : -1, sy = delta.y >= 0 ? 1 : -1
@@ -39,7 +40,11 @@ enum TankArenaCollision {
         var nextX = delta.x == 0 ? Double.infinity : (Double(x + (sx > 0 ? 1 : 0)) - start.x) / delta.x
         var nextY = delta.y == 0 ? Double.infinity : (Double(y + (sy > 0 ? 1 : 0)) - start.y) / delta.y
         while t <= 1 {
-            if x < 0 || y < 0 || x >= width || y >= height || terrain[y * width + x].stopsShells {
+            if x < 0 || y < 0 || x >= width || y >= height {
+                return visible == nil ? start + delta * min(1, t + 0.0000001) : nil
+            }
+            let index = y * width + x
+            if terrain[index].stopsShells && (visible?.contains(index) ?? true) {
                 return start + delta * min(1, t + 0.0000001)
             }
             if nextX < nextY { t = nextX; nextX += tx; x += sx }

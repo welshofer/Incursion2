@@ -571,7 +571,13 @@ func check_optional_overlays(game):
 	key(game,KEY_F3)
 	hud.update_training({"completed":[]})
 	game._process(0.)
-	check(cue.visible and cue.lane.size()==2 and cue.north!=Vector2.ZERO,"Missing training arrow on lesson entry")
+	check(not cue.visible and not cue.show_direction,"Blind-fire prompt interrupted the first driving lesson")
+	hud.update_training({"completed":["drive","aim"]})
+	game._process(0.)
+	check(cue.visible and cue.lane.size()==2 and not cue.show_direction,"Cover lesson should show only the firing point")
+	hud.update_training({"completed":["drive","aim","blocked","reload","front","rear","mine","capture"]})
+	game._process(0.)
+	check(cue.visible and cue.show_direction and cue.lane.size()==2 and cue.north!=Vector2.ZERO,"Missing training arrow on blind fire")
 	for panel in ["map","menu"]:
 		game.map_open=panel=="map"
 		hud.menu.visible=panel=="menu"
@@ -953,36 +959,33 @@ func check_incoming(game, source):
 	second.id=392
 	second.targetPosition.x=38.
 	second.delayTicksRemaining=2
-	var warning
+	var ring
 	for pair in [[60,"2.0"],[16,"0.5"],[15,"0.5"],[1,"0.1"]]:
 		var packet=source.duplicate(true)
 		first.delayTicksRemaining=pair[0]
 		packet.snapshot.artilleryStrikes=[first.duplicate(true),second]
 		game.consume(packet)
-		var current=game.objects.strike391.tag
-		if not warning:warning=current
-		check(current==warning and current.text=="INCOMING "+pair[1]+"s","Incorrect incoming warning at "+str(pair[0]))
-		check(current.modulate==Color("ff8052" if pair[0]<=15 else "ffdc7d"),"Warning missed final half second")
-		check(game.objects.strike392.tag.text=="INCOMING 0.1s","Warnings shared a countdown")
-		check(current.global_position.is_equal_approx(Vector3(29.,.78,-34.)),"Strike anchor moved")
-	check(warning.fixed_size and warning.no_depth_test and warning.font==game.sights.strong,"Strike text shrinks with zoom")
-	check(warning.outline_render_priority>1 and warning.render_priority>warning.outline_render_priority and
-		warning.render_priority<game.field.fog.render_priority,"Strike warning lost its place between water and fog")
-	var viewport=SubViewport.new()
-	viewport.size=Vector2i(810,520)
-	root.add_child(viewport)
-	var sample=warning.duplicate()
-	viewport.add_child(sample)
-	var wide=sample.pixel_size
-	viewport.size=Vector2i(810,1080)
-	check(wide>0. and sample.pixel_size<wide,"Strike text grew beyond a tall window")
-	viewport.size=Vector2i(810,520)
-	check(is_equal_approx(sample.pixel_size,wide),"Strike text stayed small after resize")
-	viewport.free()
+		var current=game.objects.strike391.node
+		if not ring:ring=current
+		var tag=game.sights._warning(game.frame.artilleryStrikes[0])
+		check(current==ring and tag.get("text","")=="INCOMING "+pair[1]+"s","Incorrect incoming warning at "+str(pair[0]))
+		check(tag.get("ink")==Color("ff8052" if pair[0]<=15 else "ffdc7d"),"Warning missed final half second")
+		check(game.sights._warning(second).get("text","")=="INCOMING 0.1s","Warnings shared a countdown")
+		check(current.global_position.is_equal_approx(Vector3(29.,.08,-34.)),"Strike ring anchor moved")
+		var center=game.camera.unproject_position(Vector3(29.,.78,-34.))
+		check(tag.get("anchor",Vector2.INF).is_equal_approx(center),"Strike label lost its world position")
+		check(current.get_child_count()==0,"Strike created 3D text")
+	for veil in [1,255]:
+		game.mask[34*64+29]=veil
+		check(game.sights._warning(first).is_empty(),"Artillery label broke fog")
+		check(not game.sights._warning(second).is_empty(),"Visible countdown suppressed by a different strike")
+	game.mask[34*64+29]=0
+	first.delayTicksRemaining=0
+	check(game.sights._warning(first).is_empty(),"Expired artillery warning")
 	game.consume(source)
 	check(not game.objects.has("strike391") and not game.objects.has("strike392"),"Expired strike still tracked")
 	await process_frame
-	check(not is_instance_valid(warning),"Expired strike still present")
+	check(not is_instance_valid(ring),"Expired strike still present")
 
 func check_dust_visibility(game):
 	var fx=preload("res://ground_effects.gd").new(game.assets)
@@ -1163,6 +1166,8 @@ func run():
 	check_armor_paint(game.field)
 	check_snapshot_visibility(game,frames[1])
 	var kit=weakref(game.field.field_kit)
+	var river_geometry=weakref(game.field.large)
+	check(game.field.bridge_model!=null,"Local field picker did not prepare bridge resources")
 	key(game,KEY_2)
 	check(game.pending,"Canyon switch failed")
 	game.consume(frames[2])
@@ -1170,6 +1175,7 @@ func run():
 	check(game.field.fog_texture==fog and game.mask==Marshalls.base64_to_raw(frames[2].fog),"Canyon lost shared visibility")
 	check(kit.get_ref()!=null and game.field.field_kit==kit.get_ref(),"Canyon reloaded the River kit")
 	check(game.field.stage=="canyon" and game.field.large.canyon,"No canyon")
+	check(river_geometry.get_ref()!=null and not river_geometry.get_ref().visible,"Standby scene still visible")
 	check(river_chart.get_ref()==null,"Canyon held the valley aerial")
 	check_field_setup(game.field,frames[2].terrain)
 	check_aerial(sights.chart,"canyon")
@@ -1191,6 +1197,7 @@ func run():
 	check(sights.chart.structures==null and sights.chart.pending_structures==null,"Bridge retained aerial obstacles")
 	check(game.field.large==null and game.tanks.size()==2,"Previous field survived range switch")
 	check(kit.get_ref()==null and game.field.field_kit==null,"Bridge kept the large-field kit")
+	check(game.field.standby.size()<=2,"More than two standby fields")
 	var bridge=weakref(game.field.range_scene)
 	game.field.load_field("crossing",game.terrain)
 	check(game.field.range_scene==bridge.get_ref(),"Same-field deployment rebuilt the bridge")
@@ -1204,6 +1211,7 @@ func run():
 	check_field_setup(game.field,frames[4].terrain)
 	check_aerial(sights.chart,"river")
 	check(game.variant.is_empty() and not game.solo,"Missing multiplayer fixture")
+	check(game.field.bridge_model==null and game.field.standby.is_empty(),"Online match retained local field resources")
 	check(sights.chart.structures==null,"Return from the bridge drew the full map early")
 	check(game.tanks.size()==1 and game.tanks.has(1),"An opponent carried over into the new match")
 	key(game,KEY_B);key(game,KEY_2);key(game,KEY_T);key(game,KEY_R)

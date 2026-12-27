@@ -51,11 +51,25 @@ mine before making contact.
 The Scout reloads in **5 seconds**, the Vanguard in **7.5** and the Juggernaut
 in **10**. Their special abilities are smoke, radar and artillery respectively.
 
-In the build 7 source, watch the cannon, ability and mine panels when you
+Watch the cannon, ability and mine panels when you
 press a control. **SENT** means the game is waiting for the host. **FIRED**,
 **ACTIVE** and **PLACED** confirm what happened. **RELOAD** means the shot
 didn't fire. Tap again when the gun is ready, or hold fire to shoot on each
 reload. The barrel can still be turning when a shot leaves the tank.
+
+### Try a flank in Build 8
+
+Drive nose-first into a duel. Back away while the other tank reloads so
+your thickest armor still faces its gun. If you can get alongside, aim at
+the **back end of the hull**. A close Vanguard shot into the same flank
+can deal **25 HP near the nose, 32 in the middle and 39 near the engine**.
+A centered shot from directly behind deals 40. Turning your turret leaves
+the armor facing the same way.
+
+In **Training**, return to the gold marker and try both stationary
+Vanguards. Watch their health bars and the **FRONT ARMOR** or **REAR
+ARMOR** label by your own tank. A red diamond marks visible cover in the
+barrel's path. You can still fire into fog. A blind hit stays unconfirmed.
 
 ![A Scout approaching the central quarry road in Canyon Pass.](Docs/Playtest/Canyon-Pass.png)
 
@@ -76,8 +90,8 @@ separately. Use the Incursion2 scheme for the complete game.
 
 The battlefield uses authored armor surfaces, blended terrain materials, animated
 water, tread effects and layered tank audio. Cached lobby portraits show the actual
-3D class models. Training includes six core actions plus class-specific ability
-practice with stationary, non-firing targets.
+3D class models. Training includes a firing lane, mine placement,
+turret capture and class-specific ability practice with stationary targets.
 The native SwiftUI lobby now launches an actual Godot match window. Swift keeps
 combat and Game Center authority. Godot owns presentation and input. Rendering
 and audio suspend when the battlefield loses focus. Solo also pauses. An online
@@ -137,7 +151,7 @@ who lands the last hit captures the gun. It takes five seconds to rebuild.
 Once it's back, it shoots at enemies in sight and credits the owner for hits.
 Rivals can capture it again. Trees can conceal an approach.
 
-In a scored battle in build 7, stay within five tiles of your rebuilt turret
+In a scored battle, stay within five tiles of your rebuilt turret
 for 30 seconds to earn a defense. The countdown pauses if you leave, die
 or a visible rival contests the area. A takeover resets it. Defenses appear
 separately from kills on the results screen. [See the contested turret

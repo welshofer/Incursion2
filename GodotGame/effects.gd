@@ -18,7 +18,7 @@ var distant_gains: Array=[]
 
 func _ready():
  for cue in ["shot","explosion","pickup"]:clips[cue]=load("res://assets/"+cue+".wav")
- for cue in ["shot-light","shot-medium","shot-heavy","explosion","impact-stone","impact-steel","reload-ready"]:clips[cue]=load("res://assets/audio/"+cue+".wav")
+ for cue in ["shot-light","shot-medium","shot-heavy","explosion","impact-stone","impact-steel","reload-ready","breech","shell-load","heavy-pressure","blocked","shield"]:clips[cue]=load("res://assets/audio/"+cue+".wav")
  var rumble=load("res://assets/audio/diesel-loop.wav").duplicate()
  rumble.loop_mode=AudioStreamWAV.LOOP_FORWARD;rumble.loop_begin=0;rumble.loop_end=int(rumble.get_length()*rumble.mix_rate)
  engine.stream=rumble;add_child(engine)
@@ -48,20 +48,27 @@ func _ready():
  for i in 24:
   var voice=AudioStreamPlayer3D.new();voice.max_distance=35;voice.unit_size=8;add_child(voice);voices.append(voice)
 
-func blast(at: Vector3, big: bool=true, armor_hit: bool=false):
+func blast(at: Vector3, big: bool=true, armor_hit: bool=false, shield: bool=false):
  var index=cursor%16;var pair=bursts[index];cursor+=1
  var ball=fireballs[index];ball.position=at+Vector3(0,0.35 if big else 0.05,0);ball.scale=Vector3.ONE*(1.0 if big else 0.3);ball.show();ball.stop();ball.frame=0;ball.play()
+ ball.modulate=Color(.18,1.7,2.8,.78) if shield else Color.WHITE
  # The existing bounded pair is sparks then dust: steel favors sparks,
  # masonry favors dust, while large explosions retain their full mix.
  for i in pair.size():
   var p=pair[i]
   var amount=1.0 if big else ((0.85 if i==0 else 0.15) if armor_hit else (0.25 if i==0 else 0.65))
+  if shield:amount=.42 if i==0 else 0.
   p.position=at;p.amount_ratio=amount*(0.35 if reduced else 1.0);p.restart();p.emitting=true
- sound(at,"explosion" if big else ("impact-steel" if armor_hit else "impact-stone"))
+ sound(at,"shield" if shield else ("explosion" if big else ("impact-steel" if armor_hit else "impact-stone")))
 
 func shot(at: Vector3, tank_class: String="medium"):
- var p=muzzle[cursor%16];cursor+=1;p.position=at;p.restart();p.emitting=true
+ var p=muzzle[cursor%16];cursor+=1;p.position=at
+ p.amount_ratio=.25 if reduced else (.5 if tank_class=="light" else (.75 if tank_class=="medium" else 1.0))
+ p.restart();p.emitting=true
  sound(at,"shot-"+tank_class)
+ if tank_class=="heavy":
+  cursor+=1
+  sound(at,"heavy-pressure")
 
 func pickup(at: Vector3):
  cursor+=1
@@ -110,8 +117,13 @@ func update_distant_engines(contacts: Array, listener: Vector3, delta: float, ac
   elif not motor.playing:motor.play()
 
 func reload_ready():
- if volume<=0:return
- ready_voice.volume_db=linear_to_db(maxf(0.00001,volume*0.13));ready_voice.play()
+ instrument("reload-ready")
+
+func instrument(cue: String):
+ if volume<=0 or cue.is_empty():return
+ ready_voice.stream=clips["shield" if cue=="protected" else cue]
+ ready_voice.volume_db=linear_to_db(maxf(0.00001,volume*(.13 if cue=="reload-ready" else .115)))
+ ready_voice.play()
 
 func suspend():
  engine.stop();tracks.stop();ready_voice.stop()

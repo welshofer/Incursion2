@@ -314,9 +314,12 @@ struct Crossing: Decodable {
             1: scout ? .light : (heavy ? .heavy : .medium),
             2: heavy ? .medium : .heavy, 3: equipped ? .light : .medium, 4: .heavy
         ]
+        // A selected skirmish already assigns the two ends of the chosen
+        // road to seats one and two. Keep that opening on a side swap too.
+        let centerApproachBot = lane == field.center ? 2 : 3
         let sim = try TankArenaSimulation(config: config, humanPlayerCount: people.count,
             arenaWidthTiles: 64, arenaHeightTiles: 64, randomSeed: 0xB41D6E, humanPlayerIndices: people,
-            classSelections: classes, battlefield: map)
+            classSelections: classes, battlefield: map, centerApproachBot: centerApproachBot)
         if !duel {
             var state = sim.snapshot()
             for i in state.tanks.indices { state.tanks[i].invulnerabilityTicksRemaining = 0 }

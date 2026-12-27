@@ -43,7 +43,8 @@ final class IncursionAppDelegate: NSObject, NSApplicationDelegate {
                 try bridge.setUpCrossing("river/1/vanguard/duel")
             }
             benchmarkBridge = bridge; bridge.onLeave = { NSApp.terminate(nil) }
-            try bridge.start(benchmarkOutput: args[index + 1], normalBenchmark: normalBenchmark)
+            try bridge.start(benchmarkOutput: args[index + 1], normalBenchmark: normalBenchmark,
+                             fourTanks: config?["workload"] as? String == "four-tanks")
         } catch {
             NSLog("Playable benchmark could not start: \(error)")
             NSApp.terminate(nil)

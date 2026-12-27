@@ -20,6 +20,13 @@ cp -p "$root/GodotGame/maps/canyon_pass.json" "$game/maps/"
 cp -p "$root/GodotGame/export_presets.cfg" "$game/"
 if [[ "${1:-}" != "--pack" ]]; then cp -p "$study/Tests/Study.gd" "$game/study.gd"; fi
 cp -p "$study/Models/"*.glb "$game/models/"
+# Keep each aerial lazy. Store the RGB pixels in the pack so returning to
+# a field does not decompress a 1024 × 1024 image on the game thread.
+for chart in river canyon; do
+    if [[ ! -f "$game/charts/$chart.png.import" ]]; then
+        printf '[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\ncompress/mode=3\nmipmaps/generate=false\n' > "$game/charts/$chart.png.import"
+    fi
+done
 for texture in terrain-albedo-v2 terrain-normal-v2 armor-surface-atlas-v1; do
     cp -p "$root/GodotGame/assets/$texture.png"{,.import} "$game/assets/"
 done

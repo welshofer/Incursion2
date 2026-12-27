@@ -19,26 +19,21 @@ enum TankArenaCombat {
         return max(1, Int(round(Double(baseDamage) * multiplier)))
     }
 
-    static func armorMultiplier(
-        projectileAngle: Double,
-        targetBodyAngle: Double,
-        physics: TankArenaPhysicsConfig
-    ) -> (multiplier: Double, zone: TankArenaHitZone) {
-        let incomingDirection = projectileAngle + .pi
-        var relativeAngle = incomingDirection - (targetBodyAngle + .pi * 0.5)
-
-        while relativeAngle > .pi { relativeAngle -= 2 * .pi }
-        while relativeAngle < -.pi { relativeAngle += 2 * .pi }
-
-        let absAngle = abs(relativeAngle)
-
-        if absAngle < .pi / 4 {
-            return (physics.frontArmorMultiplier, .front)
-        } else if absAngle > 3 * .pi / 4 {
-            return (physics.rearArmorMultiplier, .rear)
-        } else {
-            return (physics.sideArmorMultiplier, .side)
-        }
+    /// The first swept contact and the hull's pose at that tick determine both
+    /// armor and feedback. Turret traverse and gear do not rotate the armor.
+    static func armorHit(contact: TankArenaVector2, center: TankArenaVector2, bodyAngle: Double,
+                         physics: TankArenaPhysicsConfig) -> (multiplier: Double, zone: TankArenaHitZone, bearing: Double) {
+        let forward = TankArenaVector2(x: -sin(bodyAngle), y: cos(bodyAngle))
+        let offset = contact - center
+        let along = offset.dot(forward)
+        let across = offset.dot(.init(x: -forward.y, y: forward.x))
+        let signed = min(1, max(-1, along / physics.tankHitRadius))
+        // Remove floating-point noise at centered hits before half-HP rounding.
+        let weight = abs(signed) > 1 - 1e-9 ? 1.0 : (abs(signed) < 1e-9 ? 0 : abs(signed))
+        let end = signed < 0 ? physics.rearArmorMultiplier : physics.frontArmorMultiplier
+        let multiplier = physics.sideArmorMultiplier + weight * (end - physics.sideArmorMultiplier)
+        let zone: TankArenaHitZone = signed >= 0.5 ? .front : (signed <= -0.5 ? .rear : .side)
+        return (multiplier, zone, atan2(across, along))
     }
 
     static func checkRicochet(

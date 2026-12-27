@@ -34,6 +34,7 @@ final class TankArenaMatchDriver {
     var onMatchEnded: ((TankArenaSnapshot) -> Void)?
     private(set) var latest: TankArenaSnapshot?
     private var simulation: TankArenaSimulation?
+    private var peerIDs: [Int: TankArenaPeerIDs] = [:]
     private let network: TankArenaNetworkSession?
     private var clientBase: TankArenaSnapshot?
     private var input = TankArenaInputState.idle
@@ -73,7 +74,7 @@ final class TankArenaMatchDriver {
         }
         if !isRemoteClient {
             let humans: Set<Int> = map.isTraining ? [1, 2, 3, 4] : (humanPlayerIndices ?? [1])
-            let defaults: [Int: TankClass] = [1: .medium, 2: .heavy, 3: .light, 4: .medium]
+            let defaults: [Int: TankClass] = [1: .medium, 2: .heavy, 3: map.isTraining ? .medium : .light, 4: .medium]
             let classes = defaults.merging(classSelections ?? [:]) { _, selected in selected }
             simulation = try TankArenaSimulation(config: config,
                 humanPlayerCount: humans.count, arenaWidthTiles: 64, arenaHeightTiles: 64,
@@ -85,17 +86,45 @@ final class TankArenaMatchDriver {
         wireNetwork()
     }
 
-    func prepareBenchmark() {
+    private var fourTankDrill = false
+
+    func prepareBenchmark(fourTanks: Bool = false) {
         guard let simulation, isSolo else { return }
         benchmarking = true
+        fourTankDrill = fourTanks
         var state = simulation.snapshot()
         for i in state.tanks.indices {
+            if fourTanks {
+                let west = i.isMultiple(of: 2)
+                state.tanks[i].position = .init(x: west ? 28 : 36, y: i < 2 ? 33 : 35)
+                state.tanks[i].bodyAngle = west ? -.pi / 2 : .pi / 2
+                state.tanks[i].turretAngle = state.tanks[i].bodyAngle
+                state.tanks[i].invulnerabilityTicksRemaining = 90_000
+                continue
+            }
             state.tanks[i].position = .init(x: 22.5 + Double(i) * 3, y: 33.5)
             state.tanks[i].bodyAngle = -.pi / 2; state.tanks[i].turretAngle = -.pi / 2
             state.tanks[i].invulnerabilityTicksRemaining = 10_000
         }
         simulation.restoreState(from: state)
         latest = benchmarkSnapshot(simulation.snapshot())
+    }
+
+    /// Fixed positions on two open lanes. Keep all four models moving, firing and in
+    /// view even on a baseline where bots can get stuck. Only the benchmark uses this.
+    private func driveFormation(_ simulation: TankArenaSimulation) {
+        guard let latest else { return }
+        for (i, tank) in latest.tanks.enumerated() {
+            let west = i.isMultiple(of: 2)
+            let phase = (simulation.currentTick + i * 60) % 360
+            let goal = (west ? 28.0 : 36.0) + (phase < 180 ? 1.5 : -1.5)
+            var input = TankArenaInputState.idle
+            input.throttle = min(1, max(-1, (goal - tank.position.x) * (west ? 1 : -1)))
+            input.aim = .init(x: west ? 1 : -1, y: sin(Double(phase) * .pi / 180) * 0.06)
+            input.firing = true
+            input.abilityActivated = phase == 0
+            simulation.setInput(for: tank.playerIndex, input: input)
+        }
     }
 
     private func benchmarkSnapshot(_ source: TankArenaSnapshot) -> TankArenaSnapshot {
@@ -220,7 +249,11 @@ final class TankArenaMatchDriver {
                     simulation.setInput(for: player, input: controls.sample(
                         at: simulation.currentTick, life: simulation.currentLife(of: player)))
                 }
-                simulation.setInput(for: localPlayerIndex, input: command)
+                if fourTankDrill {
+                    driveFormation(simulation)
+                } else {
+                    simulation.setInput(for: localPlayerIndex, input: command)
+                }
                 if let onSimulationSample {
                     let tickStart = CACurrentMediaTime()
                     simulation.advanceTick()
@@ -231,17 +264,16 @@ final class TankArenaMatchDriver {
                 if mapSelection.isTraining { training.observe(simulation.snapshot(forPlayerIndex: localPlayerIndex), player: localPlayerIndex) }
                 handleAuthoritativeSnapshot(
                     benchmarking ? benchmarkSnapshot(simulation.snapshot()) : simulation.playerSnapshot(forPlayerIndex: localPlayerIndex),
-                    terrainChanged: simulation.hasTerrainChangesThisTick,
                     sendTerminal: { [self] completion in
                         guard let network, network.isHost else { completion(); return }
                         var snapshots: [String: TankArenaSnapshot] = [:]
                         for id in network.allGamePlayerIDs where id != network.localGamePlayerID {
                             guard let index = network.playerIndexByGamePlayerID[id],
                                   !network.disconnectedPlayerIndices.contains(index) else { continue }
-                            snapshots[id] = simulation.playerSnapshot(forPlayerIndex: index)
+                            snapshots[id] = fullView(for: index)
                         }
                         network.sendTerminalResults(snapshots, completed: completion)
-                    }, sendLive: { [self] full in broadcast(full: full) })
+                    }, sendLive: { [self] in broadcast() })
             } else if let network, let latest, !remoteHostStalled {
                 inputTick = max(inputTick + 1, latest.tick + 2)
                 let tank = latest.tanks.first { $0.playerIndex == localPlayerIndex }
@@ -256,9 +288,9 @@ final class TankArenaMatchDriver {
     }
 
     /// Terminal publication is independent of ordinary snapshot cadence and precedes teardown.
-    func handleAuthoritativeSnapshot(_ snapshot: TankArenaSnapshot, terrainChanged: Bool,
+    func handleAuthoritativeSnapshot(_ snapshot: TankArenaSnapshot,
                                      sendTerminal: (@escaping () -> Void) -> Void,
-                                     sendLive: (Bool) -> Void) {
+                                     sendLive: () -> Void) {
         guard !finished, !finishing else { return }
         if snapshot.winnerPlayerIndex != nil {
             finishing = true
@@ -270,15 +302,13 @@ final class TankArenaMatchDriver {
             }
         } else {
             receive(snapshot)
-            if terrainChanged || snapshot.tick.isMultiple(of: 2) ||
-                (!isSolo && simulation?.resolvedRemoteAction(excluding: localPlayerIndex) == true) {
-                sendLive(terrainChanged || snapshot.tick.isMultiple(of: 30))
-            }
+            sendLive()
         }
     }
 
     func stop() {
         finishing = false
+        peerIDs.removeAll()
         loop?.cancel(); loop = nil; activity = nil; ready = false; clearInput()
         network?.onInputReceived = nil; network?.onFullSnapshotReceived = nil
         network?.onDynamicSnapshotReceived = nil; network?.onMatchPlayerDisconnected = nil
@@ -298,19 +328,29 @@ final class TankArenaMatchDriver {
     }
 
     func fullView(for player: Int) -> TankArenaSnapshot? {
-        simulation?.playerSnapshot(forPlayerIndex: player)
+        guard var view = simulation?.playerSnapshot(forPlayerIndex: player) else { return nil }
+        peerIDs[player, default: .init()].assign(to: &view)
+        return view
     }
 
     func dynamicView(for player: Int) -> TankArenaDynamicSnapshot? {
-        simulation?.dynamicSnapshot(forPlayerIndex: player)
+        guard var view = simulation?.dynamicSnapshot(forPlayerIndex: player) else { return nil }
+        peerIDs[player, default: .init()].assign(to: &view)
+        return view
     }
 
-    private func broadcast(full: Bool) {
+    func publication(for player: Int) -> TankArenaPublication? {
+        guard let simulation else { return nil }
+        return TankArenaPublication(for: player, in: simulation)
+    }
+
+    private func broadcast() {
         guard let network, network.isHost else { return }
         for id in network.allGamePlayerIDs where id != network.localGamePlayerID {
             guard let index = network.playerIndexByGamePlayerID[id], !network.disconnectedPlayerIndices.contains(index),
+                  let delivery = publication(for: index),
                   let player = network.remotePlayer(forGamePlayerID: id) else { continue }
-            if full, let view = fullView(for: index) { network.sendFullSnapshot(view, to: player) }
+            if delivery == .full, let view = fullView(for: index) { network.sendFullSnapshot(view, to: player) }
             else if let view = dynamicView(for: index) { network.sendDynamicSnapshot(view, to: player) }
         }
     }
@@ -364,6 +404,7 @@ final class TankArenaMatchDriver {
                 base.reloadProgressByPlayerIndex = d.reloadProgressByPlayerIndex
                 base.audibleEngines = d.audibleEngines
                 base.actionReceipts = d.actionReceipts
+                base.combatCues = d.combatCues
                 base.visibleTileIndicesByPlayer = [localPlayerIndex: d.visibleTileIndices]
                 clientBase = base; receive(base)
             }

@@ -75,12 +75,15 @@ extension TankArenaActionDeliveryTests {
     /// and one virtual monotonic clock. Only the GameKit transport is replaced.
     @MainActor
     func testUnreliableRouteAndThreeSecondBlackout() throws {
+        var routes: [TankArenaRouteMetrics] = []
         for rtt in [0, 60, 120] {
             for loss in [0, 1, 5] {
-                try exerciseRoute(rtt: rtt, loss: loss, loseFirstPair: false)
-                try exerciseRoute(rtt: rtt, loss: loss, loseFirstPair: true)
+                for forced in [false, true] {
+                    routes.append(try exerciseRoute(rtt: rtt, loss: loss, loseFirstPair: forced))
+                }
             }
         }
+        try TankArenaRouteMetrics.verify(routes)
     }
 
     /// A permutation of each 100 packet positions. Index each direction by
@@ -97,7 +100,11 @@ extension TankArenaActionDeliveryTests {
     }
 
     @MainActor
-    private func exerciseRoute(rtt: Int, loss: Int, loseFirstPair: Bool) throws {
+    private func exerciseRoute(rtt: Int, loss: Int, loseFirstPair: Bool) throws -> TankArenaRouteMetrics {
+        var metrics = TankArenaRouteMetrics(rtt: rtt, loss: loss, forced: loseFirstPair)
+        // Vary the local input phase over the 33.3 ms tick. Keep the guest
+        // probe on the original schedule to preserve forced retry coverage.
+        let hostPress = 201 + (rtt / 5 + loss * 7 + (loseFirstPair ? 16 : 0)) % 33
         var now = 0.0
         let hostLink = TankArenaNetworkSession(match: GKMatch())
         let clientLink = TankArenaNetworkSession(match: GKMatch())
@@ -128,12 +135,26 @@ extension TankArenaActionDeliveryTests {
         var stalls: [Bool] = []
         client.onRemoteHostStalled = { stalls.append($0) }
         var lastPacket: TankArenaInputMessage?
+        var lastGuestTick = 0
         for ms in 1...5200 {
             now = Double(ms) / 1000
             let interrupted = (1000..<4200).contains(ms)
+            var steering = TankArenaInputState.idle
+            if (100..<700).contains(ms) { steering.hullTurn = 1 }
+            if ms <= 700 && ms.isMultiple(of: 25) {
+                host.setRendererInput(steering, generation: host.inputGeneration)
+                client.setRendererInput(steering, generation: client.inputGeneration)
+            }
+            if ms == hostPress {
+                let tick = try XCTUnwrap(host.latest?.tick)
+                for (i, kind) in [TankArenaAction.Kind.fire, .mine, .ability].enumerated() {
+                    host.setRendererInput(steering, generation: host.inputGeneration,
+                        tap: .init(id: 11 + i, kind: kind, observedTick: tick, life: 0))
+                }
+            }
             if ms == 300 || ms == 1300 {
                 let tick = try XCTUnwrap(client.latest?.tick)
-                var aim = TankArenaInputState.idle
+                var aim = steering
                 aim.aim = .init(x: 1, y: 0)
                 for (i, kind) in [TankArenaAction.Kind.fire, .mine, .ability].enumerated() {
                     let tap = TankArenaAction(id: (ms == 300 ? 1 : 4) + i, kind: kind, observedTick: tick, life: 0)
@@ -182,7 +203,9 @@ extension TankArenaActionDeliveryTests {
             if let current = host.latest?.tick, current != lastTick {
                 lastTick = current
                 let snapshot = try XCTUnwrap(host.dynamicView(for: 2))
-                XCTAssertNil(host.latest?.actionReceipts)
+                let local = try XCTUnwrap(host.latest)
+                XCTAssertTrue(local.actionReceipts?.allSatisfy { (11...13).contains($0.id) } ?? true, description)
+                try metrics.record(local, player: 1, ms: ms, press: hostPress)
                 if let responses = snapshot.actionReceipts {
                     if firstAction == nil { firstAction = ms }
                     for receipt in responses {
@@ -195,7 +218,9 @@ extension TankArenaActionDeliveryTests {
                     if dropNextReply { dropNextReply = false; continue }
                 }
                 let decision = snapshot.actionReceipts?.last?.tick == current
-                if !interrupted && (decision || current.isMultiple(of: 2)) && !downstream.drop(loss) {
+                let delivery = host.publication(for: 2)
+                if decision || current.isMultiple(of: 2) { XCTAssertNotNil(delivery, description) }
+                if !interrupted && delivery != nil && !downstream.drop(loss) {
                     let due = ms + max(0, rtt / 2 + (current * 7) % 17 - 8)
                     let packet = try transmit(snapshot, type: .dynamicState)
                     returning[due, default: []].append(packet)
@@ -204,6 +229,10 @@ extension TankArenaActionDeliveryTests {
             }
             for packet in returning.removeValue(forKey: ms) ?? [] where !interrupted {
                 clientLink.onDynamicSnapshotReceived?(packet)
+                if let latest = client.latest, latest.tick > lastGuestTick {
+                    lastGuestTick = latest.tick
+                    try metrics.record(latest, player: 2, ms: ms, press: 300)
+                }
                 if firstReply == nil && client.latest?.actionReceipts?.contains(where: { $0.id == 1 }) == true {
                     firstReply = ms
                 }
@@ -224,6 +253,7 @@ extension TankArenaActionDeliveryTests {
         XCTAssertLessThanOrEqual(decision, 260, description)
         XCTAssertLessThan(reply, 600, description)
         print("ACTION ROUTE \(description) attempts=\(attempted) host_ms=\(decision) ack_ms=\(reply) decisions=\(received.count)")
+        return metrics
     }
 
     func testRemoteMovementPrefersNewSamplesAndNeverProlongsTriggers() {

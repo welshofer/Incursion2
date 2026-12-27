@@ -27,6 +27,13 @@ var awaiting_map=""
 var first_load=0.
 var configured_size:=Vector2i.ZERO
 var next_resource_sample=0.
+var process_start=0.
+var poll_end=0.
+var process_end=0.
+var prepare_ms=0.
+var setup_end=0.
+var initial_setup={}
+var previous_pipelines=[]
 
 static func validate_config(value: Dictionary) -> String:
 	for key in ["width","height","span","duration"]:
@@ -35,11 +42,16 @@ static func validate_config(value: Dictionary) -> String:
 	for key in ["warmup","effects_per_second"]:
 		if not value.has(key) or not (value[key] is float or value[key] is int) or not is_finite(float(value[key])) or float(value[key])<0:return "Invalid "+key
 	if not value.get("fullscreen",false) is bool:return "Invalid fullscreen"
-	if value.get("workload","") not in ["normal","normal-effects","legacy-stress"]:return "Invalid workload"
+	if value.get("workload","") not in ["normal","normal-effects","legacy-stress","four-tanks"]:return "Invalid workload"
 	if not value.get("control_probe",false) is bool:return "Invalid control probe"
+	if value.get("field_cache","routes") not in ["off","bridge","routes"]:return "Invalid field cache"
+	if not value.get("reduced",false) is bool:return "Invalid reduced effects option"
+	if not value.get("complete_round",false) is bool:return "Invalid round option"
 	var cycles=value.get("map_cycles",0)
 	if not (cycles is int or cycles is float) or not is_finite(float(cycles)) or cycles<0 or cycles>100 or int(cycles)!=cycles:return "Invalid map cycles"
 	if cycles>0 and value.get("control_probe",false):return "Run map cycles and control probes separately"
+	if value.get("complete_round",false) and (cycles>0 or value.get("control_probe",false) or value.warmup!=0):
+		return "Complete rounds start at deployment without a separate probe"
 	return ""
 
 func _init(owner, path: String):
@@ -61,7 +73,7 @@ func _init(owner, path: String):
 	if not config.fullscreen:game.get_window().size=configured_size
 	game.get_window().grab_focus()
 	game.span=float(config.span)
-	game.hud.reduced=false;game.hud.ui_scale=1.0;game.hud.show_map=true;game.hud.resize()
+	game.hud.reduced=config.get("reduced",false);game.hud.ui_scale=1.0;game.hud.show_map=true;game.hud.resize()
 	RenderingServer.viewport_set_measure_render_time(game.get_viewport().get_viewport_rid(),true)
 	RenderingServer.frame_post_draw.connect(after_draw)
 
@@ -136,6 +148,7 @@ func step():
 	if finished or game.frame.is_empty():return
 	if start==0:
 		start=game.now()
+		initial_setup=game.field.setup_ms.duplicate()
 		last_tick_time=start
 		next_switch=float(config.warmup)+3.
 		var marker=FileAccess.open(output+".started",FileAccess.WRITE)
@@ -148,6 +161,9 @@ func step():
 		failure="Actual drawable size differs from requested pixels (window clamp or display mismatch)";finish();return
 	if int(game.frame.get("tick",-1))!=last_tick:
 		last_tick=int(game.frame.get("tick",-1));last_tick_time=game.now()
+	if config.get("complete_round",false) and game.frame.get("winnerPlayerIndex")!=null:
+		finish()
+		return
 	if game.now()-last_tick_time>3:
 		failure="Simulation stopped advancing; long-match sample is incomplete";finish();return
 	game.focused=true;game.paused=false;game.span=float(config.span)
@@ -174,6 +190,7 @@ func step():
 		game.fx.shot(at);game.fx.blast(at,true)
 	if t>=float(config.warmup)+float(config.duration):
 		if switches!=2*int(config.map_cycles):failure="Insufficient time to complete map cycles"
+		if config.get("complete_round",false):failure="No terminal snapshot within round budget"
 		finish()
 
 func after_draw():
@@ -187,12 +204,33 @@ func after_draw():
 	if first_load==0.:first_load=elapsed
 	if not awaiting_map.is_empty() and not game.pending and game.region==awaiting_map:
 		switches+=1
-		record({"event":"loaded","map":game.region,"index":switches,"ms":(elapsed-switch_start)*1000.})
+		var event={"event":"loaded","map":game.region,"index":switches,"ms":(elapsed-switch_start)*1000.,
+			"asset_ms":prepare_ms,"setup_to_draw_ms":maxf(0.,(time-setup_end)*1000.)}
+		event.merge(game.field.setup_ms)
+		record(event)
 		awaiting_map=""
 		next_switch=elapsed+3.
 	if elapsed>=float(config.warmup) and elapsed<float(config.warmup)+float(config.duration) and last_draw>0:
+		if config.get("resource_probe",false):
+			var pipelines=[Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW),
+				Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH),
+				Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE),
+				Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_CANVAS),
+				Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION)]
+			if previous_pipelines!=pipelines:
+				record({"event":"pipelines","draw":pipelines[0],"mesh":pipelines[1],"surface":pipelines[2],
+					"canvas":pipelines[3],"specialization":pipelines[4],"map":game.region,
+					"tanks":game.frame.tanks.size(),"shots":game.frame.projectiles.size(),
+					"smoke":game.frame.smokeClouds.size(),"artillery":game.frame.artilleryStrikes.size(),
+					"radar":game.frame.radarPings.size(),"mines":game.frame.mines.size(),
+					"impacts":game.frame.impacts.size(),"supplies":game.frame.pickups.size()})
+				previous_pipelines=pipelines
 		var viewport=game.get_viewport().get_viewport_rid()
 		var sample={"seconds":elapsed,"render_interval_ms":(time-last_draw)*1000,
+			"draw_to_process_ms":maxf(0.,(process_start-last_draw)*1000.),
+			"poll_ms":maxf(0.,(poll_end-process_start)*1000.),
+			"update_ms":maxf(0.,(process_end-poll_end)*1000.),
+			"submit_ms":maxf(0.,(time-process_end)*1000.),
 			"gpu_ms":RenderingServer.viewport_get_measured_render_time_gpu(viewport),
 			"render_cpu_ms":RenderingServer.viewport_get_measured_render_time_cpu(viewport)+RenderingServer.get_frame_setup_time_cpu(),
 			"draw_calls":RenderingServer.viewport_get_render_info(viewport,RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)}
@@ -214,8 +252,11 @@ func finish():
 		"effects_per_second":0 if config.workload=="normal" else config.effects_per_second,
 		"native_simulation_tanks":4,"headless":DisplayServer.get_name()=="headless",
 		"sample_count":count,"events_dropped":events_dropped,"map_switches":switches,
-		"first_draw_ms":first_load*1000.,"energy_joules":null,"verified_presentation_ms":null,
+		"first_draw_ms":first_load*1000.,"initial_setup":initial_setup,"energy_joules":null,"verified_presentation_ms":null,
 		"presentation_measurement":"Requires an independent display trace. See run_playable.py."}
+	if config.get("complete_round",false):
+		result.sample_seconds=game.now()-start
+		result.winner=game.frame.get("winnerPlayerIndex")
 	capture.store_string("],"+JSON.stringify(result).trim_prefix("{"))
 	capture.close()
 	if DirAccess.rename_absolute(output+".partial",output)!=OK:push_error("Could not publish benchmark file")
