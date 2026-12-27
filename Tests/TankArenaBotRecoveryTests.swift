@@ -128,8 +128,16 @@ final class TankArenaBotRecoveryTests: XCTestCase {
             for swap in [false, true] {
                 let map = try region.makeMap(swapApproaches: swap)
                 let field = TankArenaBotField(terrain: map.terrain, width: 64, height: 64, radius: 0.897)
-                let rows = map.spawnPoints.enumerated().compactMap { field.patrol(from: $0.element, player: $0.offset + 1).first?.y }
-                XCTAssertEqual(Set(rows).count, 3, "\(region) \(swap) \(rows)")
+                for middle in 1...4 {
+                    let rows = map.spawnPoints.enumerated().compactMap {
+                        field.patrol(from: $0.element, player: $0.offset + 1, middlePatrol: middle).first?.y
+                    }
+                    XCTAssertEqual(Set(rows).count, 3, "\(region) \(swap) \(rows)")
+                    let retries = (0..<3).compactMap {
+                        field.patrol(from: map.spawnPoints[2], player: 3, middlePatrol: middle, deaths: $0).first?.y
+                    }
+                    XCTAssertEqual(Set(retries).count, 3)
+                }
             }
         }
         var terrain = Array(repeating: TankArenaTileType.road, count: 4096)

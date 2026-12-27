@@ -127,6 +127,7 @@ final class TankArenaSimulation {
     private var artilleryStrikes: [TankArenaArtilleryStrikeState] = []
 
     private var randomState: UInt64
+    private let middlePatrol: Int
     private let maxInputQueueAheadTicks = 90
     private let inputQueueCleanupThreshold = 2
     private let maxInputReplayTicks = 1
@@ -195,6 +196,11 @@ final class TankArenaSimulation {
         }
         arenaSize = TankArenaVector2(x: Double(arenaWidthTiles), y: Double(arenaHeightTiles))
         randomState = randomSeed
+        // Vary who takes the central crossing without advancing the loot
+        // or aiming generator. No enemy location is involved in routing.
+        let humans = self.humanPlayerIndicesSet
+        let botSeats = (1...config.rules.maxPlayers).filter { !humans.contains($0) }
+        middlePatrol = botSeats.isEmpty ? 2 : botSeats[Int(randomSeed % UInt64(botSeats.count))]
 
         initializeTerrain()
         initializePlayersAndTanks(classSelections: classSelections)
@@ -301,6 +307,23 @@ final class TankArenaSimulation {
         return common
     }
 
+    // A tank is seen at its hull center. Static objects and warnings
+    // are seen by tile. Use the same sorted cells for bots and players.
+    private func seesTile(_ point: TankArenaVector2, in visible: [Int]) -> Bool {
+        guard let cell = tileCoordinate(for: point) else { return false }
+        let index = tileIndex(col: cell.col, row: cell.row)
+        var lower = 0
+        var upper = visible.count
+        while lower < upper {
+            let middle = lower + (upper - lower) / 2
+            let candidate = visible[middle]
+            if candidate == index { return true }
+            if candidate < index { lower = middle + 1 }
+            else { upper = middle }
+        }
+        return false
+    }
+
     /// Only this view is sent to players. The full snapshot remains available for simulation diagnostics.
     func playerSnapshot(forPlayerIndex playerIndex: Int) -> TankArenaSnapshot {
         var view = commonSnapshot()
@@ -309,20 +332,7 @@ final class TankArenaSimulation {
         // refreshVisibleTileCache supplies unique, ascending IDs. Search the
         // same array we send instead of hashing and sorting it for each view.
         let visible = view.visibleTileIndicesByPlayer[playerIndex] ?? []
-        func sees(_ point: TankArenaVector2) -> Bool {
-            guard let cell = tileCoordinate(for: point) else { return false }
-            let index = tileIndex(col: cell.col, row: cell.row)
-            var lower = 0
-            var upper = visible.count
-            while lower < upper {
-                let middle = lower + (upper - lower) / 2
-                let candidate = visible[middle]
-                if candidate == index { return true }
-                if candidate < index { lower = middle + 1 }
-                else { upper = middle }
-            }
-            return false
-        }
+        func sees(_ point: TankArenaVector2) -> Bool { seesTile(point, in: visible) }
         let enemies = Set(tanksByPlayerIndex[playerIndex].map { visibleEnemyIndices(for: $0) } ?? [])
         view.visibleTileIndicesByPlayer = [playerIndex: visible]
         view.terrain = knownTerrain[playerIndex] ?? []
@@ -774,12 +784,18 @@ final class TankArenaSimulation {
 
             // If it's this bot's turn to update fully, or if it doesn't have an input yet
             if playerIndex == activeBotIndex || inputsByPlayerIndex[playerIndex] == nil {
+                let tiles = visibleTileIndicesByPlayerCache[playerIndex] ?? []
+                func sees(_ point: TankArenaVector2) -> Bool { seesTile(point, in: tiles) }
+                let repairVisible = memory.repair.map { sees($0.position) }
                 let input = TankArenaBotAI.computeBotInput(
                     botTank: botTank,
                     memory: &memory,
-                    allTanks: tanksByPlayerIndex.filter { $0.key == playerIndex || canObserve(from: botTank.position, to: $0.value.position, playerIndex: playerIndex) },
-                    pickups: pickups.filter { canObserve(from: botTank.position, to: $0.position, playerIndex: playerIndex) },
-                    observedObjectives: pillboxes.filter { canObserve(from: botTank.position, to: $0.position, playerIndex: playerIndex) },
+                    allTanks: tanksByPlayerIndex,
+                    pickups: pickups.filter { sees($0.position) },
+                    observedObjectives: pillboxes.filter { sees($0.position) },
+                    warnings: artilleryStrikes.filter { $0.ownerPlayerIndex != playerIndex && sees($0.targetPosition) },
+                    repairTileVisible: repairVisible,
+                    middlePatrol: middlePatrol,
                     terrain: knownTerrain[playerIndex] ?? terrain,
                     arenaWidth: arenaWidth,
                     arenaHeight: arenaHeight,

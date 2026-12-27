@@ -32,6 +32,9 @@ final class TankArenaBotTacticsTests: XCTestCase {
 
     func testScoutWaitsForReactionFiresThenSmokesAndFlanksLastSeenHull() throws {
         let sim = try arena(.light)
+        var state = sim.snapshot()
+        state.tanks[1].turretAngle = .pi / 2
+        sim.restoreState(from: state)
         for _ in 0..<7 { sim.advanceTick() }
         XCTAssertTrue(sim.snapshot().projectiles.isEmpty)
         XCTAssertTrue(sim.snapshot().smokeClouds.isEmpty)
@@ -45,6 +48,48 @@ final class TankArenaBotTacticsTests: XCTestCase {
         let field = TankArenaBotField(terrain: plain, width: 64, height: 64, radius: 0.7)
         let flank = try XCTUnwrap(field.flank(after.tanks[1], from: after.tanks[0].position))
         XCTAssertGreaterThan(abs(flank.y - after.tanks[1].position.y), 2)
+    }
+
+    func testScoutPreservesSmokeWhenAlreadyBehindAnUnawareRival() throws {
+        let sim = try arena(.light)
+        var state = sim.snapshot()
+        state.tanks[1].bodyAngle = -.pi / 2
+        state.tanks[1].turretAngle = -.pi / 2
+        sim.restoreState(from: state)
+        for _ in 0..<42 { sim.advanceTick() }
+        XCTAssertTrue(sim.snapshot().smokeClouds.isEmpty)
+        XCTAssertEqual(sim.snapshot().tanks[0].abilityCooldownTicksRemaining, 0)
+        XCTAssertLessThan(sim.snapshot().tanks[1].health, state.tanks[1].health)
+    }
+
+    func testScoutPrefersExposedRearAndLeadsOnlyObservedMotion() throws {
+        let state = try arena(.light).snapshot()
+        var scout = state.tanks[0]
+        let front = state.tanks[1]
+        var exposed = state.tanks[2]
+        exposed.position = .init(x: 38.5, y: 30.5)
+        exposed.bodyAngle = -.pi / 2
+        let target = TankArenaBotAI.preferredEnemy(for: scout, among: [front, exposed], current: nil)
+        XCTAssertEqual(target?.playerIndex, exposed.playerIndex)
+        exposed.bodyAngle = 0
+        // Centerline passes just below row 31. Only a forward lead enters it.
+        scout.position.y = 30.95
+        exposed.position.y = scout.position.y
+        func aim(_ terrain: [TankArenaTileType]) -> TankArenaVector2 {
+            let field = TankArenaBotField(terrain: terrain, width: 64, height: 64, radius: 0.7)
+            return TankArenaBotAI.scoutSight(from: scout.position, at: exposed, field: field, config: config)
+        }
+        // A stationary broadside should be hit on the engine side of center.
+        exposed.currentSpeed = 0
+        let stationary = aim(plain).y
+        XCTAssertLessThan(stationary, -0.02)
+        exposed.currentSpeed = -1
+        XCTAssertLessThan(aim(plain).y, stationary)
+        exposed.currentSpeed = 1.65
+        XCTAssertGreaterThan(aim(plain).y, 0)
+        var blocked = plain
+        blocked[31 * 64 + 37] = .rock
+        XCTAssertEqual(aim(blocked).y, 0, accuracy: 0.0001)
     }
 
     func testVanguardChoosesWoundedVisibleEnemyAndScansOnlyWhenContactBreaks() throws {
@@ -85,6 +130,39 @@ final class TankArenaBotTacticsTests: XCTestCase {
         XCTAssertLessThan(after.tanks[0].currentSpeed, 0)
         XCTAssertEqual(after.tanks[0].bodyAngle, -.pi / 2, accuracy: 0.12)
         XCTAssertGreaterThan(after.tanks[0].abilityCooldownTicksRemaining, 0)
+    }
+
+    func testBarrageRequiresVisibleWarningAndReactionTimeAndHonorsMomentum() throws {
+        var tank = try arena(.light).snapshot().tanks[0]
+        tank.currentSpeed = 1.75
+        var memory = TankArenaBotMemory(), rng: UInt64 = 11
+        let danger = TankArenaArtilleryStrikeState(id: 61, ownerPlayerIndex: 2,
+            targetPosition: tank.position, radiusTiles: 3, delayTicksRemaining: 60, damage: 138)
+        func request(_ tick: Int, warnings: [TankArenaArtilleryStrikeState]) -> TankArenaInputState {
+            TankArenaBotAI.computeBotInput(botTank: tank, memory: &memory, allTanks: [1: tank], pickups: [],
+                warnings: warnings, terrain: plain, arenaWidth: 64, arenaHeight: 64,
+                tick: tick, visionRange: 10, config: config, hasLineOfSight: { _, _ in true },
+                findPath: { _, _ in nil }, rng: &rng)
+        }
+        _ = request(1, warnings: [danger])
+        XCTAssertEqual(memory.warnedStrike, 61)
+        XCTAssertGreaterThan(memory.evadeAfter, 1)
+        _ = request(6, warnings: [])
+        XCTAssertNil(memory.warnedStrike)
+        _ = request(8, warnings: [danger])
+        let deadline = memory.evadeAfter
+        XCTAssertGreaterThan(deadline, 8)
+        let order = request(deadline, warnings: [danger])
+        XCTAssertEqual(order.move.x, 1, accuracy: 0.001)
+        XCTAssertEqual(order.throttle, 1)
+        var blocked = plain
+        blocked[30 * 64 + 32] = .rock
+        let field = TankArenaBotField(terrain: blocked, width: 64, height: 64, radius: 0.7)
+        let escape = try XCTUnwrap(TankArenaBotAI.evade(tank, strike: danger, field: field, occupied: []))
+        XCTAssertLessThan(escape.move.x, 0.95)
+        tank.invulnerabilityTicksRemaining = 70
+        _ = request(deadline + 1, warnings: [danger])
+        XCTAssertNil(memory.warnedStrike)
     }
 
     func testPickupChoiceValuesAllSixToolsAndPassesWastefulOrRiskyCases() throws {
@@ -179,8 +257,10 @@ final class TankArenaBotTacticsTests: XCTestCase {
         let clear = try arena(.light), concealed = try arena(.light)
         for sim in [clear, concealed] {
             var state = sim.snapshot()
-            for y in 0..<64 { state.terrain[y * 64 + 33] = .rock }
+            for y in 0..<64 { state.terrain[y * 64 + 32] = .rock }
             if sim === concealed {
+                state.artilleryStrikes = [.init(id: 11, ownerPlayerIndex: 2,
+                    targetPosition: .init(x: 33.6, y: 30.5), radiusTiles: 3, delayTicksRemaining: 600, damage: 138)]
                 state.mines = [.init(id: 781, ownerPlayerIndex: 2, position: .init(x: 29.5, y: 34.5),
                                      armTicksRemaining: 200, lifeTicksRemaining: 900)]
                 state.tanks[1].health = 1
@@ -194,6 +274,7 @@ final class TankArenaBotTacticsTests: XCTestCase {
             concealed.advanceTick()
             XCTAssertEqual(clear.snapshot().tanks[0], concealed.snapshot().tanks[0])
             XCTAssertTrue(concealed.playerSnapshot(forPlayerIndex: 1).mines.isEmpty)
+            XCTAssertTrue(concealed.playerSnapshot(forPlayerIndex: 1).artilleryStrikes.isEmpty)
         }
     }
 

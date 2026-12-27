@@ -32,6 +32,7 @@ struct Round: Encodable {
     var quiet = Array(repeating: 0, count: 4)
     var stalledSeconds = Array(repeating: 0, count: 4)
     var tools = [String: Int]()
+    var bySlot = Array(repeating: [String: Int](), count: 4)
     var trace = [[[Int]]]()
 }
 
@@ -85,7 +86,10 @@ for tick in 1...(map.config.rules.timeLimitSeconds * 30) {
             frame.append([Int((tank.position.x * 10).rounded()), Int((tank.position.y * 10).rounded()),
                           tank.health, rivals, driving ? 1 : 0])
         }
-        if tank.discharge?.tick == tick { result.tools["shots", default: 0] += 1 }
+        if tank.discharge?.tick == tick {
+            result.tools["shots", default: 0] += 1
+            result.bySlot[i]["shots", default: 0] += 1
+        }
         if tank.abilityCooldownTicksRemaining > before.abilityCooldownTicksRemaining {
             let type = simAbility[tank.tankClass]!
             result.tools[type, default: 0] += 1
@@ -93,9 +97,19 @@ for tick in 1...(map.config.rules.timeLimitSeconds * 30) {
         if tank.mineCooldownTicksRemaining > before.mineCooldownTicksRemaining { result.tools["mines", default: 0] += 1 }
         if tank.deaths > before.deaths {
             result.deaths += 1
+            result.bySlot[i]["deaths", default: 0] += 1
             if state.damageEvents.last(where: { $0.targetPlayerIndex == id })?.sourcePlayerIndex == 0 {
                 result.neutralDeaths += 1
+                result.bySlot[i]["neutralDeaths", default: 0] += 1
             }
+        }
+    }
+    // Damage here includes fire from a captured gun owned by this slot.
+    for event in state.damageEvents where (1...4).contains(event.sourcePlayerIndex) {
+        let i = event.sourcePlayerIndex - 1
+        result.bySlot[i]["damage", default: 0] += event.damage
+        if event.impactType == .bullet || event.impactType == .cannon {
+            result.bySlot[i][event.hitZone.rawValue, default: 0] += 1
         }
     }
     if !frame.isEmpty { result.trace.append(frame) }

@@ -45,15 +45,63 @@ extension TankArenaBotField {
 }
 
 extension TankArenaBotAI {
+    /// The warning lasts two seconds. Preserve momentum when possible:
+    /// turning a heavy hull all the way around can cost the entire warning.
+    static func evade(_ tank: TankArenaTankState, strike: TankArenaArtilleryStrikeState,
+                      field: TankArenaBotField, occupied: [TankArenaVector2]) -> TankArenaInputState? {
+        let origin = tank.position
+        let nose = TankArenaVector2(x: -sin(tank.bodyAngle), y: cos(tank.bodyAngle))
+        var best: TankArenaInputState?
+        var score = -Double.infinity
+        for step in [0, 4, -1, 1, -3, 3, 2, -2] {
+            let angle = tank.bodyAngle + Double(step) * .pi / 4
+            let direction = TankArenaVector2(x: -sin(angle), y: cos(angle))
+            let alignment = direction.dot(nose)
+            let reverse = alignment < -0.3
+            let end = origin + direction * (reverse ? 1.6 : 2.5)
+            guard field.valid(end), field.clear(origin, end),
+                  occupied.allSatisfy({ ($0 - origin).dot(direction) <= 0 ||
+                      TankArenaCollision.circleEntry(from: origin, to: end, center: $0, radius: 1.8) == nil
+                  }) else { continue }
+            let merit = (end - strike.targetPosition).length + abs(alignment) * 1.5 + tank.currentSpeed * alignment
+            guard merit > score else { continue }
+            score = merit
+            var input = TankArenaInputState.idle
+            input.move = direction
+            input.throttle = reverse ? -1 : 1
+            best = input
+        }
+        return best
+    }
+
     static func preferredEnemy(for tank: TankArenaTankState, among visible: [TankArenaTankState],
                                current: Int?) -> TankArenaTankState? {
         func cost(_ rival: TankArenaTankState) -> Double {
             let wounded = Double(rival.health) / Double(max(1, rival.maxHealth)) < 0.45
             let finish = tank.tankClass == .medium && wounded ? 5.0 : 0
             let protection = rival.invulnerabilityTicksRemaining > 0 ? 12.0 : 0
-            return (rival.position - tank.position).length - finish + protection - (current == rival.playerIndex ? 1.0 : 0)
+            let delta = rival.position - tank.position
+            let nose = TankArenaVector2(x: -sin(rival.bodyAngle), y: cos(rival.bodyAngle))
+            let exposed = tank.tankClass == .light ? max(0, nose.dot(delta.normalized())) * 4 : 0
+            return delta.length - finish - exposed + protection - (current == rival.playerIndex ? 1.0 : 0)
         }
         return visible.min { cost($0) < cost($1) }
+    }
+
+    /// A Scout can see the heading and movement of a visible hull. Lead
+    /// across open ground and aim a little aft on a broadside. If the
+    /// predicted point is behind cover, keep the visible center instead.
+    static func scoutSight(from origin: TankArenaVector2, at rival: TankArenaTankState,
+                           field: TankArenaBotField, config: TankArenaV1Config) -> TankArenaVector2 {
+        let delta = rival.position - origin
+        guard let gun = config.classTuning[.light] else { return delta.normalized() }
+        let radius = config.physics.tankHitRadius
+        let travel = max(0, delta.length - config.physics.projectileSpawnOffset - radius)
+        let flight = min(1.2, travel / gun.projectileSpeedTilesPerSecond)
+        let nose = TankArenaVector2(x: -sin(rival.bodyAngle), y: cos(rival.bodyAngle))
+        let broadside = 1 - abs(nose.dot(delta.normalized()))
+        let aim = rival.position + nose * (rival.currentSpeed * flight - radius * 0.42 * broadside)
+        return field.openShot(origin, aim) ? (aim - origin).normalized() : delta.normalized()
     }
 
     static func preferredPickup(for tank: TankArenaTankState, pickups: [TankArenaPickupState],
@@ -124,16 +172,19 @@ extension TankArenaBotAI {
         } ?? false
         var goal: TankArenaVector2?
         var reverse = false
-        if let pickup, [.health, .shield, .nuke, .ammo].contains(pickup.type),
-           (pickup.position - tank.position).length < 4 && (loading || pickup.type == .nuke) {
+        if let pickup, (pickup.position - tank.position).length < 4,
+           (loading || pickup.type == .nuke || (tank.tankClass == .light && pickup.type == .shield)) {
             goal = pickup.position
         } else if let defender, (defender.position - tank.position).length > 4.6, !holding {
             let contest = defender.position + (tank.position - defender.position).normalized() * 3.5
             if field.valid(contest) { goal = contest }
-        } else if loading && !holding {
+        } else if (loading || (tank.tankClass == .light && tick < memory.maneuverUntil)) && !holding {
             if tick >= memory.maneuverUntil {
                 if tank.tankClass == .light {
-                    memory.maneuver = field.flank(enemy, from: tank.position)
+                    let nose = TankArenaVector2(x: -sin(enemy.bodyAngle), y: cos(enemy.bodyAngle))
+                    // No reason to drive around the front if we already
+                    // have a clear view of the engine compartment.
+                    memory.maneuver = nose.dot(bearing) > 0.65 ? nil : field.flank(enemy, from: tank.position)
                 } else {
                     memory.maneuver = field.shelter(from: tank.position, threat: enemy.position,
                                                   range: config.physics.visionRange, requireCover: true)
@@ -162,11 +213,15 @@ extension TankArenaBotAI {
             memory.progress = nil
             memory.drivingAnchor = nil
         }
+        let sight = tank.tankClass == .light
+            ? scoutSight(from: tank.position, at: enemy, field: field, config: config) : bearing
         let error = config.bots.aimErrorDegrees * .pi / 180 * (nextRandom(&rng) * 2 - 1)
-        input.aim = .init(x: cos(error) * bearing.x - sin(error) * bearing.y,
-                          y: sin(error) * bearing.x + cos(error) * bearing.y)
+        input.aim = .init(x: cos(error) * sight.x - sin(error) * sight.y,
+                          y: sin(error) * sight.x + cos(error) * sight.y)
         if ready {
-            input.firing = enemy.invulnerabilityTicksRemaining == 0 && field.openShot(tank.position, enemy.position)
+            let barrel = TankArenaVector2(x: -sin(tank.turretAngle), y: cos(tank.turretAngle))
+            let linedUp = tank.tankClass != .light || barrel.dot(sight) >= cos(atan2(config.physics.tankHitRadius, distance))
+            input.firing = linedUp && enemy.invulnerabilityTicksRemaining == 0 && field.openShot(tank.position, enemy.position)
             useEquipment(&input, tank: tank, enemy: enemy, memory: &memory, field: field, config: config,
                          defending: defender != nil)
         }
@@ -181,7 +236,10 @@ extension TankArenaBotAI {
         if tank.abilityCooldownTicksRemaining == 0 {
             switch tank.tankClass {
             case .light:
-                input.abilityActivated = (tank.reloadTicksRemaining > 60 || memory.state == .retreat) && input.move != .zero
+                let barrel = TankArenaVector2(x: -sin(enemy.turretAngle), y: cos(enemy.turretAngle))
+                let threatened = barrel.dot(delta.normalized()) < -0.3
+                input.abilityActivated = (tank.reloadTicksRemaining > 60 && threatened || memory.state == .retreat)
+                    && input.move != .zero && tank.invulnerabilityTicksRemaining < 30
             case .medium:
                 break // Radar is useful after breaking contact.
             case .heavy:

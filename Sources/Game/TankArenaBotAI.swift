@@ -29,6 +29,8 @@ struct TankArenaBotMemory {
     var threat: TankArenaVector2?
     var maneuver: TankArenaVector2?
     var maneuverUntil = 0
+    var warnedStrike: Int?
+    var evadeAfter = 0
     var lastMine: TankArenaVector2?
 
     var patrolPoints: [TankArenaVector2] = []
@@ -69,6 +71,9 @@ enum TankArenaBotAI {
         allTanks: [Int: TankArenaTankState],
         pickups: [TankArenaPickupState],
         observedObjectives: [TankArenaPillboxState] = [],
+        warnings: [TankArenaArtilleryStrikeState] = [],
+        repairTileVisible: Bool? = nil,
+        middlePatrol: Int = 2,
         terrain: [TankArenaTileType],
         arenaWidth: Int, arenaHeight: Int,
         tick: Int, visionRange: Double,
@@ -102,6 +107,10 @@ enum TankArenaBotAI {
             memory.lastKnownEnemyTicks[rival.playerIndex] = tick
         }
         if let enemy {
+            if tank.tankClass == .light, enemy.playerIndex != memory.targetPlayerIndex, previous == .engage {
+                memory.maneuver = nil
+                memory.maneuverUntil = 0
+            }
             if enemy.playerIndex != memory.targetPlayerIndex || (previous != .engage && previous != .retreat) {
                 memory.reactionUntil = tick + delay
             }
@@ -109,7 +118,8 @@ enum TankArenaBotAI {
         }
         for objective in observedObjectives { memory.knownObjectives[objective.id] = objective }
         if let repair = memory.repair, tick >= memory.repairUntil ||
-            (hasLineOfSight(origin, repair.position) && !pickups.contains { $0.id == repair.id && $0.isActive && $0.type == .health }) {
+            ((repairTileVisible ?? hasLineOfSight(origin, repair.position)) &&
+                !pickups.contains { $0.id == repair.id && $0.isActive && $0.type == .health }) {
             memory.repair = nil
         }
         if let repair = pickups.filter({ $0.type == .health && $0.isActive }).min(by: {
@@ -119,7 +129,29 @@ enum TankArenaBotAI {
             memory.repairUntil = tick + 900
         }
         if memory.patrolPoints.isEmpty {
-            memory.patrolPoints = field.patrol(from: origin, player: tank.playerIndex)
+            // A fast Scout can try a new crossing after losing a duel.
+            // Preserve the shorter approach for the slower armored hulls.
+            let attempts = tank.tankClass == .light ? tank.deaths : 0
+            memory.patrolPoints = field.patrol(from: origin, player: tank.playerIndex,
+                                               middlePatrol: middlePatrol, deaths: attempts)
+        }
+        let warning = warnings.filter {
+            (origin - $0.targetPosition).length <= $0.radiusTiles + 0.35 &&
+                tank.invulnerabilityTicksRemaining <= $0.delayTicksRemaining
+        }.min { $0.delayTicksRemaining < $1.delayTicksRemaining }
+        if memory.warnedStrike != warning?.id {
+            memory.warnedStrike = warning?.id
+            memory.evadeAfter = tick + delay
+        }
+        if let warning, tick >= memory.evadeAfter,
+           var order = evade(tank, strike: warning, field: field, occupied: memory.occupied) {
+            memory.progress = nil
+            memory.currentPath = nil
+            if let enemy, tick >= memory.reactionUntil {
+                order.aim = (enemy.position - origin).normalized()
+                order.firing = enemy.invulnerabilityTicksRemaining == 0 && field.openShot(origin, enemy.position)
+            }
+            return order
         }
         // A supply case can disappear in fog partway through a turn. If
         // repeatedly changing goals keeps us on the same little patch, leave

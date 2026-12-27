@@ -42,7 +42,7 @@ struct TankArenaBotField {
 
     /// Use the actual center-line roads. Their rows differ between River
     /// Valley and Canyon Pass. Smaller/test fields fall back to a local circuit.
-    func patrol(from spawn: TankArenaVector2, player: Int) -> [TankArenaVector2] {
+    func patrol(from spawn: TankArenaVector2, player: Int, middlePatrol: Int = 2, deaths: Int = 0) -> [TankArenaVector2] {
         let middle = width / 2
         var lanes: [Double] = []
         var first: Int?
@@ -60,7 +60,8 @@ struct TankArenaBotField {
         let near = spawn.y < h / 2 ? 0 : lanes.count - 1
         // One seat heads for the central road. The others start on their
         // nearest crossing, then circle around the opposite bank.
-        let opening = player == 2 ? lanes.count / 2 : near
+        let primary = player == middlePatrol ? lanes.count / 2 : near
+        let opening = (primary + max(0, deaths) % lanes.count) % lanes.count
         let side = spawn.x < w / 2 ? 1.0 : -1.0
         let bank = w * 0.27
         var points: [TankArenaVector2] = []
