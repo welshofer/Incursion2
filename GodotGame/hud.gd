@@ -334,7 +334,7 @@ func _input(event):
 func update_training(progress,tank_class: String="medium"):
 	training_step=""
 	training_active=progress is Dictionary
-	training_lane_active=training_active and not "blind" in progress.get("completed",[])
+	training_lane_active=false
 	restart_button.visible=training_active
 	if not training_active:training_guide.text="";return
 	var done=progress.get("completed",[])
@@ -363,6 +363,8 @@ func update_training(progress,tank_class: String="medium"):
 	for key in lessons:
 		if not key in done:
 			training_step=key
+			training_lane_active=key in ["blocked","front","rear","blind","radar"]
+			direction_cues.show_direction=key=="blind"
 			lines.append(lessons[key])
 			break
 	if lines.is_empty():lines.append("TRAINING COMPLETE · Explore, practice, or restart from this menu.")

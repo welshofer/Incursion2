@@ -28,6 +28,7 @@ var field_kit: PackedScene
 # Only local sessions with a field switcher reserve static scenery. No
 # vehicles, fog, pickups or team state belong to these reusable resources.
 var bridge_model: PackedScene
+var prepare_surface := false
 var standby := {}
 var geometry_key := 0
 var setup_ms := {}
@@ -139,9 +140,11 @@ func load_field(code: String, grid: Array, prepared: PackedScene = null, reuse :
     setup_ms = {"preload_ms":0., "instantiate_ms":0., "material_ms":0., "geometry_ms":0., "reused":false}
     if reuse=="off":
         bridge_model = null
+        prepare_surface = false
     elif not bridge_model:
         # Resolve the large import during initial deployment, before driving.
         bridge_model = prepared if code=="crossing" and prepared else load("res://models/crossing.glb")
+        prepare_surface = code!="crossing" and DisplayServer.get_name()!="headless"
         setup_ms.preload_ms = (Time.get_ticks_usec()-start)*.001
     if reuse!="routes":
         for entry in standby.values(): entry.scene.queue_free()
@@ -304,6 +307,16 @@ func follow(at: Vector2, dt: float, instant := false) -> void:
     camera.size = span
     var center := to_global(space(focus))
     camera.look_at_from_position(center + axis*40,center,Vector3.UP)
+    if prepare_surface:
+        # Compile the bridge's three additional surfaces on the opening
+        # draw, below the solid riverbed. Discard the instance that frame.
+        prepare_surface = false
+        var preview: Node3D = bridge_model.instantiate()
+        preview.position = to_local(center-axis*12.)
+        preview.scale = Vector3.ONE*.02
+        _dress(preview,0)
+        add_child(preview)
+        RenderingServer.frame_post_draw.connect(preview.queue_free,CONNECT_ONE_SHOT)
 
 
 func set_mask(data: PackedByteArray) -> void:

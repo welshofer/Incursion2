@@ -571,7 +571,13 @@ func check_optional_overlays(game):
 	key(game,KEY_F3)
 	hud.update_training({"completed":[]})
 	game._process(0.)
-	check(cue.visible and cue.lane.size()==2 and cue.north!=Vector2.ZERO,"Missing training arrow on lesson entry")
+	check(not cue.visible and not cue.show_direction,"Blind-fire prompt interrupted the first driving lesson")
+	hud.update_training({"completed":["drive","aim"]})
+	game._process(0.)
+	check(cue.visible and cue.lane.size()==2 and not cue.show_direction,"Cover lesson should show only the firing point")
+	hud.update_training({"completed":["drive","aim","blocked","reload","front","rear","mine","capture"]})
+	game._process(0.)
+	check(cue.visible and cue.show_direction and cue.lane.size()==2 and cue.north!=Vector2.ZERO,"Missing training arrow on blind fire")
 	for panel in ["map","menu"]:
 		game.map_open=panel=="map"
 		hud.menu.visible=panel=="menu"
@@ -953,36 +959,33 @@ func check_incoming(game, source):
 	second.id=392
 	second.targetPosition.x=38.
 	second.delayTicksRemaining=2
-	var warning
+	var ring
 	for pair in [[60,"2.0"],[16,"0.5"],[15,"0.5"],[1,"0.1"]]:
 		var packet=source.duplicate(true)
 		first.delayTicksRemaining=pair[0]
 		packet.snapshot.artilleryStrikes=[first.duplicate(true),second]
 		game.consume(packet)
-		var current=game.objects.strike391.tag
-		if not warning:warning=current
-		check(current==warning and current.text=="INCOMING "+pair[1]+"s","Incorrect incoming warning at "+str(pair[0]))
-		check(current.modulate==Color("ff8052" if pair[0]<=15 else "ffdc7d"),"Warning missed final half second")
-		check(game.objects.strike392.tag.text=="INCOMING 0.1s","Warnings shared a countdown")
-		check(current.global_position.is_equal_approx(Vector3(29.,.78,-34.)),"Strike anchor moved")
-	check(warning.fixed_size and warning.no_depth_test and warning.font==game.sights.strong,"Strike text shrinks with zoom")
-	check(warning.outline_render_priority>1 and warning.render_priority>warning.outline_render_priority and
-		warning.render_priority<game.field.fog.render_priority,"Strike warning lost its place between water and fog")
-	var viewport=SubViewport.new()
-	viewport.size=Vector2i(810,520)
-	root.add_child(viewport)
-	var sample=warning.duplicate()
-	viewport.add_child(sample)
-	var wide=sample.pixel_size
-	viewport.size=Vector2i(810,1080)
-	check(wide>0. and sample.pixel_size<wide,"Strike text grew beyond a tall window")
-	viewport.size=Vector2i(810,520)
-	check(is_equal_approx(sample.pixel_size,wide),"Strike text stayed small after resize")
-	viewport.free()
+		var current=game.objects.strike391.node
+		if not ring:ring=current
+		var tag=game.sights._warning(game.frame.artilleryStrikes[0])
+		check(current==ring and tag.get("text","")=="INCOMING "+pair[1]+"s","Incorrect incoming warning at "+str(pair[0]))
+		check(tag.get("ink")==Color("ff8052" if pair[0]<=15 else "ffdc7d"),"Warning missed final half second")
+		check(game.sights._warning(second).get("text","")=="INCOMING 0.1s","Warnings shared a countdown")
+		check(current.global_position.is_equal_approx(Vector3(29.,.08,-34.)),"Strike ring anchor moved")
+		var center=game.camera.unproject_position(Vector3(29.,.78,-34.))
+		check(tag.get("anchor",Vector2.INF).is_equal_approx(center),"Strike label lost its world position")
+		check(current.get_child_count()==0,"Strike created 3D text")
+	for veil in [1,255]:
+		game.mask[34*64+29]=veil
+		check(game.sights._warning(first).is_empty(),"Artillery label broke fog")
+		check(not game.sights._warning(second).is_empty(),"Visible countdown suppressed by a different strike")
+	game.mask[34*64+29]=0
+	first.delayTicksRemaining=0
+	check(game.sights._warning(first).is_empty(),"Expired artillery warning")
 	game.consume(source)
 	check(not game.objects.has("strike391") and not game.objects.has("strike392"),"Expired strike still tracked")
 	await process_frame
-	check(not is_instance_valid(warning),"Expired strike still present")
+	check(not is_instance_valid(ring),"Expired strike still present")
 
 func check_dust_visibility(game):
 	var fx=preload("res://ground_effects.gd").new(game.assets)

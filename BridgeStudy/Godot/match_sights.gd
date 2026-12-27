@@ -23,7 +23,9 @@ func _draw() -> void:
     if game.map_open:
         chart.overlay(self,game)
         return
-    if game.paused or hud_hidden or not game.by_model.has(game.me): return
+    if game.paused or hud_hidden or not game.by_model.has(game.me):
+        if not game.paused: _incoming()
+        return
     var tank: Dictionary = game.by_model[game.me]
     var alive: bool = tank.health>0 and tank.respawnTicksRemaining<=0
     var hint: String = game.hud.targeting_status.text
@@ -51,6 +53,7 @@ func _draw() -> void:
             if not game.artillery_aim:
                 _bearing(tank)
             _combat_marks()
+    _incoming()
     _orders(tank)
     if game.hud.show_map: chart.small(self,game)
     _instruments(tank,alive)
@@ -68,6 +71,27 @@ func _draw() -> void:
             label(hint,Vector2(area.x*.5,area.y-132),15,hint_ink,true,true)
         else:
             label(game.hud.effects_status.text,Vector2(41,area.y-126),14,CYAN,true)
+
+# The ring lives on the ground. Using the existing sight font for the
+# countdown avoids a new 3D text pipeline on the first incoming strike.
+func _warning(strike: Dictionary) -> Dictionary:
+    var pos := Vector2(strike.targetPosition.x,strike.targetPosition.y)
+    if not Rect2(0,0,64,64).has_point(pos): return {}
+    if game.mask[floori(pos.y)*64+floori(pos.x)]!=0: return {}
+    var ticks := int(strike.delayTicksRemaining)
+    if ticks<=0: return {}
+    return {"anchor":game.field.screen(pos-Vector2(32,32),.78),
+        "ink":Color("ff8052" if ticks<=15 else "ffdc7d"),
+        "text":"INCOMING %.1fs"%maxf(.1,ticks/30.)}
+
+func _incoming() -> void:
+    for strike in game.frame.get("artilleryStrikes",[]):
+        var warning := _warning(strike)
+        if warning.is_empty(): continue
+        var at: Vector2 = warning.anchor/units
+        if not Rect2(Vector2.ZERO,area).has_point(at): continue
+        at.y += -60. if at.y>91. else 60.
+        _hit_label(warning.text,at,warning.ink)
 
 func _cover_stop(origin: Vector2, distance: float) -> Vector2:
     var stop: Vector2 = game.visible_cover

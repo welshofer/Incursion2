@@ -212,7 +212,11 @@ func after_draw():
 				Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION)]
 			if previous_pipelines!=pipelines:
 				record({"event":"pipelines","draw":pipelines[0],"mesh":pipelines[1],"surface":pipelines[2],
-					"canvas":pipelines[3],"specialization":pipelines[4]})
+					"canvas":pipelines[3],"specialization":pipelines[4],"map":game.region,
+					"tanks":game.frame.tanks.size(),"shots":game.frame.projectiles.size(),
+					"smoke":game.frame.smokeClouds.size(),"artillery":game.frame.artilleryStrikes.size(),
+					"radar":game.frame.radarPings.size(),"mines":game.frame.mines.size(),
+					"impacts":game.frame.impacts.size(),"supplies":game.frame.pickups.size()})
 				previous_pipelines=pipelines
 		var viewport=game.get_viewport().get_viewport_rid()
 		var sample={"seconds":elapsed,"render_interval_ms":(time-last_draw)*1000,

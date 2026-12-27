@@ -22,3 +22,7 @@ static func local_angles(body: float, turret: float, steps: Dictionary, hull_tur
 	if direction.length_squared()>.001:
 		gun=rotate_toward(turret,atan2(-direction.x,direction.y),gun_step)
 	return Vector2(body+hull_step,gun)
+
+static func smooth_angles(previous: Vector2, target: Vector2, delta: float) -> Vector2:
+	var weight=1.-exp(-delta*45.)
+	return Vector2(lerp_angle(previous.x,target.x,weight),lerp_angle(previous.y,target.y,weight))
