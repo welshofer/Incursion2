@@ -1,0 +1,40 @@
+--- a/Sources/Game/TankArenaCombat.swift
++++ b/Sources/Game/TankArenaCombat.swift
+@@ -19,2 +19,24 @@
+         return max(1, Int(round(Double(baseDamage) * multiplier)))
++    }
++
++    static func armorMultiplier(
++        projectileAngle: Double,
++        targetBodyAngle: Double,
++        physics: TankArenaPhysicsConfig
++    ) -> (multiplier: Double, zone: TankArenaHitZone) {
++        let incomingDirection = projectileAngle + .pi
++        var relativeAngle = incomingDirection - (targetBodyAngle + .pi * 0.5)
++
++        while relativeAngle > .pi { relativeAngle -= 2 * .pi }
++        while relativeAngle < -.pi { relativeAngle += 2 * .pi }
++
++        let absAngle = abs(relativeAngle)
++
++        if absAngle < .pi / 4 {
++            return (physics.frontArmorMultiplier, .front)
++        } else if absAngle > 3 * .pi / 4 {
++            return (physics.rearArmorMultiplier, .rear)
++        } else {
++            return (physics.sideArmorMultiplier, .side)
++        }
+     }
+--- a/Sources/Game/TankArenaSimulation.swift
++++ b/Sources/Game/TankArenaSimulation.swift
+@@ -1306,5 +1306,8 @@
+                             maxRange: maximumShellRangeTiles, physics: config.physics)
+-                        let armor = TankArenaCombat.armorHit(contact: hit.position, center: target.position,
++                        let armor = TankArenaCombat.armorMultiplier(
++                            projectileAngle: atan2(projectile.velocity.y, projectile.velocity.x),
++                            targetBodyAngle: target.bodyAngle, physics: config.physics)
++                        let contact = TankArenaCombat.armorHit(contact: hit.position, center: target.position,
+                                                             bodyAngle: target.bodyAngle, physics: config.physics)
+-                        cue(.hit, for: playerIndex, zone: armor.zone, bearing: armor.bearing)
++                        cue(.hit, for: playerIndex, zone: armor.zone, bearing: contact.bearing)
+                         if confirmed { cue(.strike, for: owner, zone: armor.zone) }

@@ -12,6 +12,8 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 MAPS = {"river_valley": "River Valley", "canyon_pass": "Canyon Pass"}
+TOOLS = ("shots", "mines", "smokeScreen", "radarPing", "artilleryStrike",
+         "health", "shield", "speed", "ammo", "attackBoost", "nuke")
 
 
 def compile_probe(root, out):
@@ -39,7 +41,7 @@ def summary(games):
     def values(key):
         return [n for g in games for n in g[key]]
 
-    tools = collections.Counter()
+    tools = collections.Counter(dict.fromkeys(TOOLS, 0))
     for g in games:
         tools.update(g["tools"])
     sightings = values("firstSight")
@@ -50,9 +52,30 @@ def summary(games):
                 never_saw_rival=sightings.count(-1), no_contact_by_60s=sum(t < 0 or t > 1800 for t in sightings),
                 longest_stalled_s=max(values("stalledSeconds")), time_limits=sum(g["ticks"] == 21600 for g in games),
                 draws=sum(g["winner"] == 0 for g in games), scoreless=sum(not any(g["kills"]) for g in games),
-                median_lead=statistics.median(max(g["kills"]) for g in games),
+                median_high_score=statistics.median(max(g["kills"]) for g in games),
+                wins_by_slot=[sum(g["winner"] == i for g in games) for i in range(1, 5)],
+                kills_by_slot=[sum(g["kills"][i] for g in games) for i in range(4)],
                 deaths=total("deaths"), neutral_deaths=total("neutralDeaths"), captures=total("captures"),
                 defenses=total("defenses"), contests=sum(g["contests"] > 0 for g in games), tools=dict(tools))
+
+
+def write_rounds(games, path):
+    """Keep exact counts so comparisons can be recomputed without private logs."""
+    with path.open("w", newline="") as output:
+        writer = csv.writer(output, lineterminator="\n")
+        writer.writerow(["map", "starts", "seed", "round_ticks", "winner_slot",
+                         "kills_1", "kills_2", "kills_3", "kills_4", "deaths", "neutral_gun_deaths",
+                         "captures", "defenses", "contested_gun_ticks", "quiet_bot_ticks",
+                         "contact_ticks", "live_ticks", "longest_stalled_s",
+                         "first_sight_tick_1", "first_sight_tick_2", "first_sight_tick_3",
+                         "first_sight_tick_4", *TOOLS])
+        for g in games:
+            writer.writerow([MAPS[g["field"]], "swapped" if g["swapped"] else "original",
+                             g["seed"], g["ticks"], g["winner"], *g["kills"], g["deaths"],
+                             g["neutralDeaths"], g["captures"], g["defenses"], g["contests"],
+                             sum(g["quiet"]), sum(g["contact"]), sum(g["live"]),
+                             max(g["stalledSeconds"]), *g["firstSight"],
+                             *(g["tools"].get(tool, 0) for tool in TOOLS)])
 
 
 def check_reference(games):
@@ -93,6 +116,7 @@ def main():
         games = list(pool.map(measure, scenarios))
     if args.check_build7:
         check_reference(games)
+    write_rounds(games, out / "rounds.csv")
     report = {"all": summary(games)}
     for field, swap in itertools.product(MAPS, (False, True)):
         label = field + ("_swapped" if swap else "_original")
