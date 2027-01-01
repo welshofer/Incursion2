@@ -43,24 +43,30 @@ func check_direct_exit(path: String, action: String):
 	DirAccess.remove_absolute(path)
 	DirAccess.remove_absolute(path+".controls.json")
 
-func check_failed_exit(path: String, retry: bool):
+func check_failed_exit(path: String, retry: bool, stalled: bool=false):
 	var hud=preload("res://hud.gd").new()
 	hud.settings_path=path
 	root.add_child(hud)
 	var events=[]
 	hud.leave_requested.connect(func():events.append("leave"))
 	hud.restart_requested.connect(func():events.append("restart"))
-	hud.update_training({"completed":[]})
+	if not stalled:hud.update_training({"completed":[]})
 	hud.toggle_pause()
 	hud.menu_stack.find_children("*","CheckButton",false,false)[0].button_pressed=false
 	# Opening the menu wrote a file here, so it cannot be a parent directory.
 	hud.settings_path=path.path_join("settings.cfg")
-	press(hud,"RESTART TRAINING" if retry else "LOBBY  /  FRIENDS")
-	check(events.is_empty() and hud.settings_notice.visible,"Failed save silently left the menu")
+	if stalled:
+		press(hud,"RESUME")
+		check(hud.settings_dirty and not hud.menu.visible,"Resume did not retain the failed save")
+		hud.set_host_stalled(true)
+		press(hud,"LEAVE MATCH")
+		hud.set_host_stalled(false)
+	else:press(hud,"RESTART TRAINING" if retry else "LOBBY  /  FRIENDS")
+	check(events.is_empty() and hud.settings_notice.visible,"Failed save silently left the match")
 	if retry:
 		hud.settings_path=path
 		press(hud,"RETRY SAVE")
-		check(events==["restart"] and not hud.settings_notice.visible,"Retry did not restart exactly once")
+		check(events==["leave" if stalled else "restart"] and not hud.settings_notice.visible,"Retry took the wrong transition")
 		var saved=ConfigFile.new()
 		check(saved.load(path)==OK and not saved.get_value("game","mouse",true),"Retry lost the changed aim mode")
 	else:
@@ -75,6 +81,7 @@ func run():
 		check_direct_exit(OS.get_cache_dir().path_join("incursion-exit-%d.cfg"%Time.get_ticks_usec()),action)
 	for retry in [true,false]:
 		check_failed_exit(OS.get_cache_dir().path_join("incursion-failed-exit-%d.cfg"%Time.get_ticks_usec()),retry)
+		check_failed_exit(OS.get_cache_dir().path_join("incursion-stalled-exit-%d.cfg"%Time.get_ticks_usec()),retry,true)
 	var hud=preload("res://hud.gd").new()
 	var game=preload("res://battlefield.gd").new();game.hud=hud
 	var path=OS.get_cache_dir().path_join("incursion-settings-test-%d"%Time.get_ticks_usec())

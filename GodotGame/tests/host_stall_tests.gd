@@ -15,7 +15,15 @@ func run():
 	battlefield.opening_attempts=1;battlefield.handshake_complete=true
 	check(not battlefield.can_retry_opening(),"An accepted match could reconnect with old commands")
 	battlefield.hud=hud;battlefield.hello_sent=true
+	hud.install_sights(Control.new())
 	battlefield.set_host_stalled(true)
+	await process_frame
+	await process_frame
+	var status=hud.connection_status.get_global_rect()
+	var leave=hud.host_leave_button.get_global_rect()
+	check(status.has_area() and leave.has_area() and not status.intersects(leave),
+		"Host-stall text intersects Leave Match: %s / %s"%[status,leave])
+	check(hud.root.get_global_rect().encloses(leave),"Leave Match is outside the viewport")
 	for second in range(4,20):
 		battlefield.heartbeat_at=float(second)
 		battlefield.update_connection_status(float(second))

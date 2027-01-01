@@ -18,6 +18,7 @@ var tank_status: Label
 var gun_status: Label
 var equipment: Label
 var map: TextureRect
+var connection_row: HBoxContainer
 var connection_status: Label
 var host_leave_button: Button
 var settings_path="user://settings.cfg"
@@ -84,9 +85,14 @@ func _ready():
 	get_window().close_requested.connect(request_exit)
 	tank_layer=Control.new();tank_layer.mouse_filter=Control.MOUSE_FILTER_IGNORE;root.add_child(tank_layer)
 	tank_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	connection_status=label("",15);root.add_child(connection_status);connection_status.position=Vector2(20,90)
-	host_leave_button=Button.new();host_leave_button.text="LEAVE MATCH";root.add_child(host_leave_button);host_leave_button.position=Vector2(20,120);host_leave_button.hide()
-	host_leave_button.pressed.connect(func():leave_requested.emit())
+	connection_row=HBoxContainer.new();root.add_child(connection_row);connection_row.position=Vector2(20,90)
+	connection_row.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	connection_row.add_theme_constant_override("separation",12)
+	connection_status=label("",15);connection_row.add_child(connection_status)
+	connection_status.add_theme_color_override("font_outline_color",Color.BLACK)
+	connection_status.add_theme_constant_override("outline_size",4)
+	host_leave_button=Button.new();host_leave_button.text="LEAVE MATCH";connection_row.add_child(host_leave_button);host_leave_button.hide()
+	host_leave_button.pressed.connect(request_exit)
 	diagnostics=label("",12);root.add_child(diagnostics);diagnostics.position=Vector2(20,110);diagnostics.hide();diagnostics.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	var top=panel();root.add_child(top);top.position=Vector2(20,20)
 	score=label("INCURSION 2   /   RIVER VALLEY\nConnecting to your match…",18);top.add_child(score)
@@ -208,7 +214,7 @@ func install_sights(instruments: Control):
 	tank_layer.hide()
 	map.hide()
 	direction_cues.compass=false
-	connection_status.position=Vector2(20,115)
+	connection_row.position=Vector2(20,115)
 	diagnostics.position=Vector2(20,155)
 
 func toggle_pause():
