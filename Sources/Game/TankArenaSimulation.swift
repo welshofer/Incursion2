@@ -1551,7 +1551,6 @@ final class TankArenaSimulation {
                         healthRestored: max(0, tank.health - before.health),
                         reloadTicksRemoved: max(0, before.reloadTicksRemaining - tank.reloadTicksRemaining),
                         durationTicks: duration)
-                    tanksByPlayerIndex[playerIndex] = tank
                     consumedByPlayerIndex = playerIndex
                     break
                 }
@@ -1580,8 +1579,11 @@ final class TankArenaSimulation {
         case .attackBoost:
             tank.attackBoostTicksRemaining = max(tank.attackBoostTicksRemaining, secondsToTicks(effects.attackBoostDurationSeconds))
         case .nuke:
+            // Blast kills credit the collector in the damage path, not in this local copy.
             applyNuke(from: collectorPlayerIndex, center: tank.position)
+            return
         }
+        tanksByPlayerIndex[collectorPlayerIndex] = tank
     }
 
     private func applyNuke(from ownerPlayerIndex: Int, center: TankArenaVector2) {

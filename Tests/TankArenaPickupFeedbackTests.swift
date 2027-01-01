@@ -45,6 +45,71 @@ final class TankArenaPickupFeedbackTests: XCTestCase {
         XCTAssertEqual(try collect(.ammo, reload: 0).snapshot().pickups.first?.collection?.reloadTicksRemoved, 0)
     }
 
+    private func blastMatch(rewards: Bool = true) throws -> TankArenaSimulation {
+        var config = TankArenaMapSelection.riverValley.config
+        config.rules.spawnInvulnerabilitySeconds = 0
+        config.killRewards.enabled = rewards
+        config.pickups.enabled = [.nuke]
+        let center = TankArenaVector2(x: 20.5, y: 20.5)
+        let map = TankArenaMapGenerator.GeneratedMap(
+            terrain: Array(repeating: .road, count: 4096), width: 64, height: 64,
+            spawnPoints: [center, .init(x: 22.5, y: 20.5), .init(x: 18.5, y: 20.5), .init(x: 26.5, y: 20.5)],
+            pickupSpawnPoints: [center], pillboxSpawnPoints: [])
+        return try TankArenaSimulation(config: config, humanPlayerCount: 4,
+            arenaWidthTiles: 64, arenaHeightTiles: 64, classSelections: [1: .medium], battlefield: map)
+    }
+
+    func testBlastAwardsWinningKillUnlessTargetIsShielded() throws {
+        for shielded in [false, true] {
+            let simulation = try blastMatch()
+            var state = simulation.snapshot()
+            state.tanks[0].health = 60
+            state.tanks[0].kills = 9
+            state.tanks[1].health = 1
+            state.tanks[1].invulnerabilityTicksRemaining = shielded ? 30 : 0
+            simulation.restoreState(from: state)
+            simulation.advanceTick()
+
+            let result = simulation.snapshot()
+            let collector = result.tanks[0]
+            XCTAssertEqual(result.tanks[1].deaths, shielded ? 0 : 1)
+            XCTAssertEqual(collector.kills, shielded ? 9 : 10)
+            XCTAssertEqual(collector.health, shielded ? 60 : 84)
+            XCTAssertEqual(collector.minesRemaining, shielded ? 3 : 4)
+            XCTAssertEqual(result.winnerPlayerIndex, shielded ? nil : 1)
+            XCTAssertEqual(result.scores[0].kills, collector.kills)
+            let local = simulation.playerSnapshot(forPlayerIndex: 1)
+            let peer = simulation.dynamicSnapshot(forPlayerIndex: 4)
+            XCTAssertEqual(local.scores, result.scores)
+            XCTAssertEqual(peer.scores, result.scores)
+            XCTAssertEqual(local.winnerPlayerIndex, result.winnerPlayerIndex)
+            XCTAssertEqual(peer.winnerPlayerIndex, result.winnerPlayerIndex)
+            XCTAssertEqual(local.pickups.first?.collection?.playerIndex, 1)
+            XCTAssertNil(try XCTUnwrap(peer.pickups.first).collection)
+            simulation.advanceTick()
+            XCTAssertEqual(simulation.snapshot().scores, result.scores)
+        }
+    }
+
+    func testBlastCreditsEachKillAndRespectsRewardCapsAndDisabledRewards() throws {
+        for rewards in [true, false] {
+            let simulation = try blastMatch(rewards: rewards)
+            var state = simulation.snapshot()
+            state.tanks[0].health = 90
+            state.tanks[0].minesRemaining = 5
+            for index in 1...3 { state.tanks[index].health = 1 }
+            simulation.restoreState(from: state)
+            simulation.advanceTick()
+
+            let result = simulation.snapshot()
+            XCTAssertEqual(result.tanks.map(\.deaths), [0, 1, 1, 0])
+            XCTAssertEqual(result.tanks[3].health, 1)
+            XCTAssertEqual(result.tanks[0].kills, 2)
+            XCTAssertEqual(result.tanks[0].health, rewards ? 120 : 90)
+            XCTAssertEqual(result.tanks[0].minesRemaining, rewards ? 6 : 5)
+        }
+    }
+
     func testCollectionFeedbackIsPrivateToCollectorAndOlderSnapshotsDecode() throws {
         let simulation = try collect(.health)
         var state = simulation.snapshot(); state.tanks[1].position = state.tanks[0].position
