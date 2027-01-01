@@ -114,7 +114,6 @@ func _ready():
 	Engine.max_fps=90
 	get_tree().auto_accept_quit=false
 	get_window().min_size=Vector2i(810,520)
-	get_window().close_requested.connect(leave)
 	get_window().focus_entered.connect(func(): set_activity(true))
 	get_window().focus_exited.connect(func(): set_activity(false))
 	Input.set_default_cursor_shape(Input.CURSOR_CROSS)

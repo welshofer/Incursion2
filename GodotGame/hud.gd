@@ -22,6 +22,9 @@ var settings_path="user://settings.cfg"
 var settings_save_error: Error=OK
 var settings_notice: HBoxContainer
 var retry_settings_button: Button
+var discard_settings_button: Button
+var settings_dirty=false
+var pending_exit: Signal
 var map_base: Image
 var map_terrain: Array=[]
 var map_fog=PackedByteArray()
@@ -73,6 +76,7 @@ func _ready():
 	bindings.load_settings(settings)
 	root=Control.new();root.mouse_default_cursor_shape=Control.CURSOR_CROSS;root.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(root)
 	get_viewport().size_changed.connect(resize);resize()
+	get_window().close_requested.connect(request_exit)
 	tank_layer=Control.new();tank_layer.mouse_filter=Control.MOUSE_FILTER_IGNORE;root.add_child(tank_layer)
 	tank_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	connection_status=label("",15);root.add_child(connection_status);connection_status.position=Vector2(20,90)
@@ -113,7 +117,7 @@ func _ready():
 	title.modulate=Color("f4c373");stack.add_child(title)
 	var actions=HBoxContainer.new();stack.add_child(actions)
 	var resume=Button.new();resume.text="RESUME";actions.add_child(resume);resume.pressed.connect(toggle_pause)
-	var leave=Button.new();leave.text="LOBBY  /  FRIENDS";actions.add_child(leave);leave.pressed.connect(func():leave_requested.emit())
+	var leave=Button.new();leave.text="LOBBY  /  FRIENDS";actions.add_child(leave);leave.pressed.connect(request_exit)
 	for button in [resume,leave]:
 		button.custom_minimum_size.y=38
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -129,11 +133,14 @@ func _ready():
 			if setting[2]=="mouse": mouse_aim=value
 			elif setting[2]=="map": show_map=value
 			else: reduced=value
+			settings_dirty=true
 		)
 	stack.add_child(label("HUD size",14));var scale_slider=HSlider.new();scale_slider.min_value=0.75;scale_slider.max_value=1.5;scale_slider.step=0.05;scale_slider.value=ui_scale;stack.add_child(scale_slider)
-	scale_slider.value_changed.connect(func(value):ui_scale=value;resize())
-	stack.add_child(label("Sound volume",14));var slider=HSlider.new();slider.min_value=0;slider.max_value=1;slider.step=0.01;slider.value=volume;stack.add_child(slider);slider.value_changed.connect(func(value): volume=value)
-	stack.add_child(label("Engine rumble",14));var engine_slider=HSlider.new();engine_slider.min_value=0;engine_slider.max_value=1;engine_slider.step=0.01;engine_slider.value=engine_volume;stack.add_child(engine_slider);engine_slider.value_changed.connect(func(value): engine_volume=value)
+	scale_slider.value_changed.connect(func(value):ui_scale=value;settings_dirty=true;resize())
+	stack.add_child(label("Sound volume",14));var slider=HSlider.new();slider.min_value=0;slider.max_value=1;slider.step=0.01;slider.value=volume;stack.add_child(slider)
+	slider.value_changed.connect(func(value):volume=value;settings_dirty=true)
+	stack.add_child(label("Engine rumble",14));var engine_slider=HSlider.new();engine_slider.min_value=0;engine_slider.max_value=1;engine_slider.step=0.01;engine_slider.value=engine_volume;stack.add_child(engine_slider)
+	engine_slider.value_changed.connect(func(value):engine_volume=value;settings_dirty=true)
 	mine_help=label("",13);stack.add_child(mine_help);update_hints()
 	stack.add_child(label("CONTROLS",20))
 	binding_status=label("Choose a control, then press its new key. Escape cancels.",11);binding_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;stack.add_child(binding_status)
@@ -143,13 +150,23 @@ func _ready():
 		var button=Button.new();button.text=bindings.title(action);button.custom_minimum_size.x=100;row.add_child(button);binding_buttons[action]=button
 		button.pressed.connect(func():waiting_binding=action;binding_status.text="Press a key for "+bindings.TITLES[action]+". Escape cancels.")
 	training_guide=label("",13);stack.add_child(training_guide)
-	restart_button=Button.new();restart_button.text="RESTART TRAINING";stack.add_child(restart_button);restart_button.hide();restart_button.pressed.connect(func():restart_requested.emit())
+	restart_button=Button.new();restart_button.text="RESTART TRAINING";stack.add_child(restart_button);restart_button.hide();restart_button.pressed.connect(request_exit.bind(true))
 	var reset=Button.new();reset.text="RESET CONTROLS";stack.add_child(reset);reset.pressed.connect(func():bindings.reset();update_hints();save_settings())
 	resize()
 	settings_notice=HBoxContainer.new();root.add_child(settings_notice);settings_notice.position=Vector2(20,156)
-	var save_message=label("Settings or lobby hints could not be saved. Retry to keep them in sync.",12);save_message.modulate=Color(1,0.78,0.35);settings_notice.add_child(save_message)
+	var save_message=label("Settings or lobby hints\ncould not be saved.",12);save_message.modulate=Color(1,0.78,0.35);settings_notice.add_child(save_message)
 	retry_settings_button=Button.new();retry_settings_button.text="RETRY SAVE";settings_notice.add_child(retry_settings_button)
-	retry_settings_button.pressed.connect(save_settings)
+	retry_settings_button.pressed.connect(func():
+		if pending_exit.is_null():save_settings()
+		else:request_exit(pending_exit==restart_requested)
+	)
+	discard_settings_button=Button.new();settings_notice.add_child(discard_settings_button);discard_settings_button.hide()
+	discard_settings_button.pressed.connect(func():
+		if pending_exit.is_null():return
+		var action:=pending_exit
+		clear_pending_exit()
+		action.emit()
+	)
 	settings_save_error=bindings.publish_presentation(settings_path,mouse_aim)
 	settings_notice.visible=settings_save_error!=OK
 
@@ -192,7 +209,23 @@ func toggle_pause():
 		menu_stack.get_node("FreeDrive").visible=field_sights!=null and not field_sights.game.variant.is_empty()
 	save_settings()
 
+func request_exit(restart: bool=false):
+	waiting_binding=""
+	var action:=restart_requested if restart else leave_requested
+	if settings_dirty and save_settings()!=OK:
+		pending_exit=action
+		discard_settings_button.text="RESTART ANYWAY" if restart else "LEAVE ANYWAY"
+		discard_settings_button.show()
+		return
+	action.emit()
+
+func clear_pending_exit():
+	pending_exit=Signal()
+	discard_settings_button.hide()
+
 func save_settings() -> Error:
+	# Resume, reset or rebind must not later retry a previously cancelled exit.
+	clear_pending_exit()
 	var settings=ConfigFile.new();settings.set_value("game","mouse",mouse_aim);settings.set_value("game","map",show_map)
 	settings.set_value("game","reduced",reduced);settings.set_value("game","volume",volume)
 	settings.set_value("game","engine_volume",engine_volume);settings.set_value("game","hud_scale",ui_scale);bindings.save(settings)
@@ -203,7 +236,8 @@ func save_settings() -> Error:
 	if settings_save_error!=OK:DirAccess.remove_absolute(temporary)
 	if settings_save_error==OK:settings_save_error=bindings.publish_presentation(settings_path,mouse_aim)
 	# This notification belongs to settings, independently of connection/host state.
-	settings_notice.visible=settings_save_error!=OK
+	settings_dirty=settings_save_error!=OK
+	settings_notice.visible=settings_dirty
 	settings_notice.tooltip_text=error_string(settings_save_error) if settings_save_error!=OK else ""
 	return settings_save_error
 
