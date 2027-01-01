@@ -52,6 +52,10 @@ mine before making contact.
 | Free Drive | Practice, change routes or press B for a skirmish |
 | Training | Guided lessons with stationary targets |
 
+When someone reaches the kill target or time runs out, all hits from that
+simulation tick count. The player with the most kills wins. A tie for the
+lead is a draw, regardless of deaths or turret defenses.
+
 The Scout reloads in **5 seconds**, the Vanguard in **7.5** and the Juggernaut
 in **10**. Their special abilities are smoke, radar and artillery respectively.
 

@@ -1684,26 +1684,13 @@ final class TankArenaSimulation {
     private static let drawWinnerIndex = 0
 
     private func resolveWinCondition() {
-        if let tank = tanksByPlayerIndex.values.first(where: { $0.kills >= config.rules.killTarget }) {
-            winnerPlayerIndex = tank.playerIndex
-            return
-        }
-
+        let tanks = tanksByPlayerIndex.values
+        guard let leader = tanks.max(by: { $0.kills < $1.kills }) else { return }
         let elapsedSeconds = Double(tickValue) / Double(ticksPerSecond)
-        guard elapsedSeconds >= Double(config.rules.timeLimitSeconds) else { return }
+        guard leader.kills >= config.rules.killTarget || elapsedSeconds >= Double(config.rules.timeLimitSeconds) else { return }
 
-        let ranked = tanksByPlayerIndex.values.sorted {
-            if $0.kills == $1.kills {
-                return $0.deaths < $1.deaths
-            }
-            return $0.kills > $1.kills
-        }
-
-        if ranked.count >= 2, ranked[0].kills == ranked[1].kills {
-            winnerPlayerIndex = TankArenaSimulation.drawWinnerIndex
-        } else {
-            winnerPlayerIndex = ranked.first?.playerIndex
-        }
+        let tied = tanks.contains { $0.playerIndex != leader.playerIndex && $0.kills == leader.kills }
+        winnerPlayerIndex = tied ? Self.drawWinnerIndex : leader.playerIndex
     }
 
     // MARK: - Spawn & Respawn

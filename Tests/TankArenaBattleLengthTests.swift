@@ -3,6 +3,12 @@ import XCTest
 @testable import Incursion2
 
 final class TankArenaBattleLengthTests: XCTestCase {
+    private func roundTrip<T: Codable>(_ value: T, type: TankArenaMessageType) throws -> T {
+        let data = try XCTUnwrap(TankArenaMessageSerializer.encode(value, type: type))
+        let packet = try XCTUnwrap(TankArenaMessageSerializer.decode(data: data))
+        return try XCTUnwrap(TankArenaMessageSerializer.decodePayload(T.self, from: packet.payload))
+    }
+
     func testExactRulesSurviveLobbyReadyAndStartHandshake() throws {
         let short = TankArenaCompatibility.current(map: .riverValley)
         let strategic = TankArenaCompatibility.current(map: .riverValley, battleLength: .strategic)
@@ -16,15 +22,102 @@ final class TankArenaBattleLengthTests: XCTestCase {
         let ready = TankArenaLobbyReadyMessage(gamePlayerID: "guest", isReady: true, selectedClass: .medium, compatibility: strategic)
         let start = TankArenaStartMatchMessage(randomSeed: 9, humanPlayerIndices: [1, 2], classSelections: [:], playerIndexByGamePlayerID: ["host": 1, "guest": 2], compatibility: strategic, swapApproaches: true)
         let update = TankArenaLobbyUpdateMessage(players: [], hostGamePlayerID: "host", compatibility: strategic)
-        func roundTrip<T: Codable>(_ value: T, type: TankArenaMessageType) throws -> T {
-            let data = try XCTUnwrap(TankArenaMessageSerializer.encode(value, type: type))
-            let packet = try XCTUnwrap(TankArenaMessageSerializer.decode(data: data))
-            return try XCTUnwrap(TankArenaMessageSerializer.decodePayload(T.self, from: packet.payload))
-        }
         XCTAssertEqual(try roundTrip(ready, type: .lobbyReady).compatibility, strategic)
         XCTAssertEqual(try roundTrip(start, type: .startMatch).compatibility, strategic)
         XCTAssertEqual(try roundTrip(start, type: .startMatch).swapApproaches, true)
         XCTAssertEqual(try roundTrip(update, type: .lobbyUpdate).compatibility, strategic)
+    }
+
+    private func battle(_ length: TankArenaBattleLength) throws -> TankArenaSimulation {
+        let map = TankArenaMapGenerator.GeneratedMap(
+            terrain: Array(repeating: .groundA, count: 4096), width: 64, height: 64,
+            spawnPoints: [.init(x: 10.5, y: 10.5), .init(x: 16.5, y: 10.5),
+                          .init(x: 10.5, y: 16.5), .init(x: 16.5, y: 16.5)],
+            pickupSpawnPoints: [], pillboxSpawnPoints: [])
+        return try TankArenaSimulation(config: TankArenaMapSelection.riverValley.config(battleLength: length),
+            humanPlayerCount: 4, arenaWidthTiles: 64, arenaHeightTiles: 64, battlefield: map)
+    }
+
+    @MainActor
+    private func checkTerminalViews(_ simulation: TankArenaSimulation, length: TankArenaBattleLength) throws {
+        let end = simulation.snapshot()
+        for player in 1...4 {
+            let view = try roundTrip(simulation.playerSnapshot(forPlayerIndex: player), type: .terminalResult)
+            XCTAssertEqual(view.winnerPlayerIndex, end.winnerPlayerIndex)
+            XCTAssertEqual(view.scores, end.scores)
+            if player == 1 { continue }
+
+            let session = TankArenaNetworkSession(match: GKMatch())
+            let client = try TankArenaMatchDriver(mode: .client(session), localPlayerIndex: player,
+                classSelections: nil, humanPlayerIndices: [1, 2, 3, 4], randomSeed: 9, battleLength: length)
+            defer { client.stop() }
+            var results: [TankArenaSnapshot] = []
+            client.onMatchEnded = { results.append($0) }
+            let deliver = try XCTUnwrap(session.onFullSnapshotReceived)
+            deliver(view)
+            deliver(view)
+            XCTAssertEqual(results, [view])
+        }
+    }
+
+    @MainActor
+    func testSimultaneousTargetCrossingsUseAllHitsRegardlessOfOrder() throws {
+        for length in TankArenaBattleLength.allCases {
+            let goal = length.killTarget
+            for extraKill in [false, true] {
+                let simulation = try battle(length)
+                var state = simulation.snapshot()
+                state.tanks[0].kills = goal - 1
+                state.tanks[1].kills = goal - 1
+                state.tanks[1].deaths = 3
+                state.scores[0].defenses = 2
+                for index in state.tanks.indices {
+                    state.tanks[index].invulnerabilityTicksRemaining = 0
+                    state.tanks[index].health = 1
+                }
+                // Two lethal shells are already in flight. A third can take player 2 past the target.
+                let shots = extraKill ? [(1, 3), (2, 4), (2, 1)] : [(1, 3), (2, 4)]
+                state.projectiles = shots.enumerated().map { index, shot in
+                    let (owner, victim) = shot
+                    let target = state.tanks[victim - 1].position
+                    let direction = (target - state.tanks[owner - 1].position).normalized()
+                    return TankArenaProjectileState(id: index + 1, ownerPlayerIndex: owner,
+                        position: target - direction * 0.8, velocity: direction * 0.2,
+                        damage: 100, impactType: .cannon, lifeTicksRemaining: 5, bouncesRemaining: 0)
+                }
+                for reversed in [false, true] {
+                    if reversed { state.tanks.reverse(); state.projectiles.reverse() }
+                    simulation.restoreState(from: state)
+                    simulation.advanceTick()
+                    let end = simulation.snapshot()
+                    XCTAssertEqual(end.damageEvents.count, shots.count)
+                    XCTAssertEqual(end.scores.map(\.kills), [goal, extraKill ? goal + 1 : goal, 0, 0])
+                    XCTAssertEqual(end.winnerPlayerIndex, extraKill ? 2 : 0, "\(length), reversed: \(reversed)")
+                    try checkTerminalViews(simulation, length: length)
+                    simulation.advanceTick()
+                    XCTAssertEqual(simulation.snapshot(), end)
+                }
+            }
+        }
+    }
+
+    func testTimeLimitUsesKillsOnlyAndDoesNotEndEarly() throws {
+        for length in TankArenaBattleLength.allCases {
+            for tied in [false, true] {
+                let simulation = try battle(length)
+                var state = simulation.snapshot()
+                state.tick = length.timeLimitSeconds * TankArenaSimulation.ticksPerSecond - 2
+                state.tanks[0].kills = 4
+                state.tanks[1].kills = tied ? 4 : 5
+                state.tanks[1].deaths = 3
+                state.scores[0].defenses = 2
+                simulation.restoreState(from: state)
+                simulation.advanceTick()
+                XCTAssertNil(simulation.snapshot().winnerPlayerIndex)
+                simulation.advanceTick()
+                XCTAssertEqual(simulation.snapshot().winnerPlayerIndex, tied ? 0 : 2)
+            }
+        }
     }
 
     @MainActor
