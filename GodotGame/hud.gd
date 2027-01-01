@@ -7,6 +7,8 @@ var match_rules: Dictionary={}
 var training_guide: Label
 var restart_button: Button
 var training_active=false
+var training_completed: Array=[]
+var training_class="medium"
 var training_lane_active=false
 var training_step=""
 var direction_cues: Control
@@ -130,7 +132,9 @@ func _ready():
 	for setting in [["Aim with mouse",mouse_aim,"mouse"],["Show tactical map",show_map,"map"],["Reduce effects",reduced,"reduced"]]:
 		var toggle=CheckButton.new();toggle.text=setting[0];toggle.button_pressed=setting[1];stack.add_child(toggle)
 		toggle.toggled.connect(func(value):
-			if setting[2]=="mouse": mouse_aim=value
+			if setting[2]=="mouse":
+				mouse_aim=value
+				update_hints()
 			elif setting[2]=="map": show_map=value
 			else: reduced=value
 			settings_dirty=true
@@ -352,8 +356,10 @@ func update_hints():
 	if mine_help!=null:
 		mine_help.text="Destroy a turret to capture it. It rebuilds and fights for you.\n%s drops a mine behind you. Move clear before it arms.\nDrive over crates for power-ups. Online matches stay live."%bindings.title("mine")
 	if control_hint!=null:
-		control_hint.text="%s %s DRIVE · %s %s TURN · MOUSE AIM\nCLICK / %s FIRE · %s INSPECT · ESC MENU"%[bindings.title("drive_forward"),bindings.title("drive_back"),bindings.title("turn_left"),bindings.title("turn_right"),bindings.title("fire"),bindings.title("inspect")]
+		var aim="MOUSE" if mouse_aim else "%s %s"%[bindings.title("turret_left"),bindings.title("turret_right")]
+		control_hint.text="%s %s DRIVE · %s %s TURN · %s AIM\nCLICK / %s FIRE · %s INSPECT · ESC MENU"%[bindings.title("drive_forward"),bindings.title("drive_back"),bindings.title("turn_left"),bindings.title("turn_right"),aim,bindings.title("fire"),bindings.title("inspect")]
 	for action in binding_buttons:binding_buttons[action].text=bindings.title(action)
+	if training_active:refresh_training_guide()
 
 func _input(event):
 	if waiting_binding.is_empty() or not event is InputEventKey or not event.pressed or event.echo:return
@@ -366,15 +372,21 @@ func _input(event):
 	binding_status.text="Control saved." if save_settings()==OK else "Control active for this match. Retry saving below."
 
 func update_training(progress,tank_class: String="medium"):
-	training_step=""
 	training_active=progress is Dictionary
-	training_lane_active=false
+	training_completed=progress.get("completed",[]) if training_active else []
+	training_class=tank_class
 	restart_button.visible=training_active
+	refresh_training_guide()
+
+# Bindings can change while the paused simulation is not sending new lesson frames.
+func refresh_training_guide():
+	training_step=""
+	training_lane_active=false
 	if not training_active:training_guide.text="";return
-	var done=progress.get("completed",[])
+	var done=training_completed
 	var lessons={
 		"drive":"Drive away from the start using your drive keys.",
-		"aim":"Move the mouse to turn the turret.",
+		"aim":"Move the mouse to turn the turret." if mouse_aim else "Use %s and %s to turn the turret."%[bindings.title("turret_left"),bindings.title("turret_right")],
 		"blocked":"Aim past the rocks west of the gold marker. Fire when the red diamond marks cover.",
 		"reload":"Fire once and watch the lower bar refill.",
 		"front":"From the gold marker, hit the marked Vanguard head-on. The nose has the thickest armor.",
@@ -384,7 +396,7 @@ func update_training(progress,tank_class: String="medium"):
 		"blind":"Return to the gold firing-lane marker and fire along its arrow into fog."
 	}
 	var ability_key=bindings.title("ability")
-	match tank_class:
+	match training_class:
 		"light":lessons["smoke"]="Press %s to release smoke around your tank. Watch the cloud obscure sight, then fade."%ability_key
 		"medium":lessons["radar"]="Drive east a few tiles from the gold marker, then press %s. Watch radar reveal the stationary target within 15 tiles."%ability_key
 		"heavy":
