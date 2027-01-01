@@ -31,7 +31,10 @@ final class TankArenaMatchDriver {
     private(set) var matchRules: TankArenaMatchRules
     private(set) var training = TankArenaTrainingProgress()
     var onSnapshot: ((TankArenaSnapshot) -> Void)?
-    var onMatchEnded: ((TankArenaSnapshot) -> Void)?
+    var onMatchEnded: ((TankArenaSnapshot) -> Void)? {
+        didSet { deliverPendingResult() }
+    }
+    private var pendingResult: TankArenaSnapshot?
     private(set) var latest: TankArenaSnapshot?
     private var simulation: TankArenaSimulation?
     private var peerIDs: [Int: TankArenaPeerIDs] = [:]
@@ -308,6 +311,7 @@ final class TankArenaMatchDriver {
 
     func stop() {
         finishing = false
+        pendingResult = nil
         peerIDs.removeAll()
         loop?.cancel(); loop = nil; activity = nil; ready = false; clearInput()
         network?.onInputReceived = nil; network?.onFullSnapshotReceived = nil
@@ -323,8 +327,17 @@ final class TankArenaMatchDriver {
         if isRemoteClient { outbox.acknowledge(snapshot.actionReceipts) }
         latest = snapshot; onSnapshot?(snapshot)
         if snapshot.winnerPlayerIndex != nil {
-            finished = true; onMatchEnded?(snapshot)
+            finished = true
+            pendingResult = snapshot
+            deliverPendingResult()
         }
+    }
+
+    // A client can consume the session's cached final frame during init, before the bridge binds.
+    private func deliverPendingResult() {
+        guard let pendingResult, let onMatchEnded else { return }
+        self.pendingResult = nil
+        onMatchEnded(pendingResult)
     }
 
     func fullView(for player: Int) -> TankArenaSnapshot? {
@@ -408,7 +421,7 @@ final class TankArenaMatchDriver {
                 base.visibleTileIndicesByPlayer = [localPlayerIndex: d.visibleTileIndices]
                 clientBase = base; receive(base)
             }
-            if let snapshot = network.latestReceivedFullSnapshot { clientBase = snapshot; receive(snapshot) }
+            if let snapshot = network.latestReceivedFullSnapshot { network.onFullSnapshotReceived?(snapshot) }
         }
     }
 }
@@ -428,6 +441,7 @@ extension TankArenaMatchDriver {
         lastTime = nil
         finished = false
         finishing = false
+        pendingResult = nil
         simulation = sim
         latest = sim.playerSnapshot(forPlayerIndex: localPlayerIndex)
     }

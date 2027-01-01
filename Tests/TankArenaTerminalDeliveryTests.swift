@@ -1,7 +1,69 @@
+import GameKit
 import XCTest
 @testable import Incursion2
 
 final class TankArenaTerminalDeliveryTests: XCTestCase {
+    @MainActor
+    func testClientDeliversAnEarlyResultOnceWhenTheEndObserverBinds() throws {
+        let source = try TankArenaMatchDriver(mode: .solo, localPlayerIndex: 2,
+            classSelections: nil, humanPlayerIndices: [1, 2], randomSeed: 9)
+        let session = TankArenaNetworkSession(match: GKMatch())
+        for winner in [0, 1] {
+            let client = try TankArenaMatchDriver(mode: .client(session), localPlayerIndex: 2,
+                classSelections: nil, humanPlayerIndices: [1, 2], randomSeed: UInt64(10 + winner))
+            defer { client.stop() }
+            var end = try XCTUnwrap(source.latest)
+            end.tick = 900
+            end.winnerPlayerIndex = winner
+            end.scores[0].kills = winner == 0 ? 0 : 10
+            let deliver = try XCTUnwrap(session.onFullSnapshotReceived)
+            deliver(end)
+            XCTAssertEqual(client.latest, end)
+            var results: [TankArenaSnapshot] = []
+            client.onMatchEnded = { results.append($0) }
+            XCTAssertEqual(results, [end])
+            client.onMatchEnded = { _ in XCTFail("Replacing an observer replayed a delivered result") }
+            deliver(end)
+            client.onClientInputSent = { _ in XCTFail("Finished client sent input") }
+            client.ready = true
+            client.advance(at: 0); client.advance(at: 1)
+            XCTAssertEqual(results, [end])
+        }
+    }
+
+    @MainActor
+    func testClientEndingBeforeBattlefieldStartSkipsLaunchAndAllowsRematch() throws {
+        let session = TankArenaNetworkSession(match: GKMatch())
+        let source = try TankArenaMatchDriver(mode: .solo, localPlayerIndex: 2,
+            classSelections: nil, humanPlayerIndices: [1, 2], randomSeed: 9)
+        let live = try XCTUnwrap(source.latest)
+        var end = live
+        end.tick = 60; end.winnerPlayerIndex = 1
+        var results: [TankArenaSnapshot] = []
+        let bridge = try GodotMatchBridge(mode: .client(session), localPlayerIndex: 2,
+            classSelections: nil, humanPlayerIndices: [1, 2], randomSeed: 9,
+            onMatchEnded: { results.append($0) })
+        defer { bridge.stop() }
+        session.onFullSnapshotReceived?(end)
+        XCTAssertFalse(try bridge.start(headless: true))
+        XCTAssertEqual(results, [end])
+        XCTAssertNil(session.onFullSnapshotReceived, "An already-ended session must tear down instead of starting the helper")
+
+        let rematch = try TankArenaMatchDriver(mode: .client(session), localPlayerIndex: 2,
+            classSelections: nil, humanPlayerIndices: [1, 2], randomSeed: 10)
+        defer { rematch.stop() }
+        session.onFullSnapshotReceived?(live)
+        rematch.onMatchEnded = { results.append($0) }
+        var inputs = 0
+        rematch.onClientInputSent = { _ in inputs += 1 }
+        rematch.ready = true
+        rematch.advance(at: 0); rematch.advance(at: 1.0 / 30)
+        XCTAssertEqual(inputs, 1)
+        XCTAssertEqual(results, [end])
+        session.onFullSnapshotReceived?(end)
+        XCTAssertEqual(results, [end, end])
+    }
+
     @MainActor
     func testOddAndEvenWinningTicksWaitForTerminalDeliveryBeforeTeardown() throws {
         for tick in [61, 62] {
