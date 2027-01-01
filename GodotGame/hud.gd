@@ -36,6 +36,8 @@ var bindings=preload("res://input_bindings.gd").new()
 var ui_scale=1.0
 var menu_scroll: ScrollContainer
 var menu_stack: VBoxContainer
+var field_commands: GridContainer
+var field_buttons={}
 var binding_buttons={}
 var waiting_binding=""
 var binding_status: Label
@@ -59,6 +61,7 @@ var engine_volume=0.35
 signal pause_changed(value)
 signal leave_requested
 signal restart_requested
+signal field_command_requested(code: int)
 
 func label(text: String, font_size: int=15) -> Label:
 	var l=Label.new();l.text=text;l.add_theme_font_size_override("font_size",font_size);return l
@@ -123,11 +126,14 @@ func _ready():
 	for button in [resume,leave]:
 		button.custom_minimum_size.y=38
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	var shortcuts=label("Free Drive     B   Battle     T   Tank     N   Next start     R   Reset",13)
-	shortcuts.name="FreeDrive"
-	shortcuts.modulate=Color("96dfef")
-	shortcuts.hide()
-	stack.add_child(shortcuts)
+	field_commands=GridContainer.new();field_commands.columns=2;field_commands.hide();stack.add_child(field_commands)
+	for code in [KEY_B,KEY_T,KEY_N,KEY_R,KEY_1,KEY_2,KEY_3,KEY_F]:
+		var button=Button.new()
+		button.custom_minimum_size.y=34
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		button.pressed.connect(field_command_requested.emit.bind(code))
+		field_buttons[code]=button
+		field_commands.add_child(button)
 	stack.add_child(label("FIELD SETTINGS",17))
 	for setting in [["Aim with mouse",mouse_aim,"mouse"],["Show tactical map",show_map,"map"],["Reduce effects",reduced,"reduced"]]:
 		var toggle=CheckButton.new();toggle.text=setting[0];toggle.button_pressed=setting[1];stack.add_child(toggle)
@@ -210,8 +216,24 @@ func toggle_pause():
 	menu.visible=not menu.visible;pause_changed.emit(menu.visible)
 	if menu.visible:
 		menu_scroll.scroll_vertical=0
-		menu_stack.get_node("FreeDrive").visible=field_sights!=null and not field_sights.game.variant.is_empty()
+		update_field_commands()
 	save_settings()
+
+func update_field_commands():
+	field_commands.visible=field_sights!=null and field_sights.game.solo and not field_sights.game.variant.is_empty()
+	if not field_commands.visible:return
+	var game=field_sights.game
+	var finished=game.duel and game.frame.get("winnerPlayerIndex")!=null
+	var actions={
+		KEY_B:"FREE DRIVE" if game.duel else "START BATTLE",
+		KEY_T:"CHANGE TANK",KEY_N:"NEXT START",
+		KEY_R:"SWITCH SIDES" if finished else "RESTART ROUND",
+		KEY_1:"RIVER VALLEY",KEY_2:"CANYON PASS",KEY_3:"BRIDGE RANGE",
+		KEY_F:"SHOW INSTRUMENTS" if field_sights.hud_hidden else "HIDE INSTRUMENTS"
+	}
+	for code in field_buttons:
+		var hint=bindings.shortcut(code,actions[code])
+		field_buttons[code].text=actions[code] if hint.is_empty() else hint
 
 func request_exit(restart: bool=false):
 	waiting_binding=""
@@ -359,6 +381,7 @@ func update_hints():
 		var aim="MOUSE" if mouse_aim else "%s %s"%[bindings.title("turret_left"),bindings.title("turret_right")]
 		control_hint.text="%s %s DRIVE · %s %s TURN · %s AIM\nCLICK / %s FIRE · %s INSPECT · ESC MENU"%[bindings.title("drive_forward"),bindings.title("drive_back"),bindings.title("turn_left"),bindings.title("turn_right"),aim,bindings.title("fire"),bindings.title("inspect")]
 	for action in binding_buttons:binding_buttons[action].text=bindings.title(action)
+	if menu!=null and menu.visible:update_field_commands()
 	if training_active:refresh_training_guide()
 
 func _input(event):

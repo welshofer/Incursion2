@@ -71,7 +71,10 @@ func _draw() -> void:
     if game.frame.get("winnerPlayerIndex")!=null:
         var winner := int(game.frame.winnerPlayerIndex)
         var outcome := "DRAW" if winner==0 else ("VICTORY" if winner==game.me else "DEFEAT")
-        _banner(outcome+("   ·   R  SWITCH SIDES" if game.duel else ""))
+        if game.duel:
+            var swap: String = game.hud.bindings.shortcut(KEY_R,"SWITCH SIDES")
+            outcome += "   ·   "+("ESC  FOR REMATCH" if swap.is_empty() else swap)
+        _banner(outcome)
     elif not alive:
         _banner("RETURNING    %.1f s" % (tank.respawnTicksRemaining/30.))
     elif notice.has_area():
@@ -374,11 +377,15 @@ func _orders(tank: Dictionary) -> void:
     label(title,Vector2(44,56),18,BRASS,true)
     label(score,Vector2(222,55),15,PAPER,true)
     if drive:
+        var bindings = game.hud.bindings
         if game.duel:
             label("%d   /   %d   KILLS" % [tank.kills,goal],Vector2(44,130),14,PAPER,true)
         else:
-            label("B   BATTLE",Vector2(337,55),15,BRASS,true)
-        label("1   Valley     2   Canyon     3   Bridge     N   Next start",Vector2(44,84),15,DIM)
+            var battle: String = bindings.shortcut(KEY_B,"BATTLE")
+            label("ESC  MENU" if battle.is_empty() else battle,Vector2(337,55),15,BRASS,true)
+        var fields := [bindings.shortcut(KEY_1,"Valley"),bindings.shortcut(KEY_2,"Canyon"),
+            bindings.shortcut(KEY_3,"Bridge"),bindings.shortcut(KEY_N,"Next start")]
+        label("Esc   Field controls" if "" in fields else "     ".join(fields),Vector2(44,84),15,DIM)
     else:
         var x := 44.
         for standing in game.frame.scores:
@@ -589,5 +596,11 @@ func _instruments(t: Dictionary,alive: bool) -> void:
     _control_row(drive,panel,28.,16,PAPER,true)
     var controls := "%s   Map      %s   Inspect      Esc   Menu" % [cap_text("tactical_map"),cap_text("inspect")]
     if not game.variant.is_empty():
-        controls = "T   Tank     B   Drive     R   Reset     Esc   Menu" if game.duel else "T   Tank     R   Reset     F   Hide     Esc   Lobby"
+        var bindings = game.hud.bindings
+        var commands := [bindings.shortcut(KEY_T,"Tank")]
+        if game.duel: commands.append(bindings.shortcut(KEY_B,"Drive"))
+        commands.append(bindings.shortcut(KEY_R,"Switch" if game.duel and game.frame.get("winnerPlayerIndex")!=null else "Reset"))
+        if not game.duel: commands.append(bindings.shortcut(KEY_F,"Hide"))
+        commands.append("Esc   Menu")
+        controls = "     ".join(commands.filter(func(hint):return not hint.is_empty()))
     _control_row(controls,panel,53.,15,DIM)

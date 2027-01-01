@@ -15,6 +15,115 @@ func key(game, code: int):
 	event.physical_keycode=code
 	game._unhandled_input(event)
 
+class FieldWire:
+	var requests=[]
+	func get_status():return StreamPeerTCP.STATUS_CONNECTED
+	func put_data(bytes: PackedByteArray):
+		var message=JSON.parse_string(bytes.get_string_from_utf8())
+		if message.type=="crossing":requests.append(message.lessonAction)
+
+func click(at: Vector2):
+	for pressed in [true,false]:
+		var event=InputEventMouseButton.new()
+		event.position=at
+		event.button_index=MOUSE_BUTTON_LEFT
+		event.pressed=pressed
+		root.push_input(event,true)
+
+func check_remapped_commands(game,frames):
+	var wire=FieldWire.new()
+	var previous=[game.peer,game.focused,game.hud.settings_path]
+	game.peer=wire
+	game.focused=true
+	var hud=game.hud
+	hud.settings_path="user://field-commands-%d.cfg"%Time.get_ticks_usec()
+	var bindings=hud.bindings
+	for sample in [[KEY_B,"ability",0,"START BATTLE","river/1/vanguard/duel"],
+			[KEY_B,"ability",1,"FREE DRIVE","river/1/vanguard/range"],
+			[KEY_N,"mine",0,"NEXT START","river/2/vanguard/range"],
+			[KEY_T,"mine",0,"CHANGE TANK","river/1/juggernaut/range"],
+			[KEY_2,"mine",0,"CANYON PASS","canyon/1/vanguard/range"],
+			[KEY_R,"ability",0,"RESTART ROUND","river/1/vanguard/range"],
+			[KEY_R,"ability",1,"SWITCH SIDES","river/1/vanguard/duel"]]:
+		var packet=frames[sample[2]].duplicate(true)
+		packet.studyRound=game.round_id+1
+		game.consume(packet)
+		await process_frame
+		bindings.reset()
+		check(bindings.rebind(sample[1],sample[0])=="","Shortcut displaced a valid binding")
+		check(hud.save_settings()==OK,"Cannot save a custom field profile")
+		bindings.reset()
+		var config=ConfigFile.new()
+		check(config.load(hud.settings_path)==OK,"Cannot load a custom field profile")
+		bindings.load_settings(config)
+		wire.requests.clear()
+		key(game,sample[0])
+		var actions=game.feedback.queue
+		check(actions.size()==1 and actions[0].kind==sample[1] and wire.requests.is_empty(),"Remapped key also redeployed: "+sample[3])
+		key(game,KEY_ESCAPE)
+		if sample[3]=="SWITCH SIDES":
+			packet=packet.duplicate(true)
+			packet.snapshot.winnerPlayerIndex=0
+			game.consume(packet)
+		await process_frame
+		await process_frame
+		var buttons=hud.menu_stack.find_children("*","Button",true,false).filter(
+			func(b):return b.is_visible_in_tree() and b.text==sample[3])
+		check(buttons.size()==1,"Missing unshadowed menu action: "+sample[3])
+		if buttons.size()==1:
+			var center=buttons[0].get_global_rect().get_center()
+			check(hud.menu_scroll.get_global_rect().has_point(center),"Field command out of view: "+sample[3])
+			click(center)
+			check(wire.requests==[sample[4]] and game.pending and not game.paused,"Wrong menu deployment: "+sample[3])
+			check(game.feedback.queue.is_empty(),"Menu action retained a weapon press")
+		if game.paused:key(game,KEY_ESCAPE)
+	var drive=frames[0].duplicate(true)
+	drive.studyRound=game.round_id+1
+	game.consume(drive)
+	wire.requests.clear()
+	key(game,KEY_ESCAPE)
+	bindings.reset()
+	hud.update_hints()
+	check(hud.field_buttons[KEY_R].text=="R   RESTART ROUND","Reset left a stale field hint")
+	check(bindings.rebind("ability",KEY_F)=="" and bindings.rebind("mine",KEY_ENTER)=="","Map or HUD key was reserved")
+	hud.update_hints()
+	check(hud.field_buttons[KEY_F].text=="HIDE INSTRUMENTS","Stale key after rebinding in the open menu")
+	await process_frame
+	await process_frame
+	click(hud.field_buttons[KEY_F].get_global_rect().get_center())
+	check(game.sights.hud_hidden and not game.paused and wire.requests.is_empty(),"Hide instruments redeployed or failed")
+	key(game,KEY_ESCAPE)
+	check(hud.field_buttons[KEY_F].text=="SHOW INSTRUMENTS","Missing restore action for hidden instruments")
+	await process_frame
+	click(hud.field_buttons[KEY_F].get_global_rect().get_center())
+	key(game,KEY_TAB)
+	key(game,KEY_ENTER)
+	check(game.map_open and wire.requests.is_empty(),"Rebound Enter deployed from the map")
+	game.sights.queue_redraw()
+	await process_frame
+	await process_frame
+	var routes=game.sights.chart.route_buttons
+	check(routes.size()==3,"Remapping removed clickable starts")
+	if routes.size()==3:click(routes[0].get_center())
+	check(wire.requests==["river/0/vanguard/range"] and game.pending,"Clicking a start did not deploy once")
+	game.consume(frames[4])
+	await process_frame
+	key(game,KEY_ESCAPE)
+	check(not hud.field_commands.is_visible_in_tree(),"Online session exposed field controls")
+	var lobby_visible=false
+	for button in hud.menu_stack.find_children("*","Button",true,false):
+		if button.text=="LOBBY  /  FRIENDS":lobby_visible=button.is_visible_in_tree()
+		if button.text.ends_with("START BATTLE") or button.text.ends_with("RESTART ROUND"):
+			check(not button.is_visible_in_tree(),"Online session exposed a field command")
+	check(lobby_visible,"Escape menu lost the lobby action")
+	key(game,KEY_ESCAPE)
+	bindings.reset()
+	DirAccess.remove_absolute(hud.settings_path)
+	DirAccess.remove_absolute(hud.settings_path+".controls.json")
+	game.peer=previous[0]
+	game.focused=previous[1]
+	hud.settings_path=previous[2]
+
 func check_tracks(game):
 	var fx=game.ground_fx
 	var batch: MultiMesh=fx.tracks.multimesh
@@ -111,7 +220,8 @@ func measure(pixels: Vector2, preference: float):
 					if custom:
 						for word in ["PGUP","PGDN","BKSP","DEL"]:check(top.contains(word),"Missing "+word)
 					if drive:
-						for word in ["Tank","Reset","Hide","Lobby"]:check(bottom.contains(word),"Missing "+word)
+						for word in ["Tank","Reset","Hide","Menu"]:check(bottom.contains(word),"Missing "+word)
+						check(not bottom.contains("Lobby"),"Escape claims to go directly to the lobby")
 					else:
 						for word in ["Map","Inspect","Menu",view.cap_text("tactical_map"),view.cap_text("inspect")]:
 							check(bottom.contains(word),"Missing "+word)
@@ -1010,7 +1120,7 @@ func render(kills: int):
 		return
 	var view=replay.new()
 	view.game={"region":"river","field":game.field,"me":3,"variant":"river/1/vanguard/duel","duel":true,
-		"hud":{"training_active":false,"match_rules":{"killTarget":10}},"frame":{"matchTimerSeconds":720.,"scores":[]}}
+		"hud":{"training_active":false,"bindings":game.hud.bindings,"match_rules":{"killTarget":10}},"frame":{"matchTimerSeconds":720.,"scores":[]}}
 	var normal=Color("23363d")
 	for sample in [[1799.98,"30:00",normal],[60.01,"01:01",normal],[60.,"01:00",view.BRASS],[15.01,"00:16",view.BRASS],[15.,"00:15",view.RED],[1./30.,"00:01",view.RED],[0.,"00:00",view.RED]]:
 		view.game.frame.matchTimerSeconds=sample[0]
@@ -1022,6 +1132,12 @@ func render(kills: int):
 	view.game.duel=false
 	view.render(3)
 	check(view.clock.is_empty() and view.bars.is_empty() and "B   BATTLE" in view.words,"Free drive gained a timer")
+	game.hud.bindings.rebind("ability",KEY_B)
+	game.hud.bindings.rebind("mine",KEY_N)
+	view.render(3)
+	check("B   BATTLE" not in view.words and not " ".join(view.words).contains("N   Next start"),"Free Drive advertises a remapped shortcut")
+	check(" ".join(view.words).to_upper().contains("ESC"),"Missing menu fallback hint")
+	game.hud.bindings.reset()
 	view.game.variant=""
 	view.game.hud.match_rules.killTarget=50
 	for id in [4,3,1,2]:view.game.frame.scores.append({"playerIndex":id,"kills":id*10})
@@ -1364,5 +1480,7 @@ func run():
 	check(not game.paused and not game.hud.menu.visible,"Resume failed")
 	await check_incoming(game,frames[4])
 	await check_hidden_chart(game,frames[4],frames[2])
+	await check_remapped_commands(game,frames)
+	await process_frame
 	print("FIELD CONTROLS: ",checks," checks, ",failures.size()," failures")
 	quit(0 if failures.is_empty() else 1)
