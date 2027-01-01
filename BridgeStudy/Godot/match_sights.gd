@@ -6,9 +6,15 @@ const NAMES = {"light":"SCOUT","medium":"VANGUARD","heavy":"JUGGERNAUT"}
 const ABILITIES = {"light":"SMOKE","medium":"RADAR","heavy":"ARTILLERY"}
 var reload_fill := 0.
 var hud_hidden := false
+var chart_fog_dirty := false
 
 func key(action: String) -> String:
     return game.hud.bindings.title(action).to_upper()
+
+func _sync_chart_fog() -> void:
+    if chart_fog_dirty:
+        chart.remember(game.mask)
+        chart_fog_dirty = false
 
 func _draw() -> void:
     var preferred: float = maxf(.84,minf(size.x/1586.,size.y/850.))*game.hud.ui_scale
@@ -21,6 +27,7 @@ func _draw() -> void:
         label("Deploying…",area*.5+Vector2(0,46),17,PAPER,false,true)
         return
     if game.map_open:
+        _sync_chart_fog()
         chart.overlay(self,game)
         return
     if game.paused or hud_hidden or not game.by_model.has(game.me):
@@ -55,7 +62,9 @@ func _draw() -> void:
             _combat_marks()
     _incoming()
     _orders(tank)
-    if game.hud.show_map: chart.small(self,game)
+    if game.hud.show_map and game.region!="crossing":
+        _sync_chart_fog()
+        chart.small(self,game)
     _instruments(tank,alive)
     if game.feedback.needs_draw:
         RenderingServer.frame_post_draw.connect(_feedback_drawn,CONNECT_ONE_SHOT)

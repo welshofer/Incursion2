@@ -368,6 +368,76 @@ func check_chart_veil(game):
 			check(texture.get_image().get_data()==previous,"Invalid input cleared the last good shade")
 	chart.remember(game.mask)
 
+func check_hidden_chart(game,source,next_field):
+	var recorder=GDScript.new()
+	recorder.source_code="""
+extends "res://chart.gd"
+var uploads=[]
+var draws=[]
+func remember(mask: PackedByteArray) -> void:
+    uploads.append(mask.duplicate())
+    super.remember(mask)
+func _draw_map(h,game,x: float,y: float,side: float,large: bool) -> void:
+    draws.append([large,uploads.size()])
+    super._draw_map(h,game,x,y,side,large)
+"""
+	if recorder.reload()!=OK:
+		check(false,"Could not observe chart uploads")
+		return
+	var chart=recorder.new()
+	game.sights.chart=chart
+	chart.refresh(game)
+	var shade=chart.shade
+	var fog=game.field.fog_texture
+	var delta=source.duplicate(true)
+	delta.erase("terrain")
+	for large in [true,false]:
+		game.hud.show_map=false
+		chart.uploads.clear()
+		chart.draws.clear()
+		var mask=game.mask.duplicate()
+		for cell in [63,410,3761]:
+			mask[cell]=174 if mask[cell]==0 else 255
+			delta.fog=Marshalls.raw_to_base64(mask)
+			game.consume(delta)
+			check(game.mask==mask and game.field.fog_texture==fog,"Hidden chart delayed the world mask")
+			if DisplayServer.get_name()!="headless":
+				check(fog.get_image().get_data()==mask,"World fog texture did not follow packet")
+			game.sights.queue_redraw()
+			await process_frame
+			await process_frame
+		check(chart.uploads.is_empty() and chart.draws.is_empty(),"Hidden fog burst uploaded or drew the chart")
+		if large:key(game,KEY_TAB)
+		else:game.hud.show_map=true
+		for redraw in 2:
+			game.sights.queue_redraw()
+			await process_frame
+			await process_frame
+			check(chart.uploads==[mask] and chart.shade==shade,"Reveal must upload the latest mask once")
+			check(not chart.draws.is_empty() and chart.draws[0]==[large,1],"Stale first chart draw")
+			if DisplayServer.get_name()!="headless":
+				check(shade.get_image().get_data()==chart._veil(mask).get_data(),"Visible chart shade is stale")
+		if large:key(game,KEY_ESCAPE)
+	delta.fog=source.fog
+	game.consume(delta)
+	game.sights.queue_redraw()
+	await process_frame
+	await process_frame
+	check(chart.uploads.size()==2 and chart.uploads.back()==game.mask,"Visible minimap lost its update")
+	game.hud.show_map=false
+	var old=game.mask.duplicate()
+	old[133]=255
+	delta.fog=Marshalls.raw_to_base64(old)
+	game.consume(delta)
+	chart.uploads.clear()
+	game.consume(next_field)
+	check(chart.uploads==[game.mask] and game.mask!=old,"Full deployment did not refresh immediately")
+	game.hud.show_map=true
+	game.sights.queue_redraw()
+	await process_frame
+	await process_frame
+	check(chart.uploads==[game.mask],"Prior deployment's pending fog survived the switch")
+
 func check_aerial(chart,region):
 	var path="res://charts/"+region+".png" if region in ["river","canyon"] else ""
 	for name in ["river","canyon"]:
@@ -1228,5 +1298,6 @@ func run():
 	key(game,KEY_ESCAPE)
 	check(not game.paused and not game.hud.menu.visible,"Resume failed")
 	await check_incoming(game,frames[4])
+	await check_hidden_chart(game,frames[4],frames[2])
 	print("FIELD CONTROLS: ",checks," checks, ",failures.size()," failures")
 	quit(0 if failures.is_empty() else 1)
