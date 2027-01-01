@@ -679,9 +679,12 @@ func consume(message: Dictionary):
 		field.load_field(region,terrain,prepared_field,reuse)
 		prepared_field=null
 		if benchmark!=null:benchmark.setup_end=now()
-	if message.has("terrain"):field.update_terrain(terrain)
-	if message.has("terrain"):sights.chart.refresh(self)
-	elif fog_changed:sights.chart.remember(mask)
+	if message.has("terrain"):
+		field.update_terrain(terrain)
+		sights.chart.refresh(self)
+		sights.chart_fog_dirty=false
+	elif fog_changed:
+		sights.chart_fog_dirty=true
 	guns=message.pillboxMemory
 	by_model.clear()
 	# The native bridge probe compares the standalone reload bars to
