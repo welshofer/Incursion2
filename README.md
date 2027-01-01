@@ -32,7 +32,11 @@ Neutral turrets guard the approaches and will fire if they see you. Press
 | R | Restart the round |
 | F | Hide or show instruments |
 
-Changing the tank, route, field or battle mode starts a fresh round.
+These are the default shortcuts. If you assign one to another control, your
+binding takes priority. Press **Esc** in Free Drive or a skirmish for field
+commands, including **Switch Sides** after a battle. You can also click a field
+or starting route on the field map. Changing the tank, route, field or battle
+mode starts a fresh round.
 In full matches the map lets you set a waypoint while the host controls the battlefield.
 
 In **Play Solo** and **Play With Friends**, every tank starts in a different
@@ -156,7 +160,8 @@ for 30 seconds to earn a defense. The countdown pauses if you leave, die
 or a visible rival contests the area. A takeover resets it. Defenses appear
 separately from kills on the results screen. [See the contested turret
 in River Valley](Docs/Playtest/Defense.png). On a rematch, opponents trade
-starting positions. In a finished skirmish, press **R** to switch sides.
+starting positions. In a finished skirmish, press **R** or choose
+**Esc → Switch Sides**.
 
 For a quick practice run, press **Esc → Lobby / Friends → Training**. The
 first neutral turret is already in view and holds fire. Watch its label

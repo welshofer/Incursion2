@@ -274,7 +274,9 @@ func overlay(h,game) -> void:
         field_buttons.append(Rect2(hit.position*s,hit.size*s))
         var selected: bool = CODE[i]==game.region
         h.box(col,ry,354.,42.,Color("42535a") if hit.has_point(hover) else Color("24353b"))
-        h.label(str(i+1),Vector2(col+15,ry+28),16,h.BRASS,true)
+        if not game.field.match_mode or not game.hud.bindings.is_bound(KEY_1+i):
+            var key_title: String = game.hud.bindings.key_title(KEY_1+i) if game.field.match_mode else str(i+1)
+            h.label(key_title,Vector2(col+15,ry+28),16,h.BRASS,true)
         h.label(game.field.sites[CODE[i]].title,Vector2(col+52,ry+28),18,h.PAPER,true)
         if selected: h.label("HERE",Vector2(col+294,ry+27),13,h.BRASS,true)
     h.label("CHOOSE A START",Vector2(col,y+237),17,h.PAPER,true)
@@ -288,7 +290,12 @@ func overlay(h,game) -> void:
         if selected: h.box(col,ry,3,51,h.BRASS)
         h.label(KEYS[i] if site.routes.size()>1 else "CENTER",Vector2(col+15,ry+31),14,h.BRASS,true)
         h.label(site.routes[i].name,Vector2(col+109,ry+32),18,h.PAPER,true)
-    h.label("↑ ↓   Select       Enter   Deploy",Vector2(col,y+454),16,h.DIM,true)
+    var navigation := "↑ ↓   Select       Enter   Deploy"
+    if game.field.match_mode:
+        var bindings = game.hud.bindings
+        if bindings.is_bound(KEY_UP) or bindings.is_bound(KEY_DOWN) or bindings.is_bound(KEY_ENTER):
+            navigation = "Click a start to deploy"
+    h.label(navigation,Vector2(col,y+454),16,h.DIM,true)
     h.label("Changing maps or deploying restarts the round.",Vector2(col,y+487),15,h.DIM)
     if game.region=="crossing":
         h.label("Your tank and mode stay the same.",Vector2(col,y+511),15,h.DIM)

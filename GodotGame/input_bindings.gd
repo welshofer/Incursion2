@@ -31,8 +31,13 @@ func reset():keys=DEFAULTS.duplicate();apply()
 func save(settings: ConfigFile):
 	for action in keys:settings.set_value("bindings",action,keys[action])
 func title(action: String) -> String:
-	var logical=keys[action] if DisplayServer.get_name()=="headless" else DisplayServer.keyboard_get_keycode_from_physical(keys[action])
-	return OS.get_keycode_string(logical if logical!=0 else keys[action])
+	return key_title(keys[action])
+func key_title(code: int) -> String:
+	var logical=code if DisplayServer.get_name()=="headless" else DisplayServer.keyboard_get_keycode_from_physical(code)
+	return OS.get_keycode_string(logical if logical!=0 else code)
+func is_bound(code: int) -> bool:return keys.find_key(code)!=null
+func shortcut(code: int, command: String) -> String:
+	return "" if is_bound(code) else "%s   %s"%[key_title(code),command]
 func down(action: String) -> bool:return Input.is_action_pressed("inc_"+action)
 func event_is(event: InputEvent, action: String) -> bool:return event.is_action_pressed("inc_"+action)
 

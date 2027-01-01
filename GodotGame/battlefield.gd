@@ -150,6 +150,10 @@ func _ready():
 	)
 	hud.leave_requested.connect(leave)
 	hud.restart_requested.connect(func():send({"type":"restartTraining"}))
+	hud.field_command_requested.connect(func(code):
+		if not paused or pending or not solo or variant.is_empty():return
+		if extra_controls(code):hud.toggle_pause()
+	)
 	artillery_material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 	artillery_material.no_depth_test=true
 	# The cannon sight is drawn by MatchSights. Only artillery needs a world-space marker.
@@ -498,9 +502,7 @@ func redeploy(code: String, lane: int, hull: String, combat: bool):
 		if benchmark!=null:benchmark.prepare_ms=(Time.get_ticks_usec()-prepare_start)*.001
 	send({"type":"crossing","lessonAction":request})
 
-func extra_controls(event: InputEventKey) -> bool:
-	var k=event.physical_keycode
-	if hud.bindings.keys.values().has(k):return false
+func extra_controls(k: int) -> bool:
 	if not variant.is_empty() and solo:
 		var lane=int(variant.get_slice("/",1))
 		if k in [KEY_1,KEY_2,KEY_3]:
@@ -539,7 +541,7 @@ func _unhandled_input(event):
 	if event is InputEventKey and event.pressed and not event.echo:
 		if map_open and event.physical_keycode==KEY_ESCAPE:toggle_map();return
 		if not paused and hud.bindings.event_is(event,"tactical_map"):toggle_map();return
-		if not paused and sights!=null and extra_controls(event):return
+		if not paused and sights!=null and not hud.bindings.is_bound(event.physical_keycode) and extra_controls(event.physical_keycode):return
 		if map_open:return
 		if event.physical_keycode==KEY_ESCAPE:
 			if artillery_aim:cancel_artillery()
@@ -667,6 +669,8 @@ func consume(message: Dictionary):
 	if first:
 		region=REGIONS[message.map] if variant.is_empty() else variant.get_slice("/",0)
 		if region=="crossing":hud.map_name="THE CROSSING"
+	if hud.menu.visible and (first or frame.get("winnerPlayerIndex")!=previous.get("winnerPlayerIndex")):
+		hud.update_field_commands()
 
 	if message.has("terrain"):terrain=message.terrain
 	if fog_changed:

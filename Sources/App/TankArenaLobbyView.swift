@@ -84,7 +84,7 @@ struct TankArenaLobbyView: View {
                     .buttonStyle(ArenaButtonStyle()).disabled(!gameCenterManager.supportsMultiplayer)
                 Button("FREE DRIVE") { lobby.startCrossing() }
                     .buttonStyle(ArenaButtonStyle())
-                    .help("Drive the selected tank. Press B to start a skirmish, or T to change tanks.")
+                    .help("Drive the selected tank. Press Esc to start a skirmish or change tanks from the menu.")
                 Button("TRAINING") { lobby.startTraining() }.buttonStyle(ArenaButtonStyle())
             }
             errorMessage
