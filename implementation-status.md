@@ -5,6 +5,15 @@ the older implementation plans below are historical records.
 
 ## Mac beta · 0.1.0
 
+### Internal playtest changes since build 14
+
+| Build | What to check |
+|---|---|
+| 15 | Leave a squad with a build mismatch. Its warning should disappear, and a late disconnect from that squad must not remove anyone from a new one. Your map, class and round length stay selected. |
+
+Use the same build on both Macs for the [Game Center checks](Distribution/README.md#two-mac-acceptance-record).
+Build numbers here identify source changes, not external beta approval.
+
 ### Build 14 · TestFlight candidate
 
 This candidate uses the game from `b65878c`. Apple already had build 13;
