@@ -1,9 +1,21 @@
 # Incursion 2 implementation and acceptance status
 
-Updated 27 December 2026 UTC. The [September audit](audit/CHANGELOG.md) and
+Updated 1 January 2027 UTC. The [September audit](audit/CHANGELOG.md) and
 the older implementation plans below are historical records.
 
 ## Mac beta · 0.1.0
+
+### Build 14 · TestFlight candidate
+
+This candidate uses the game from `b65878c`. Apple already had build 13;
+the build number does not imply that later roadmap modes are included.
+Custom controls take priority in Free Drive, with displaced actions in the
+Escape menu. All kills on the final tick count and tied leaders draw.
+
+For this pass, use **0.1.0 (14)** on both Macs for the [Game Center
+checks](Distribution/README.md#two-mac-acceptance-record) and [player
+sessions](Distribution/README.md#build-8-playtest). Record results separately
+from Build 8. Upload, tester availability and installation are distinct steps.
 
 ### Build 8 · Opponents and armor
 
