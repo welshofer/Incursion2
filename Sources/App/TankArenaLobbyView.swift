@@ -150,7 +150,8 @@ struct TankArenaLobbyView: View {
             .padding(12).frame(width: 176)
             .background(ArenaStyle.ink.opacity(selected ? 0.96 : 0.84), in: RoundedRectangle(cornerRadius: 5))
             .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(selected ? ArenaStyle.gold : .white.opacity(0.16), lineWidth: selected ? 1.5 : 1))
-        }.buttonStyle(.plain).accessibilityLabel("\(tankClass.arcadeName), \(tankClass.rawValue) tank, \(tankClass.abilityName) ability")
+        }.buttonStyle(.plain)
+            .accessibilityLabel("\(tankClass.arcadeName), \(tankClass.rawValue) tank, cannon reloads in \(seconds, specifier: "%g") seconds, \(tankClass.abilityName) ability")
             .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
