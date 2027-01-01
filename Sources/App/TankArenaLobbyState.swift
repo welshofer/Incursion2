@@ -77,13 +77,10 @@ final class TankArenaLobbyState {
 
     func connect(_ match: GKMatch, attempt: UUID) {
         guard consumeMatchmakingAttempt(attempt) else { match.disconnect(); return }
-        networkSession?.disconnect()
+        disconnectSquad()
         let session = TankArenaNetworkSession(match: match)
         networkSession = session
         session.expectedCompatibility = .current(map: selectedMap, battleLength: selectedBattleLength)
-        compatibilityIssue = nil; compatiblePlayers.removeAll()
-        lobbyPlayers = []
-        isReady = false
         wireSessionCallbacks(session)
         phase = .inLobby
         updateLocalLobbyPlayer()
@@ -207,7 +204,7 @@ final class TankArenaLobbyState {
         matchClassSelections = [1: selectedClass]
         matchLocalPlayerIndex = 1
         clearMatchResults()
-        networkSession = nil
+        disconnectSquad()
         phase = .inMatch
     }
 
@@ -354,23 +351,23 @@ final class TankArenaLobbyState {
     func leaveMatch() {
         invalidateMatchmakingAttempt()
         clearMatchResults()
-        networkSession?.disconnect()
-        networkSession = nil
-        lobbyPlayers.removeAll()
-        isReady = false
+        disconnectSquad()
         phase = .idle
         errorMessage = nil
     }
 
     func returnToLobby() {
-        invalidateMatchmakingAttempt()
-        clearMatchResults()
-        networkSession?.disconnect()
-        phase = .idle
+        leaveMatch()
+    }
+
+    private func disconnectSquad() {
+        let previous = networkSession
         networkSession = nil
+        compatibilityIssue = nil
+        compatiblePlayers.removeAll()
         lobbyPlayers.removeAll()
         isReady = false
-        errorMessage = nil
+        previous?.disconnect()
     }
 
     func matchEnded(_ snapshot: TankArenaSnapshot) {
@@ -493,11 +490,13 @@ final class TankArenaLobbyState {
     // MARK: - Network Callbacks
 
     private func wireSessionCallbacks(_ session: TankArenaNetworkSession) {
-        session.onCompatibilityFailure = { [weak self] in
-            self?.compatibilityIssue = "Match blocked: install the same Incursion 2 build on every Mac."
+        // A Game Center callback can reach the main actor after a squad was replaced.
+        session.onCompatibilityFailure = { [weak self, weak session] in
+            guard let self, let session, self.networkSession === session else { return }
+            self.compatibilityIssue = "Match blocked: install the same Incursion 2 build on every Mac."
         }
         session.onLobbyUpdateReceived = { [weak self, weak session] message in
-            guard let self, let session else { return }
+            guard let self, let session, self.networkSession === session else { return }
             guard let sanitized = self.sanitizeLobbyPlayers(message.players, hostGamePlayerID: message.hostGamePlayerID, session: session) else {
                 return
             }
@@ -518,7 +517,7 @@ final class TankArenaLobbyState {
         }
 
         session.onLobbyReadyReceived = { [weak self, weak session] message in
-            guard let self, let session else { return }
+            guard let self, let session, self.networkSession === session else { return }
             guard let playerIndex = session.playerIndexByGamePlayerID[message.gamePlayerID],
                   Self.isValidPlayerIndex(playerIndex) else { return }
             let compatible = TankArenaCompatibility.current(map: self.selectedMap, battleLength: self.selectedBattleLength).accepts(message.compatibility)
@@ -549,7 +548,7 @@ final class TankArenaLobbyState {
         }
 
         session.onStartMatchReceived = { [weak self, weak session] message in
-            guard let self, let session else { return }
+            guard let self, let session, self.networkSession === session else { return }
             let remoteIndices = Set(session.playerIndexByGamePlayerID.values)
             guard !remoteIndices.isEmpty else { return }
             guard
@@ -601,8 +600,8 @@ final class TankArenaLobbyState {
             self.phase = .inMatch
         }
 
-        session.onPlayerDisconnected = { [weak self] gamePlayerID, _ in
-            guard let self else { return }
+        session.onPlayerDisconnected = { [weak self, weak session] gamePlayerID, _ in
+            guard let self, let session, self.networkSession === session else { return }
 
             // Check if the disconnected player was the host
             let disconnectedWasHost = self.lobbyPlayers.first(where: {

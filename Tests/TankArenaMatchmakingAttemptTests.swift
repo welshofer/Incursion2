@@ -37,4 +37,57 @@ final class TankArenaMatchmakingAttemptTests: XCTestCase {
         XCTAssertNil(lobby.errorMessage)
         XCTAssertNil(lobby.matchmakingAttempt)
     }
+
+    func testLeavingAnIncompatibleSquadClearsTheWarningWithoutResettingChoices() throws {
+        for useMainMenu in [false, true] {
+            let lobby = TankArenaLobbyState()
+            lobby.selectMap(.canyonPass)
+            lobby.selectBattleLength(.strategic)
+            lobby.selectClass(.heavy)
+            lobby.connect(GKMatch(), attempt: lobby.beginMatchmakingAttempt())
+            let session = try XCTUnwrap(lobby.networkSession)
+            session.onCompatibilityFailure?()
+            XCTAssertNotNil(lobby.compatibilityIssue)
+            lobby.toggleReady()
+            XCTAssertFalse(lobby.isReady)
+
+            if useMainMenu { lobby.returnToLobby() } else { lobby.leaveMatch() }
+            XCTAssertNil(lobby.compatibilityIssue)
+            lobby.startSoloMatch()
+            XCTAssertNil(lobby.compatibilityIssue)
+            XCTAssertEqual(lobby.matchMap, .canyonPass)
+            XCTAssertEqual(lobby.matchBattleLength, .strategic)
+            XCTAssertEqual(lobby.matchClassSelections[1], .heavy)
+        }
+    }
+
+    func testRetiredSessionCannotChangeTheReplacementSquad() throws {
+        let lobby = TankArenaLobbyState()
+        lobby.connect(GKMatch(), attempt: lobby.beginMatchmakingAttempt())
+        let old = try XCTUnwrap(lobby.networkSession)
+        let roster = lobby.lobbyPlayers
+        let disconnect = try XCTUnwrap(old.onPlayerDisconnected)
+        let mismatch = try XCTUnwrap(old.onCompatibilityFailure)
+        let update = try XCTUnwrap(old.onLobbyUpdateReceived)
+        lobby.leaveMatch()
+        lobby.selectMap(.canyonPass)
+        lobby.connect(GKMatch(), attempt: lobby.beginMatchmakingAttempt())
+        defer { lobby.leaveMatch() }
+        let current = try XCTUnwrap(lobby.networkSession)
+        lobby.toggleReady()
+        XCTAssertTrue(lobby.isReady)
+
+        update(.init(players: roster, hostGamePlayerID: old.localGamePlayerID, compatibility: old.expectedCompatibility))
+        mismatch()
+        disconnect(old.localGamePlayerID, old.localPlayerIndex)
+        XCTAssertTrue(lobby.networkSession === current)
+        XCTAssertEqual(lobby.phase, .inLobby)
+        XCTAssertEqual(lobby.selectedMap, .canyonPass)
+        XCTAssertEqual(lobby.readyPlayerCount, 1)
+        XCTAssertNil(lobby.compatibilityIssue)
+
+        current.onPlayerDisconnected?(current.localGamePlayerID, current.localPlayerIndex)
+        XCTAssertEqual(lobby.phase, .idle)
+        XCTAssertNotNil(lobby.errorMessage)
+    }
 }
