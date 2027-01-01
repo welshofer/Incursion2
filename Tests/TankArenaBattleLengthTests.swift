@@ -28,6 +28,31 @@ final class TankArenaBattleLengthTests: XCTestCase {
     }
 
     @MainActor
+    func testOnlyAChangedBattlefieldResetsHostReadiness() throws {
+        let lobby = TankArenaLobbyState()
+        lobby.connect(GKMatch(), attempt: lobby.beginMatchmakingAttempt())
+        defer { lobby.leaveMatch() }
+        let session = try XCTUnwrap(lobby.networkSession)
+        XCTAssertTrue(lobby.isHost)
+        lobby.toggleReady()
+        let river = session.expectedCompatibility
+        XCTAssertTrue(lobby.allPlayersReady)
+
+        lobby.selectMap(.riverValley)
+        XCTAssertTrue(lobby.isReady)
+        XCTAssertTrue(lobby.allPlayersReady)
+        XCTAssertEqual(session.expectedCompatibility, river)
+
+        lobby.selectMap(.canyonPass)
+        XCTAssertFalse(lobby.isReady)
+        XCTAssertFalse(lobby.allPlayersReady)
+        XCTAssertEqual(session.expectedCompatibility.map, .canyonPass)
+        session.onLobbyReadyReceived?(.init(gamePlayerID: session.localGamePlayerID, isReady: true,
+                                            selectedClass: .medium, compatibility: river))
+        XCTAssertFalse(lobby.allPlayersReady)
+    }
+
+    @MainActor
     func testHostRuleChangeClearsReadinessAndRejectsStaleAcknowledgment() throws {
         let lobby = TankArenaLobbyState()
         lobby.connect(GKMatch(), attempt: lobby.beginMatchmakingAttempt())
