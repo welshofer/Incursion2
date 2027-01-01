@@ -99,6 +99,7 @@ final class GodotMatchBridge {
     }
     private var candidates: [UUID: Candidate] = [:]
     private var heartbeat: Task<Void, Never>?
+    private var exitDeadline: Task<Void, Never>?
     private var lastHeartbeat = 0.0
     private var heartbeatSent = 0.0
     private var wakeObserver: NSObjectProtocol?
@@ -139,7 +140,7 @@ final class GodotMatchBridge {
         }
         driver.onMatchEnded = { [weak self] snapshot in
             guard let self, studyVariant == nil else { return }
-            if !connected { stop() }
+            if !connected || exitDeadline != nil { stop() }
             onMatchEnded(snapshot)
         }
         driver.onSnapshot = { [weak self] snapshot in
@@ -238,9 +239,7 @@ final class GodotMatchBridge {
         log = try FileHandle(forWritingTo: path); p.standardOutput = log; p.standardError = log
         p.terminationHandler = { [weak self] process in
             Task { @MainActor [weak self] in
-                guard let self, !stopped else { return }
-                if process.terminationStatus != 0 { fail("The battlefield closed unexpectedly. Details are in the Incursion2 renderer log.") }
-                else { stop(); onLeave?() }
+                self?.handleEnd(.exited(process.terminationStatus))
             }
         }
         process = p; try p.run()
@@ -303,13 +302,13 @@ final class GodotMatchBridge {
     }
 
     private func sendHostStatus(_ stalled: Bool) {
-        guard authenticated, !stopped, let connection else { return }
+        guard authenticated, !stopped, exitDeadline == nil, let connection else { return }
         let message = "{\"type\":\"hostStatus\",\"stalled\":\(stalled),\"inputGeneration\":\(driver.inputGeneration)}\n"
         connection.send(content: Data(message.utf8), completion: .idempotent)
     }
 
     private func checkHeartbeat() {
-        guard authenticated, !stopped, let connection else { return }
+        guard authenticated, !stopped, exitDeadline == nil, let connection else { return }
         let now = CACurrentMediaTime()
         // A long suspension of both processes (sleep/debugger) starts a fresh grace period.
         if now - heartbeatSent > 5 { lastHeartbeat = now }
@@ -329,15 +328,48 @@ final class GodotMatchBridge {
                     guard receiveBuffer.count < 65_536 else { fail("Invalid battlefield input."); return }
                     consumeInputBuffer()
                 }
-                if complete || error != nil {
-                    driver.clearInput()
-                    if !stopped { stop(); onLeave?() }
-                } else { read(current) }
+                if complete || error != nil { handleEnd(.connectionLost) }
+                else if !stopped { read(current) }
             }
         }
     }
 
+    enum BattlefieldEnd {
+        case connectionLost, exited(Int32), deadline, leave, restartTraining
+    }
+
+    func handleEnd(_ event: BattlefieldEnd) {
+        guard !stopped else { return }
+        switch event {
+        case .connectionLost:
+            guard exitDeadline == nil else { return }
+            // EOF and write errors can beat Process.terminationHandler. Idle local controls
+            // immediately, but let a clean exit or explicit leave settle the outcome.
+            driver.setRendererActivity(focused: false, paused: true)
+            exitDeadline = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled else { return }
+                self?.handleEnd(.deadline)
+            }
+        case .deadline:
+            guard exitDeadline != nil else { return }
+            if let process, !process.isRunning {
+                handleEnd(.exited(process.terminationStatus))
+            } else {
+                fail("Lost the battlefield connection. Return to the lobby and deploy again.")
+            }
+        case .exited(let code) where code != 0:
+            fail("The battlefield closed unexpectedly. Details are in the Incursion2 renderer log.")
+        case .exited, .leave:
+            stop(); onLeave?()
+        case .restartTraining:
+            if driver.mapSelection.isTraining { stop(); onRestartTraining?() }
+        }
+    }
+
     private func handle(_ command: GodotCommand) {
+        guard !stopped else { return }
+        guard exitDeadline == nil || command.type == "leave" || command.type == "restartTraining" else { return }
         if !authenticated {
             guard command.type == "hello", command.token == token, command.version == 1 else {
                 fail("The battlefield connection could not be verified."); return
@@ -367,9 +399,8 @@ final class GodotMatchBridge {
             guard studyVariant != nil, driver.isSolo else { return }
             do { try setUpCrossing(command.lessonAction ?? "") }
             catch { fail(error.localizedDescription) }
-        case "restartTraining":
-            if driver.mapSelection.isTraining { stop(); onRestartTraining?() }
-        case "leave": stop(); onLeave?()
+        case "restartTraining": handleEnd(.restartTraining)
+        case "leave": handleEnd(.leave)
         default: break
         }
     }
@@ -377,7 +408,7 @@ final class GodotMatchBridge {
     private func sendSnapshot(force: Bool = false) {
         if force { forcePending = true }
         if sending { framePending = true; return }
-        guard authenticated, !sending, !stopped, (driver.focused || forcePending),
+        guard authenticated, !sending, !stopped, exitDeadline == nil, (driver.focused || forcePending),
               let connection, var snapshot = driver.latest else { return }
         framePending = false
         // onSnapshot, the handshake and deployment already update fog. Ingest
@@ -407,7 +438,7 @@ final class GodotMatchBridge {
         connection.send(content: data, completion: .contentProcessed { [weak self] error in
             Task { @MainActor [weak self] in
                 guard let self else { return }; sending = false
-                if let error, !stopped { fail(error.localizedDescription) }
+                if error != nil { handleEnd(.connectionLost) }
                 else if forcePending || framePending { sendSnapshot() }
             }
         })
@@ -428,6 +459,7 @@ final class GodotMatchBridge {
         if let terminationObserver { NotificationCenter.default.removeObserver(terminationObserver) }
         terminationObserver = nil
         heartbeat?.cancel(); heartbeat = nil
+        exitDeadline?.cancel(); exitDeadline = nil
         if let wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver) }
         wakeObserver = nil
         for id in Array(candidates.keys) { rejectCandidate(id) }

@@ -3,6 +3,74 @@ import XCTest
 
 final class GodotMatchTests: XCTestCase {
     @MainActor
+    func testUnexpectedBattlefieldEndCannotBecomeASilentLeave() throws {
+        let orders: [[GodotMatchBridge.BattlefieldEnd]] = [
+            [.connectionLost, .connectionLost, .exited(1)],
+            [.exited(1), .connectionLost],
+            [.connectionLost, .deadline]
+        ]
+        for order in orders {
+            let bridge = try GodotMatchBridge(mode: .solo, localPlayerIndex: 1,
+                classSelections: nil, humanPlayerIndices: nil, randomSeed: 9, onMatchEnded: { _ in XCTFail() })
+            defer { bridge.stop() }
+            bridge.onLeave = { XCTFail("Unexpected shutdown returned to the lobby without explanation") }
+            for event in order { bridge.handleEnd(event) }
+            let message = try XCTUnwrap(bridge.failure)
+            XCTAssertFalse(message.isEmpty)
+            bridge.handleEnd(.exited(0))
+            bridge.handleEnd(.deadline)
+            bridge.handleEnd(.exited(2))
+            XCTAssertEqual(bridge.failure, message)
+            XCTAssertFalse(try bridge.start(headless: true))
+        }
+    }
+
+    @MainActor
+    func testLostConnectionWithoutAnExitActuallyExpires() async throws {
+        let bridge = try GodotMatchBridge(mode: .solo, localPlayerIndex: 1,
+            classSelections: nil, humanPlayerIndices: nil, randomSeed: 9, onMatchEnded: { _ in XCTFail() })
+        defer { bridge.stop() }
+        bridge.onLeave = { XCTFail("Unresolved loss must show a failure") }
+        bridge.handleEnd(.connectionLost)
+        XCTAssertNil(bridge.failure)
+        for _ in 0..<40 where bridge.failure == nil {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertTrue(try XCTUnwrap(bridge.failure).contains("connection"))
+    }
+
+    @MainActor
+    func testBridgeEndWaitCanFinishCleanlyOrBeCancelled() throws {
+        for event in [GodotMatchBridge.BattlefieldEnd.exited(0), .leave, .restartTraining] {
+            let bridge = try GodotMatchBridge(mode: .solo, localPlayerIndex: 1,
+                classSelections: nil, humanPlayerIndices: nil, randomSeed: 9, map: .trainingGround,
+                onMatchEnded: { _ in XCTFail() })
+            defer { bridge.stop() }
+            var transitions: [String] = []
+            bridge.onLeave = { transitions.append("leave") }
+            bridge.onRestartTraining = { transitions.append("restart") }
+            bridge.handleEnd(.connectionLost)
+            XCTAssertTrue(transitions.isEmpty)
+            XCTAssertNil(bridge.failure)
+            bridge.handleEnd(event)
+            bridge.handleEnd(.deadline)
+            bridge.handleEnd(.exited(1))
+            bridge.handleEnd(.leave)
+            if case .restartTraining = event { XCTAssertEqual(transitions, ["restart"]) }
+            else { XCTAssertEqual(transitions, ["leave"]) }
+            XCTAssertNil(bridge.failure)
+        }
+        let bridge = try GodotMatchBridge(mode: .solo, localPlayerIndex: 1,
+            classSelections: nil, humanPlayerIndices: nil, randomSeed: 9, onMatchEnded: { _ in XCTFail() })
+        bridge.onLeave = { XCTFail("An explicit stop must not navigate") }
+        bridge.handleEnd(.connectionLost)
+        bridge.stop()
+        bridge.handleEnd(.deadline)
+        bridge.handleEnd(.exited(1))
+        XCTAssertNil(bridge.failure)
+    }
+
+    @MainActor
     func testCrossingDeploymentIsLocalAndClearedByLeaving() throws {
         let lobby = TankArenaLobbyState()
         lobby.selectedClass = .heavy
@@ -92,11 +160,14 @@ final class GodotMatchTests: XCTestCase {
             classSelections: [1: .medium], humanPlayerIndices: [1, 2, 3, 4], randomSeed: 9,
             onMatchEnded: { _ in })
         defer { bridge.stop(); try? FileManager.default.removeItem(at: output) }
+        var leaves = 0
+        bridge.onLeave = { leaves += 1 }
         try bridge.start(headless: true, testOutput: output.path)
         for _ in 0..<200 {
-            if FileManager.default.fileExists(atPath: output.path) || bridge.failure != nil { break }
+            if (leaves > 0 && FileManager.default.fileExists(atPath: output.path)) || bridge.failure != nil { break }
             try await Task.sleep(for: .milliseconds(100))
         }
+        XCTAssertEqual(leaves, 1)
         XCTAssertNil(bridge.failure)
         let data = try Data(contentsOf: output)
         let result = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
