@@ -9,6 +9,7 @@ the older implementation plans below are historical records.
 
 | Build | What to check |
 |---|---|
+| 16 | While waiting for a stalled host, the reconnect message and Leave Match should be readable side by side. If settings failed to save, retry or explicitly leave without saving. |
 | 15 | Leave a squad with a build mismatch. Its warning should disappear, and a late disconnect from that squad must not remove anyone from a new one. Your map, class and round length stay selected. |
 
 Use the same build on both Macs for the [Game Center checks](Distribution/README.md#two-mac-acceptance-record).
