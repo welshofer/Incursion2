@@ -227,7 +227,7 @@ final class TankArenaLobbyState {
     }
 
     func selectMap(_ map: TankArenaMapSelection) {
-        guard !map.isTraining, networkSession == nil || isHost else { return }
+        guard !map.isTraining, networkSession == nil || isHost, selectedMap != map else { return }
         selectedMap = map
         resetReadinessForRulesChange()
     }
