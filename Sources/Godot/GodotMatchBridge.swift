@@ -139,6 +139,7 @@ final class GodotMatchBridge {
         }
         driver.onMatchEnded = { [weak self] snapshot in
             guard let self, studyVariant == nil else { return }
+            if !connected { stop() }
             onMatchEnded(snapshot)
         }
         driver.onSnapshot = { [weak self] snapshot in
@@ -149,8 +150,10 @@ final class GodotMatchBridge {
         }
     }
 
+    @discardableResult
     func start(headless: Bool = false, testOutput: String? = nil, benchmarkOutput: String? = nil,
-               normalBenchmark: Bool = false, fourTanks: Bool = false) throws {
+               normalBenchmark: Bool = false, fourTanks: Bool = false) throws -> Bool {
+        guard listener == nil, !stopped else { return false }
         self.benchmarkOutput = benchmarkOutput
         if benchmarkOutput != nil {
             timing = .init()
@@ -161,7 +164,6 @@ final class GodotMatchBridge {
             }
         }
         if benchmarkOutput != nil && !normalBenchmark { driver.prepareBenchmark(fourTanks: fourTanks) }
-        guard listener == nil, !stopped else { return }
         terminationObserver = NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.stop() }
         }
@@ -198,6 +200,7 @@ final class GodotMatchBridge {
             }
         }
         driver.start()
+        return true
     }
 
     private func launch(port: UInt16, headless: Bool, testOutput: String?) throws {
