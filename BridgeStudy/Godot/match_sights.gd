@@ -565,16 +565,29 @@ func _utilities(x: float, y: float, t: Dictionary, alive: bool) -> void:
         _fit(str(int(t.minesRemaining)),x+555,y+60,23,18,mine_ink)
     _fit(drop,x+579,y+59,60,14,RED if drop=="EMPTY" else DIM)
 
+func _control_row(text: String, panel: Rect2, baseline: float, px: int, ink: Color, bold := false) -> void:
+    var font := strong if bold else face
+    var at := panel.position+Vector2(18.,baseline)
+    var width := floorf((panel.end.x-18.)*units)-roundf(at.x*units)
+    if font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(px*units)).x>width:
+        # Tighten the spaces between commands before reducing the type size.
+        text = text.replace("   "," ")
+        while px>1 and font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(px*units)).x>width:
+            px-=1
+    label(text,at,px,ink,bold)
+
 func _instruments(t: Dictionary,alive: bool) -> void:
     var x := 27.
     var y := area.y-106.
     plate(x,y,649,79)
     _armor_and_cannon(x,y,t,alive)
     _utilities(x,y,t,alive)
-    var right := area.x-392.
-    plate(right,y+8,365.,71.)
-    label("%s %s   Drive     %s %s   Steer     Click   Fire"%[key("drive_forward"),key("drive_back"),key("turn_left"),key("turn_right")],Vector2(right+18,y+36),16,PAPER,true)
-    var controls := "%s   Map      %s   Inspect      Esc   Menu" % [key("tactical_map"),key("inspect")]
+    var panel := Rect2(area.x-392.,y+8,365.,71.)
+    plate(panel.position.x,panel.position.y,panel.size.x,panel.size.y)
+    var drive := "%s %s   Drive     %s %s   Steer     Click   Fire"%[
+        cap_text("drive_forward"),cap_text("drive_back"),cap_text("turn_left"),cap_text("turn_right")]
+    _control_row(drive,panel,28.,16,PAPER,true)
+    var controls := "%s   Map      %s   Inspect      Esc   Menu" % [cap_text("tactical_map"),cap_text("inspect")]
     if not game.variant.is_empty():
         controls = "T   Tank     B   Drive     R   Reset     Esc   Menu" if game.duel else "T   Tank     R   Reset     F   Hide     Esc   Lobby"
-    label(controls,Vector2(right+18,y+61),15,DIM)
+    _control_row(controls,panel,53.,15,DIM)

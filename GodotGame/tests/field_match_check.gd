@@ -57,6 +57,70 @@ func check_instruments(sights):
 		check(sights.cannon_readout(example[0],true)==example[1],"Incorrect class or modified reload time")
 	check(sights.armor_ink(.28,Color.BLUE)==sights.RED and sights.armor_ink(.29,Color.BLUE)==Color.BLUE,"Armor danger signal lost")
 
+func check_control_rows(game):
+	var replay=GDScript.new()
+	replay.source_code="""
+extends "res://match_sights.gd"
+var panel: Rect2
+var rows=[]
+func plate(x: float,y: float,w: float,h: float) -> void:
+    panel=Rect2(x,y,w,h)
+func box(_x: float,_y: float,_w: float,_h: float,_ink: Color) -> void:pass
+func _armor_and_cannon(_x: float,_y: float,_t: Dictionary,_alive: bool) -> void:pass
+func _utilities(_x: float,_y: float,_t: Dictionary,_alive: bool) -> void:pass
+func label(text: String, at: Vector2, px: int, _color:=PAPER, bold:=false, _centered:=false) -> void:
+    var font=strong if bold else face
+    var pts=roundi(px*units)
+    rows.append([text,(at*units).round(),pts,font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,pts).x])
+func measure(pixels: Vector2, preference: float):
+    size=pixels
+    game.hud.ui_scale=preference
+    _draw() # Use the packed HUD scale calculation, with an empty loading frame.
+    rows.clear()
+    _instruments({},true)
+"""
+	if replay.reload()!=OK:
+		check(false,"Cannot observe the packed control rows")
+		return
+	var view=replay.new()
+	view.strong=game.sights.strong
+	view.face=game.sights.face
+	var bindings=game.hud.bindings
+	view.game={"frame":{},"hud":{"bindings":bindings},"variant":"","duel":false}
+	var remaps={"drive_forward":KEY_PAGEUP,"drive_back":KEY_PAGEDOWN,"turn_left":KEY_BACKSPACE,
+		"turn_right":KEY_DELETE,"tactical_map":KEY_INSERT,"inspect":KEY_CAPSLOCK}
+	for custom in [false,true]:
+		if custom:
+			for action in remaps:check(bindings.rebind(action,remaps[action])=="","Cannot bind "+action)
+		for drive in [false,true]:
+			view.game.variant="river/1/vanguard/range" if drive else ""
+			for pixels in [Vector2(810,520),Vector2(1440,900),Vector2(2560,1600)]:
+				for scale in [.75,1.,1.5]:
+					view.measure(pixels,scale)
+					check(view.rows.size()==2,"Missing control row")
+					var left=roundf((view.panel.position.x+18.)*view.units)
+					var right=floorf((view.panel.end.x-18.)*view.units)
+					for i in view.rows.size():
+						var row=view.rows[i]
+						check(row[1].x==left and left+row[3]<=right,"Control row overflow at %s x%s: %s"%[pixels,scale,row[0]])
+						check(row[1].y==roundf((view.panel.position.y+[28.,53.][i])*view.units),"Control baseline shifted")
+						if not custom:check(row[2]==roundi([16,15][i]*view.units),"Default control hint shrank")
+					var top=view.rows[0][0]
+					var bottom=view.rows[1][0]
+					for word in ["Drive","Steer","Click","Fire"]:check(top.contains(word),"Missing "+word)
+					if custom:
+						for word in ["PGUP","PGDN","BKSP","DEL"]:check(top.contains(word),"Missing "+word)
+					if drive:
+						for word in ["Tank","Reset","Hide","Lobby"]:check(bottom.contains(word),"Missing "+word)
+					else:
+						for word in ["Map","Inspect","Menu",view.cap_text("tactical_map"),view.cap_text("inspect")]:
+							check(bottom.contains(word),"Missing "+word)
+	for line in ["PAGEUP PAGEDOWN   Drive     BACKSPACE DELETE   Steer     Click   Fire",
+			"PGUP PGDN   Drive     BKSP DEL   Steer     Click   Fire"]:
+		check(view.strong.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x>329.,"Overflow control fits unexpectedly")
+	bindings.reset()
+	view.free()
+
 func check_cutaway_pose(field, id: int):
 	var vehicle=field.vehicles[id]
 	var name=["blue","red","gold","green"][id-1]
@@ -1128,6 +1192,7 @@ func run():
 	check_round_orders(game)
 	check_projected_armor(game)
 	check_instruments(game.sights)
+	check_control_rows(game)
 	var sights=game.sights
 	var disc=sights.chart.marker_disc
 	check(disc.get_size()==Vector2(32,32),"Unexpected tactical marker texture size")
